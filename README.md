@@ -2,6 +2,16 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## Getting Started
 
+Create a local environment file:
+
+```bash
+cp .env.example .env.local
+```
+
+Set `MONGODB_URI` and `JWT_SECRET` before using authentication or database-backed
+features. Cloudinary and email settings are required only for uploads and contact
+email delivery.
+
 First, run the development server:
 
 ```bash
