@@ -161,7 +161,6 @@ export default function Hero() {
                 <p className="text-xs font-extrabold text-white">Enterprise Ready</p>
               </div>
             </motion.div>
-
           </motion.div>
         </div>
       </div>
