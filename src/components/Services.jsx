@@ -1,6 +1,6 @@
 "use client";
 
-import { FaCode, FaMobileAlt, FaCloud, FaRobot, FaCheck, FaGift,FaClock } from "react-icons/fa";
+import { FaCode, FaMobileAlt, FaCloud, FaRobot, FaCheck, FaGift, FaClock, FaMapMarkerAlt } from "react-icons/fa";
 import { motion } from "framer-motion";
 import Link from "next/link";
 
@@ -9,16 +9,16 @@ const services = [
     slug: "web-development",
     title: "Web Development",
     icon: <FaCode size={24} />,
-    originalPrice: "NPR 50,000",
-    discountPrice: "NPR 29,999",
+    originalPrice: 50000,
+    offerPrice: 29999,
     billingCycle: "one-time",
-    duration : "2-3 week",
+    duration: "2-3 weeks",
     badge: "Most Popular",
-    exclusiveOffer: "Free 1-Year Premium Hosting & Domain",
+    exclusiveOffer: "Free 1-year hosting and domain",
     features: [
       "Custom 5-Page Modern Design",
       "CMS & SEO Optimization Built-in",
-      "Rapid 2-Week Turnaround",
+      "2-3 Week Delivery",
       "12 Months Maintenance Support",
     ],
     ctaText: "Get Started",
@@ -33,12 +33,12 @@ const services = [
     slug: "mobile-apps",
     title: "Mobile Apps",
     icon: <FaMobileAlt size={24} />,
-    originalPrice: "NPR 1,50,000",
-    discountPrice: "NPR 90,999",
+    originalPrice: 150000,
+    offerPrice: 90999,
     billingCycle: "starting at",
-    duration : "6-8 week",
+    duration: "6-8 weeks",
     badge: "Best Value MVP",
-    exclusiveOffer: "Free iOS & Android Cross-Platform Build",
+    exclusiveOffer: "Free app launch-readiness review",
     features: [
       "Single Codebase (React Native / Flutter)",
       "Core UI/UX & Backend Integration",
@@ -57,12 +57,12 @@ const services = [
     slug: "cloud-solutions",
     title: "Cloud Solutions",
     icon: <FaCloud size={24} />,
-    originalPrice: "NPR 25,000",
-    discountPrice: "NPR 3,999",
+    originalPrice: 25000,
+    offerPrice: 3999,
     billingCycle: "/month",
-    duration : "0-1 week",
+    duration: "1 week",
     badge: "Cost Saver",
-    exclusiveOffer: "NPR 500 AWS/Azure Credits On Sign-up",
+    exclusiveOffer: "NPR 500 service credit on signup",
     features: [
       "Auto-scaling Cloud Architecture",
       "Daily Backups & Disaster Recovery",
@@ -81,12 +81,12 @@ const services = [
     slug: "ai-systems",
     title: "AI Systems",
     icon: <FaRobot size={24} />,
-    originalPrice: "NPR 25,000",
-    discountPrice: "NPR 12,499",
+    originalPrice: 25000,
+    offerPrice: 12499,
     billingCycle: "starting at",
-    duration : "4-6 week",
+    duration: "4-6 weeks",
     badge: "Exclusive Launch",
-    exclusiveOffer: "Free Custom Fine-Tuning & Prompt Audit",
+    exclusiveOffer: "Free AI use-case and prompt review",
     features: [
       "Custom RAG / LLM Integration",
       "Natural Language Processing Workflows",
@@ -102,6 +102,14 @@ const services = [
     },
   },
 ];
+
+const nprFormatter = new Intl.NumberFormat("en-IN", {
+  maximumFractionDigits: 0,
+});
+
+function formatNpr(amount) {
+  return `NPR ${nprFormatter.format(amount)}`;
+}
 
 const container = {
   hidden: {},
@@ -121,94 +129,108 @@ export default function Services() {
   return (
     <motion.section
       id="services"
+      aria-labelledby="services-heading"
       initial="hidden"
       whileInView="show"
       viewport={{ once: true }}
       variants={container}
-      className="py-24 bg-gradient-to-b from-slate-50 via-white to-slate-50 text-slate-900"
+      className="relative overflow-hidden bg-gradient-to-b from-slate-50 via-white to-blue-50/40 py-20 text-slate-900 sm:py-24"
     >
-      <div className="max-w-7xl mx-auto px-6">
-        {/* Header */}
-        <div className="text-center max-w-3xl mx-auto mb-16">
-          <span className="text-blue-600 text-xs font-bold uppercase tracking-widest bg-blue-50 px-4 py-2 rounded-full border border-blue-100">
-            Transparent Pricing & Exclusive Bundles
+      <div aria-hidden="true" className="pointer-events-none absolute -top-24 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-blue-100/50 blur-3xl" />
+      <div className="relative mx-auto max-w-7xl px-5 sm:px-6">
+        <header className="mx-auto mb-12 max-w-3xl text-center sm:mb-14">
+          <span className="inline-flex items-center gap-2 rounded-full border border-rose-100 bg-rose-50 px-4 py-2 text-xs font-bold uppercase tracking-wider text-rose-700">
+            <FaMapMarkerAlt aria-hidden="true" />
+            Nepal launch offers
           </span>
-          <h2 className="text-3xl md:text-3xl font-extrabold mt-6 text-blue-400 tracking-tight">
-            Designed for Growth, Priced for Value
+          <h2 id="services-heading" className="mt-5 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
+            Build more. Spend smarter.
           </h2>
-          <p className="text-slate-500 mt-4 text-base md:text-lg">
-            Choose the core tech stack your project needs. All plans include an exclusive initial setup perk.
+          <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
+            Special pricing for businesses and startups in Nepal, with a useful launch bonus included in every package.
           </p>
-        </div>
+          <p className="mt-4 text-xs font-semibold tracking-wide text-slate-500">
+            All prices are in Nepalese Rupees (NPR).
+          </p>
+        </header>
 
-        {/* Pricing Grid */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+        <div className="grid grid-cols-1 items-stretch gap-5 sm:grid-cols-2 lg:gap-6 xl:grid-cols-4">
           {services.map((service) => (
-            <motion.div
+            <motion.article
               key={service.slug}
               variants={item}
               transition={{ duration: 0.5 }}
               whileHover={{ y: -6 }}
-              className="relative bg-white border border-slate-200/80 rounded-3xl p-7 flex flex-col justify-between shadow-xl shadow-slate-200/50 hover:shadow-2xl hover:border-slate-300 transition-all duration-300"
+              className="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-6 shadow-lg shadow-slate-200/50 transition-all duration-300 hover:border-slate-300 hover:shadow-2xl sm:p-7"
             >
+              <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-blue-500 via-emerald-400 to-rose-500 opacity-80" />
               <div>
-                {/* Top Badge & Header */}
-                <div className="flex items-center justify-between mb-6">
-                  <div className={`p-3 rounded-2xl ${service.theme.iconBg}`}>
+                <div className="mb-5 flex items-center justify-between gap-3">
+                  <div className={`rounded-2xl p-3 ${service.theme.iconBg}`} aria-hidden="true">
                     {service.icon}
                   </div>
-                  <span className={`text-xs font-semibold px-3 py-1 rounded-full border ${service.theme.badge}`}>
+                  <span className={`rounded-full border px-3 py-1 text-[11px] font-bold ${service.theme.badge}`}>
                     {service.badge}
                   </span>
                 </div>
 
-                <h3 className="text-xl font-bold text-slate-900">{service.title}</h3>
+                <h3 className="text-xl font-bold tracking-tight text-slate-900">{service.title}</h3>
 
-                {/* Price Display */}
-                <div className="my-6">
-                  <div className="flex items-baseline gap-1.5">
-                    <span className="text-3sm font-extrabold text-slate-900">{service.discountPrice}</span>
-                    <span className="text-xs text-slate-500 font-medium">{service.billingCycle}</span>                   
+                <div className="my-5 border-b border-slate-100 pb-5">
+                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                    <span className="text-2xl font-extrabold tracking-tight text-slate-950">
+                      {formatNpr(service.offerPrice)}
+                    </span>
+                    <span className="text-xs font-medium text-slate-500">{service.billingCycle}</span>
                   </div>
-                  <div className="text-sm text-slate-400 line-through mt-1">
-                    Standard: {service.originalPrice}
+                  <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="text-xs text-slate-400 line-through">
+                      Standard {formatNpr(service.originalPrice)}
+                    </span>
+                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                      Save {Math.round((1 - service.offerPrice / service.originalPrice) * 100)}%
+                    </span>
                   </div>
-                  <div className="text-xs text-2xl text:md-2xl text-slate-400 mt-1 flex items-baseline gap-2">
-                  <FaClock  className=" items-baseline gap-1.5 mt-2"/> Duration: {service.duration}
+                  <div className="mt-3 flex items-center gap-2 text-xs text-slate-500">
+                    <FaClock aria-hidden="true" className="shrink-0 text-slate-400" />
+                    <span>Estimated delivery: {service.duration}</span>
                   </div>
                 </div>
 
-                {/* Exclusive Offer Box */}
-                <div className={`mb-6 p-3.5 rounded-2xl border ${service.theme.highlight} flex items-start gap-3`}>
-                  <FaGift className="text-blue-600 mt-0.5 shrink-0" size={15} />
+                <div className={`mb-6 flex items-start gap-3 rounded-2xl border p-4 ${service.theme.highlight}`}>
+                  <FaGift aria-hidden="true" className="mt-0.5 shrink-0 text-rose-600" size={15} />
                   <div>
-                    <span className="block text-xs font-bold text-slate-900 uppercase tracking-wider">Exclusive Offer</span>
-                    <span className="text-xs text-slate-600 leading-snug">{service.exclusiveOffer}</span>
+                    <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-800">
+                      Nepal special offer
+                    </span>
+                    <span className="text-xs leading-5 text-slate-600">{service.exclusiveOffer}</span>
                   </div>
                 </div>
 
-                {/* Features List */}
-                <ul className="space-y-3.5 mb-8">
-                  {service.features.map((feature, idx) => (
-                    <li key={idx} className="flex items-center gap-2.5 text-xs font-medium text-slate-600">
-                      <div className="p-0.5 bg-emerald-100 rounded-full text-emerald-600">
-                        <FaCheck size={10} />
-                      </div>
+                <ul className="mb-8 space-y-3.5">
+                  {service.features.map((feature) => (
+                    <li key={feature} className="flex items-start gap-2.5 text-xs font-medium leading-5 text-slate-600">
+                      <span className="mt-0.5 rounded-full bg-emerald-100 p-0.5 text-emerald-600">
+                        <FaCheck aria-hidden="true" size={10} />
+                      </span>
                       <span>{feature}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
-              {/* Action Button */}
-              <Link href={`/services/${service.slug}`} className="w-full">
-                <button className={`w-full py-3.5 px-4 rounded-xl font-semibold text-xs tracking-wide transition-all duration-200 shadow-md ${service.theme.button}`}>
-                  {service.ctaText}
-                </button>
+              <Link
+                href={`/services/${service.slug}`}
+                className={`mt-auto inline-flex w-full items-center justify-center rounded-xl px-4 py-3.5 text-xs font-bold tracking-wide shadow-md transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${service.theme.button}`}
+              >
+                {service.ctaText}
               </Link>
-            </motion.div>
+            </motion.article>
           ))}
         </div>
+        <p className="mt-7 text-center text-xs text-slate-500">
+          Final scope and delivery schedule are confirmed with you before work begins.
+        </p>
       </div>
     </motion.section>
   );
