@@ -108,6 +108,7 @@ export default function OurTeamPage() {
             transition={{ duration: 0.5 }}
             className="text-3xl md:text-3xl font-extrabold text-blue-400 mt-6 tracking-tight"
           >
+            
             Meet Our Leadership & Engineering
           </motion.h2>
 
