@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { FaArrowRight, FaRocket, FaShieldAlt, FaCode } from "react-icons/fa";
 
 const MotionImage = motion(Image);
@@ -29,6 +29,7 @@ const itemVariants = {
 export default function Hero() {
   const { scrollY } = useScroll();
   const yParallax = useTransform(scrollY, [0, 500], [0, 60]);
+  const shouldReduceMotion = useReducedMotion();
 
   const handleScrollClick = (e, id) => {
     e.preventDefault();
@@ -48,6 +49,30 @@ export default function Hero() {
       id="home"
       className="relative min-h-screen xl:min-h-[92vh] flex items-center justify-center bg-gradient-to-br from-blue-700 via-blue-800 to-indigo-950 text-white overflow-hidden pt-24 pb-28"
     >
+      <motion.div
+        aria-hidden="true"
+        initial={{ opacity: 0 }}
+        animate={
+          shouldReduceMotion
+            ? { opacity: 0.3 }
+            : { opacity: [0.25, 0.34, 0.25], y: [0, -6, 0] }
+        }
+        transition={
+          shouldReduceMotion
+            ? { duration: 0.6, ease: "easeOut" }
+            : { duration: 22, repeat: Infinity, ease: "easeInOut" }
+        }
+        className="pointer-events-none absolute inset-x-0 top-16 z-0 h-[46vh] sm:inset-0 sm:h-auto"
+      >
+        <Image
+          src="/images/world-map.svg"
+          alt=""
+          fill
+          sizes="100vw"
+          className="object-contain object-top brightness-125 mix-blend-screen sm:object-center [mask-image:radial-gradient(ellipse_at_center,black_35%,transparent_82%)]"
+        />
+      </motion.div>
+
       {/* Visual Content Grid */}
       <div className="w-full max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 items-center gap-10 lg:gap-8 px-5 sm:px-8 lg:px-12 py-12 sm:py-16 lg:py-24 relative z-10">
         

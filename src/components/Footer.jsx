@@ -11,10 +11,18 @@ import {
   FaTwitter,
   FaArrowUp,
 } from "react-icons/fa";
+import { useRouter } from "next/navigation";
 
 export default function Footer() {
+  const router = useRouter();
+
   const handleScrollClick = (e, href) => {
     e.preventDefault();
+    if (window.location.pathname !== "/") {
+      router.push(`/${href}`);
+      return;
+    }
+
     const target = document.querySelector(href);
     if (target) {
       const offsetPosition = target.getBoundingClientRect().top + window.pageYOffset - 70;
@@ -85,17 +93,32 @@ export default function Footer() {
                 ["Services", "#services"],
                 ["Portfolio", "#portfolio"],
                 ["Blog", "#blog"],
+                ["Career", "/career"],
                 ["Contact", "#contact"],
               ].map(([label, href], index) => (
                 <li key={index}>
-                  <a
-                    href={href}
-                    onClick={(e) => handleScrollClick(e, href)}
-                    className="inline-flex items-center gap-0.5 hover:text-cyan-400 transition-colors duration-200 group"
-                  >
-                    <span className="opacity-0 w-0 group-hover:w-2 group-hover:opacity-100 transition-all duration-200 text-cyan-400 font-bold">&middot;</span>
-                    {label}
-                  </a>
+                  {href === "/career" ? (
+                    <Link
+                      href={href}
+                      className="inline-flex items-center gap-0.5 transition-colors duration-200 group hover:text-cyan-400"
+                    >
+                      <span className="w-0 font-bold text-cyan-400 opacity-0 transition-all duration-200 group-hover:w-2 group-hover:opacity-100">
+                        &middot;
+                      </span>
+                      {label}
+                    </Link>
+                  ) : (
+                    <a
+                      href={href}
+                      onClick={(e) => handleScrollClick(e, href)}
+                      className="inline-flex items-center gap-0.5 transition-colors duration-200 group hover:text-cyan-400"
+                    >
+                      <span className="w-0 font-bold text-cyan-400 opacity-0 transition-all duration-200 group-hover:w-2 group-hover:opacity-100">
+                        &middot;
+                      </span>
+                      {label}
+                    </a>
+                  )}
                 </li>
               ))}
             </ul>

@@ -115,7 +115,7 @@ export default function Navbar() {
     { name: "Services", href: "#services" },
     { name: "Portfolio", href: "#portfolio" },
     { name: "Blog", href: "#blog" },
-    { name: "Career", href: "#career" },
+    { name: "Career", href: "/career" },
     { name: "Contact", href: "#contact" },
   ];
 
@@ -139,6 +139,19 @@ export default function Navbar() {
       });
       setMobileMenuOpen(false);
     }
+  };
+
+  const handleMenuClick = (e, href) => {
+    if (href.startsWith("#")) {
+      if (window.location.pathname === "/") {
+        handleScrollClick(e, href);
+      } else {
+        e.preventDefault();
+        router.push(`/${href}`);
+      }
+    }
+
+    setMobileMenuOpen(false);
   };
 
   useEffect(() => {
@@ -196,7 +209,11 @@ export default function Navbar() {
           {/* Logo Element */}
           <Link
             href="/"
-            onClick={(e) => handleScrollClick(e, "#home")}
+            onClick={(e) => {
+              if (window.location.pathname === "/") {
+                handleScrollClick(e, "#home");
+              }
+            }}
             className="flex items-center"
           >
             <div className="relative w-12 h-12 sm:w-14 sm:h-14 transition-transform duration-300 hover:scale-105">
@@ -216,7 +233,7 @@ export default function Navbar() {
               <li key={index}>
                 <Link
                   href={item.href}
-                  onClick={(e) => handleScrollClick(e, item.href)}
+                  onClick={(e) => handleMenuClick(e, item.href)}
                   className={`text-sm tracking-wide transition-all duration-300 relative py-2 group ${
                     scrolled
                       ? "text-slate-700 hover:text-blue-600"
@@ -361,7 +378,7 @@ export default function Navbar() {
                   >
                     <Link
                       href={item.href}
-                      onClick={(e) => handleScrollClick(e, item.href)}
+                      onClick={(e) => handleMenuClick(e, item.href)}
                       className="block py-2 hover:text-blue-600 transition-colors duration-200"
                     >
                       {item.name}
