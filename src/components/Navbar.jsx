@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
-import { FaTimes, FaEnvelope, FaLock, FaUser } from "react-icons/fa";
+import { FaTimes, FaEnvelope, FaLock, FaPhone, FaUser } from "react-icons/fa";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 
@@ -15,12 +15,15 @@ export default function Navbar() {
   const [user, setUser] = useState(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const router = useRouter();
   const [form, setForm] = useState({
     name: "",
     email: "",
+    phone: "",
     password: "",
+    confirmPassword: "",
   });
 
   const [errors, setErrors] = useState({});
@@ -40,20 +43,41 @@ export default function Navbar() {
   const validate = () => {
     let newErrors = {};
 
-    if (!isLogin && !form.name.trim()) {
-      newErrors.name = "Name is required";
+    if (!isLogin && (form.name.trim().length < 2 || form.name.trim().length > 100)) {
+      newErrors.name = "Enter a name between 2 and 100 characters";
     }
 
     if (!form.email.trim()) {
       newErrors.email = "Email is required";
-    } else if (!/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(form.email)) {
+    } else if (
+      form.email.length > 254 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())
+    ) {
       newErrors.email = "Invalid email address";
     }
 
     if (!form.password.trim()) {
       newErrors.password = "Password is required";
-    } else if (form.password.length < 6) {
-      newErrors.password = "Password must be at least 6 characters";
+    } else if (form.password.length < (isLogin ? 6 : 8)) {
+      newErrors.password = `Password must be at least ${isLogin ? 6 : 8} characters`;
+    } else if (
+      !isLogin &&
+      new TextEncoder().encode(form.password).length > 72
+    ) {
+      newErrors.password = "Password must not exceed 72 bytes";
+    }
+
+    if (!isLogin) {
+      const phoneDigits = form.phone.replace(/\D/g, "");
+      if (form.phone.length > 30 || phoneDigits.length < 7 || !/^[0-9+().\s-]*$/.test(form.phone)) {
+        newErrors.phone = "Enter a valid phone number";
+      }
+
+      if (!form.confirmPassword) {
+        newErrors.confirmPassword = "Please confirm your password";
+      } else if (form.password !== form.confirmPassword) {
+        newErrors.confirmPassword = "Passwords do not match";
+      }
     }
 
     return newErrors;
@@ -68,11 +92,18 @@ export default function Navbar() {
       return;
     }
 
+    setIsSubmitting(true);
     try {
       const endpoint = isLogin ? "/api/auth/login" : "/api/auth/register";
       const payload = isLogin
         ? { email: form.email, password: form.password }
-        : { name: form.name, email: form.email, password: form.password };
+        : {
+            name: form.name,
+            email: form.email,
+            phone: form.phone,
+            password: form.password,
+            confirmPassword: form.confirmPassword,
+          };
 
       const res = await fetch(endpoint, {
         method: "POST",
@@ -82,7 +113,13 @@ export default function Navbar() {
 
       const data = await res.json();
       if (res.ok) {
-        setForm({ name: "", email: "", password: "" });
+        setForm({
+          name: "",
+          email: "",
+          phone: "",
+          password: "",
+          confirmPassword: "",
+        });
         setErrors({});
         setModalOpen(false);
         setMobileMenuOpen(false);
@@ -108,6 +145,8 @@ export default function Navbar() {
     } catch (error) {
       console.error(error);
       toast.error("Something went wrong");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -430,14 +469,14 @@ export default function Navbar() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 px-4"
+            className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-start sm:items-center justify-center z-50 px-4 py-4 overflow-y-auto"
           >
             <motion.div
               initial={{ scale: 0.95, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.95, opacity: 0, y: 20 }}
               transition={{ duration: 0.25, ease: "easeOut" }}
-              className="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-hidden relative border border-slate-100"
+              className="bg-white w-full max-w-md max-h-[calc(100dvh-2rem)] rounded-3xl shadow-2xl overflow-y-auto relative border border-slate-100"
             >
               <button
                 onClick={() => setModalOpen(false)}
@@ -472,6 +511,10 @@ export default function Navbar() {
                           value={form.name}
                           onChange={handleChange}
                           placeholder="Full Name"
+                          autoComplete="name"
+                          maxLength={100}
+                          required
+                          aria-invalid={Boolean(errors.name)}
                           className="w-full bg-transparent outline-none text-slate-800 text-sm"
                         />
                       </div>
@@ -495,6 +538,10 @@ export default function Navbar() {
                         value={form.email}
                         onChange={handleChange}
                         placeholder="Email Address"
+                        autoComplete="email"
+                        maxLength={254}
+                        required
+                        aria-invalid={Boolean(errors.email)}
                         className="w-full bg-transparent outline-none text-slate-800 text-sm"
                       />
                     </div>
@@ -504,6 +551,34 @@ export default function Navbar() {
                       </p>
                     )}
                   </div>
+
+                  {!isLogin && (
+                    <div>
+                      <div className="flex items-center border border-slate-200 focus-within:border-blue-500 rounded-2xl px-4 py-3 bg-slate-50 transition-colors">
+                        <FaPhone
+                          className="text-slate-400 mr-3 flex-shrink-0"
+                          size={14}
+                        />
+                        <input
+                          type="tel"
+                          name="phone"
+                          value={form.phone}
+                          onChange={handleChange}
+                          placeholder="Phone Number"
+                          autoComplete="tel"
+                          maxLength={30}
+                          required
+                          aria-invalid={Boolean(errors.phone)}
+                          className="w-full bg-transparent outline-none text-slate-800 text-sm"
+                        />
+                      </div>
+                      {errors.phone && (
+                        <p className="text-red-500 text-xs mt-1 ml-1">
+                          {errors.phone}
+                        </p>
+                      )}
+                    </div>
+                  )}
 
                   <div>
                     <div className="flex items-center border border-slate-200 focus-within:border-blue-500 rounded-2xl px-4 py-3 bg-slate-50 transition-colors">
@@ -517,6 +592,10 @@ export default function Navbar() {
                         value={form.password}
                         onChange={handleChange}
                         placeholder="Password"
+                        autoComplete={isLogin ? "current-password" : "new-password"}
+                        maxLength={!isLogin ? 72 : undefined}
+                        required
+                        aria-invalid={Boolean(errors.password)}
                         className="w-full bg-transparent outline-none text-slate-800 text-sm"
                       />
                     </div>
@@ -527,11 +606,46 @@ export default function Navbar() {
                     )}
                   </div>
 
+                  {!isLogin && (
+                    <div>
+                      <div className="flex items-center border border-slate-200 focus-within:border-blue-500 rounded-2xl px-4 py-3 bg-slate-50 transition-colors">
+                        <FaLock
+                          className="text-slate-400 mr-3 flex-shrink-0"
+                          size={14}
+                        />
+                        <input
+                          type="password"
+                          name="confirmPassword"
+                          value={form.confirmPassword}
+                          onChange={handleChange}
+                          placeholder="Confirm Password"
+                          autoComplete="new-password"
+                          maxLength={72}
+                          required
+                          aria-invalid={Boolean(errors.confirmPassword)}
+                          className="w-full bg-transparent outline-none text-slate-800 text-sm"
+                        />
+                      </div>
+                      {errors.confirmPassword && (
+                        <p className="text-red-500 text-xs mt-1 ml-1">
+                          {errors.confirmPassword}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
                   <button
                     type="submit"
-                    className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-2xl font-semibold transition-all duration-300 shadow-md active:scale-[0.99] text-sm mt-2"
+                    disabled={isSubmitting}
+                    className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed text-white py-3 rounded-2xl font-semibold transition-all duration-300 shadow-md active:scale-[0.99] text-sm mt-2"
                   >
-                    {isLogin ? "Login" : "Create Account"}
+                    {isSubmitting
+                      ? isLogin
+                        ? "Logging in..."
+                        : "Creating account..."
+                      : isLogin
+                        ? "Login"
+                        : "Create Account"}
                   </button>
                 </form>
 
@@ -543,7 +657,13 @@ export default function Navbar() {
                     onClick={() => {
                       setIsLogin(!isLogin);
                       setErrors({});
-                      setForm({ name: "", email: "", password: "" });
+                      setForm({
+                        name: "",
+                        email: "",
+                        phone: "",
+                        password: "",
+                        confirmPassword: "",
+                      });
                     }}
                     className="ml-1.5 text-blue-600 font-semibold hover:underline outline-none"
                   >
