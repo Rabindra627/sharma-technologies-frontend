@@ -10,6 +10,12 @@ const ContactSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    company: {
+      type: String,
+      trim: true,
+      maxlength: 160,
+      default: "",
+    },
     subject: {
       type: String,
       required: true,

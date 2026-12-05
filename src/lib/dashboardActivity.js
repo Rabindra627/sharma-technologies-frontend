@@ -28,9 +28,9 @@ const ACTIVITY_SOURCES = [
     type: "inquiry",
     createdTitle: "New inquiry received",
     updatedTitle: "Inquiry updated",
-    select: "name subject",
+    select: "name company subject",
     description: (record) =>
-      [record.name, record.subject].filter(Boolean).join(" · ") || "Inquiry record",
+      [record.name, record.company, record.subject].filter(Boolean).join(" · ") || "Inquiry record",
     href: "/dashboard/inquiries",
   },
   {

@@ -2,16 +2,78 @@ import { connectDB } from "@/lib/mongodb";
 import Contact from "@/models/Contact";
 import nodemailer from "nodemailer";
 
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[character]);
+}
+
 export async function POST(req) {
   try {
-    const { name, email, subject, message } = await req.json();
+    let body;
+    try {
+      body = await req.json();
+    } catch {
+      return Response.json(
+        { success: false, message: "Request body must be valid JSON." },
+        { status: 400 }
+      );
+    }
 
-    if (!name || !email || !message) {
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return Response.json(
+        { success: false, message: "A contact form submission is required." },
+        { status: 400 }
+      );
+    }
+
+    const { name, email, company, subject, message } = body;
+
+    if (
+      typeof name !== "string" ||
+      typeof email !== "string" ||
+      typeof subject !== "string" ||
+      typeof message !== "string" ||
+      !name.trim() ||
+      !email.trim() ||
+      !subject.trim() ||
+      !message.trim()
+    ) {
       return Response.json(
         { success: false, message: "Please fill in all required fields." },
         { status: 400 }
       );
     }
+
+    if (company !== undefined && typeof company !== "string") {
+      return Response.json(
+        { success: false, message: "Company or organization must be text." },
+        { status: 400 }
+      );
+    }
+
+    const contactName = name.trim();
+    const contactEmail = email.trim();
+    const companyName = typeof company === "string" ? company.trim() : "";
+    const contactSubject = subject.trim();
+    const contactMessage = message.trim();
+
+    if (companyName.length > 160) {
+      return Response.json(
+        { success: false, message: "Company or organization must be 160 characters or fewer." },
+        { status: 400 }
+      );
+    }
+
+    const safeName = escapeHtml(contactName);
+    const safeEmail = escapeHtml(contactEmail);
+    const safeCompany = escapeHtml(companyName);
+    const safeSubject = escapeHtml(contactSubject);
+    const safeMessage = escapeHtml(contactMessage);
 
     await connectDB();
 
@@ -59,12 +121,13 @@ export async function POST(req) {
                 </div>
                 <div class="content">
                   <div class="info-box">
-                    <div class="info-item"><span class="info-label">Name:</span> ${name}</div>
-                    <div class="info-item"><span class="info-label">Email:</span> <a href="mailto:${email}" style="color: #3b82f6; text-decoration: none;">${email}</a></div>
-                    <div class="info-item"><span class="info-label">Subject:</span> ${subject || "General Inquiry"}</div>
+                    <div class="info-item"><span class="info-label">Name:</span> ${safeName}</div>
+                    <div class="info-item"><span class="info-label">Email:</span> <a href="mailto:${safeEmail}" style="color: #3b82f6; text-decoration: none;">${safeEmail}</a></div>
+                    ${companyName ? `<div class="info-item"><span class="info-label">Company:</span> ${safeCompany}</div>` : ""}
+                    <div class="info-item"><span class="info-label">Subject:</span> ${safeSubject}</div>
                   </div>
                   <p style="font-size: 14px; font-weight: 600; color: #475569; margin-bottom: 8px;">Message Content:</p>
-                  <div class="message-box">${message}</div>
+                  <div class="message-box">${safeMessage}</div>
                 </div>
                 <div class="footer">
                   <p style="margin: 0;">Sharma Technologies Internal Notifications &bull; Automated System</p>
@@ -107,13 +170,13 @@ export async function POST(req) {
                   <h2>Sharma Technologies</h2>
                 </div>
                 <div class="content">
-                  <p class="greeting">Hello ${name},</p>
+                  <p class="greeting">Hello ${safeName},</p>
                   <p class="body-text">Thank you for reaching out to <strong>Sharma Technologies</strong>. We have successfully received your inquiry and our team is reviewing your message.</p>
                   <p class="body-text">We strive to respond to all inquiries within 24 business hours.</p>
                   
                   <div class="card">
                     <div class="card-title">Summary of your message</div>
-                    <p class="card-text">"${message}"</p>
+                    <p class="card-text">"${safeMessage}"</p>
                   </div>
                   
                   <p class="body-text" style="margin-bottom: 0;">Best regards,<br><strong>The Sharma Technologies Team</strong></p>
@@ -134,20 +197,26 @@ export async function POST(req) {
     await Promise.all([
       transporter.sendMail({
         from: `"Sharma Technologies Notifications" <${process.env.EMAIL_USER}>`,
-        replyTo: email,
+        replyTo: contactEmail,
         to: process.env.EMAIL_USER, // Where admin notifications go
-        subject: `[Inquiry] ${subject ? subject : "New Website Message"} - ${name}`,
+        subject: `[Inquiry] ${contactSubject} - ${contactName}`,
         html: adminHtmlContent,
       }),
       transporter.sendMail({
         from: `"Sharma Technologies Support" <${process.env.EMAIL_USER}>`,
-        to: email,
+        to: contactEmail,
         subject: `We've received your message - Sharma Technologies`,
         html: clientHtmlContent,
       }),
     ]);
 
-    const contact = await Contact.create({ name, email, subject, message });
+    const contact = await Contact.create({
+      name: contactName,
+      email: contactEmail,
+      company: companyName,
+      subject: contactSubject,
+      message: contactMessage,
+    });
 
     return Response.json(
       { success: true, data: contact, message: "Message sent and saved successfully" },

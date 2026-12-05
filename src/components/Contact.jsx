@@ -18,6 +18,7 @@ export default function Contact() {
   const [form, setForm] = useState({
     name: "",
     email: "",
+    company: "",
     subject: "",
     message: "",
   });
@@ -37,6 +38,10 @@ export default function Contact() {
       newErrors.email = "Email is required";
     } else if (!/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(form.email)) {
       newErrors.email = "Invalid email address";
+    }
+
+    if (form.company.trim().length > 160) {
+      newErrors.company = "Company or organization must be 160 characters or fewer";
     }
 
     if (!form.subject.trim()) {
@@ -79,7 +84,7 @@ export default function Contact() {
       const data = await res.json();
       if (res.ok) {
         toast.success(data.message || "Message sent successfully!");
-        setForm({ name: "", email: "", subject: "", message: "" });
+        setForm({ name: "", email: "", company: "", subject: "", message: "" });
       } else {
         toast.error(data.error || "Failed to deliver message.");
       }
@@ -271,6 +276,31 @@ export default function Contact() {
                   />
                   {errors.email && <p className="text-red-500 text-xs font-semibold mt-1.5 ml-1">{errors.email}</p>}
                 </div>
+              </div>
+
+              <div className="relative">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
+                  Company / Organization <span className="font-medium normal-case text-slate-400">(Optional)</span>
+                </label>
+                <input
+                  type="text"
+                  name="company"
+                  value={form.company}
+                  onFocus={() => setFocusedField("company")}
+                  onBlur={() => setFocusedField(null)}
+                  onChange={handleChange}
+                  placeholder="Your company or organization"
+                  autoComplete="organization"
+                  maxLength={160}
+                  className={`w-full px-4 sm:px-5 py-3.5 rounded-2xl border bg-slate-50/50 dark:bg-slate-950/40 text-slate-900 dark:text-white text-sm focus:outline-none transition-all duration-300 ${
+                    errors.company
+                      ? "border-red-500 ring-2 ring-red-500/20"
+                      : focusedField === "company"
+                      ? "border-blue-600 dark:border-blue-400 ring-4 ring-blue-500/10"
+                      : "border-slate-200 dark:border-slate-800"
+                  }`}
+                />
+                {errors.company && <p className="text-red-500 text-xs font-semibold mt-1.5 ml-1">{errors.company}</p>}
               </div>
 
               {/* Subject Input */}
