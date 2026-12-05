@@ -56,8 +56,8 @@ export default function SettingsPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50/50 p-4 sm:p-6 md:p-10 dark:bg-slate-950 text-slate-900 dark:text-slate-50 selection:bg-purple-500/10">
-      <div className="max-w-5xl mx-auto space-y-6">
+    <div className="min-h-full bg-slate-50/50 p-0 dark:bg-slate-950 text-slate-900 dark:text-slate-50 selection:bg-purple-500/10">
+      <div className="w-full space-y-3">
         
         {/* Header Block */}
         <div className="pb-4 border-b border-slate-200 dark:border-slate-800">
@@ -69,7 +69,7 @@ export default function SettingsPage() {
         </div>
 
         {/* --- SPLIT LAYOUT CONTAINER --- */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
           
           {/* LEFT COLUMN: NAVIGATION ANCHORS (Sticky on Desktop) */}
           <nav className="md:col-span-4 lg:col-span-3 flex flex-row md:flex-col overflow-x-auto no-scrollbar gap-1 p-1 bg-slate-100/70 dark:bg-slate-900/50 rounded-2xl md:bg-transparent md:dark:bg-transparent md:p-0 md:sticky md:top-24">

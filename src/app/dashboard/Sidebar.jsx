@@ -135,7 +135,7 @@ export default function Sidebar({
           <div className="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-xl bg-slate-50">
             <img
               src="/images/sharma-tech.png"
-              alt="Admin"
+              alt="Sharma Technologies"
               className="w-8 h-8 rounded-lg object-cover"
             />
           </div>
@@ -145,7 +145,9 @@ export default function Sidebar({
               collapsed ? "opacity-0 translate-x-[-10px] pointer-events-none" : "opacity-100 translate-x-0"
             }`}
           >            
-            <p className="text-[10px] text-slate-400 uppercase tracking-wider font-medium">Admin Panel</p>
+            <p className="text-xs font-semibold tracking-wide text-slate-600">
+              Sharma Technologies
+            </p>
           </div>
         </div>
 
@@ -219,6 +221,7 @@ export default function Sidebar({
                           <Link
                             key={sub.link}
                             href={sub.link}
+                            onNavigate={() => setMobileOpen(false)}
                             className={`
                               flex items-center gap-2 py-1.5 px-2.5 rounded-lg text-[11px] font-medium transition-all duration-200
                               ${
@@ -247,6 +250,7 @@ export default function Sidebar({
               <Link
                 key={item.link}
                 href={item.link}
+                onNavigate={() => setMobileOpen(false)}
                 className={`
                   group relative flex items-center p-1.5 rounded-xl
                   transition-all duration-300 ease-in-out

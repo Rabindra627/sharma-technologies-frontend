@@ -2,241 +2,248 @@
 
 import { motion } from "framer-motion";
 import {
-  Users,
-  Briefcase,
+  FileText,
   FolderKanban,
-  DollarSign,
-  TrendingUp,
   Mail,
   UserPlus,
+  Users,
 } from "lucide-react";
-
 import {
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  BarChart,
   Bar,
+  BarChart,
+  CartesianGrid,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
-  Tooltip,
-  CartesianGrid,
 } from "recharts";
 
-// Activities
-const activities = [
-  {
-    title: "New client added",
-    time: "2 minutes ago",
-    icon: Users,
-  },
-  {
-    title: "New project added",
-    time: "10 minutes ago",
-    icon: FolderKanban,
-  },
-  {
-    title: "New inquiry received",
-    time: "25 minutes ago",
-    icon: Mail,
-  },
-  {
-    title: "New user registered",
-    time: "1 hour ago",
-    icon: UserPlus,
-  },
-];
+const activityIcons = {
+  blog: FileText,
+  client: Users,
+  inquiry: Mail,
+  project: FolderKanban,
+  user: UserPlus,
+};
 
-const revenueData = [
-  { month: "Jan", revenue: 4000 },
-  { month: "Feb", revenue: 5500 },
-  { month: "Mar", revenue: 8000 },
-  { month: "Apr", revenue: 7200 },
-  { month: "May", revenue: 9800 },
-  { month: "Jun", revenue: 12000 },
-];
+const amountFormatter = new Intl.NumberFormat(undefined, {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 0,
+});
+const compactAmountFormatter = new Intl.NumberFormat(undefined, {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
 
-const projectData = [
-  { name: "Web", total: 12 },
-  { name: "App", total: 8 },
-  { name: "CRM", total: 15 },
-  { name: "CMS", total: 10 },
-];
+function ChartMessage({ children }) {
+  return (
+    <div className="flex h-full items-center justify-center px-4 text-center text-sm text-slate-500 dark:text-slate-400">
+      {children}
+    </div>
+  );
+}
 
-export default function AnalyticsPage() {
-  const stats = [
-    {
-      title: "Revenue",
-      value: "$48,560",
-      icon: DollarSign,
-      color: "from-cyan-500 to-blue-600",
-    },
-    {
-      title: "Projects",
-      value: "42",
-      icon: FolderKanban,
-      color: "from-violet-500 to-purple-600",
-    },
-    {
-      title: "Clients",
-      value: "28",
-      icon: Briefcase,
-      color: "from-orange-500 to-red-500",
-    },
-    {
-      title: "Users",
-      value: "8,420",
-      icon: Users,
-      color: "from-green-500 to-emerald-600",
-    },
-  ];
+function formatActivityTime(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+
+  return `Today · ${date.toLocaleTimeString(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+  })}`;
+}
+
+export default function AnalyticsPage({ data, loading, error }) {
+  const projectBudgetByMonth = data?.projectBudgetByMonth || [];
+  const projectsByCategory = data?.projectsByCategory || [];
+  const activities = data?.activities || [];
+  const hasBudgetData = projectBudgetByMonth.some(
+    (item) => Number(item.budget) > 0
+  );
 
   return (
-    <div className="p-1 space-y-2">
-      {/* Header */}
-      {/* Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
-        {/* {stats.map((item, index) => {
-          const Icon = item.icon;
+    <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
+      <motion.section
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2 }}
+        className="min-w-0 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 xl:col-span-2"
+      >
+        <div className="mb-3">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+            Project Budget Trend
+          </h2>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+            Monthly budget of projects created in the last six months
+          </p>
+        </div>
 
-          return (
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.1 }}
-              whileHover={{
-                y: -6,
-                scale: 1.02,
-              }}
-              className="bg-white rounded-3xl p-6 shadow-lg border border-slate-100"
-            >
-              <div className="flex justify-between">
-                <div>
-                  <p className="text-slate-500">
-                    {item.title}
-                  </p>
-
-                  <h3 className="text-3xl font-bold mt-2">
-                    {item.value}
-                  </h3>
-
-                  <div className="flex items-center gap-1 mt-3 text-green-500">
-                    <TrendingUp size={16} />
-                    +12.4%
-                  </div>
-                </div>
-
-                <div
-                  className={`w-14 h-14 rounded-2xl bg-gradient-to-r ${item.color} flex items-center justify-center text-white`}
-                >
-                  <Icon size={24} />
-                </div>
-              </div>
-            </motion.div>
-          );
-        })} */}
-      </div>
-
-      {/* Charts */}
-      <div className="grid lg:grid-cols-3 gap-6">
-        {/* Revenue Chart */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          whileHover={{
-            y: -8,
-            scale: 1.02,
-          }}
-          transition={{ duration: 0.25 }}
-          className="lg:col-span-2 bg-white rounded-3xl p-6 shadow-lg"
-        >
-          <h2 className="text-xl font-bold mb-6">Revenue Growth</h2>
-
-          <div className="h-[200px]">
+        <div className="h-48 sm:h-52">
+          {loading ? (
+            <ChartMessage>Loading budget data…</ChartMessage>
+          ) : error ? (
+            <ChartMessage>Budget data is unavailable.</ChartMessage>
+          ) : hasBudgetData ? (
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={revenueData}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="month" />
-                <YAxis />
-                <Tooltip />
-
+              <LineChart
+                data={projectBudgetByMonth}
+                margin={{ top: 8, right: 12, left: 4, bottom: 0 }}
+              >
+                <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" />
+                <XAxis
+                  dataKey="month"
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fontSize: 12 }}
+                />
+                <YAxis
+                  width={48}
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fontSize: 11 }}
+                  tickFormatter={(value) =>
+                    `$${compactAmountFormatter.format(Number(value) || 0)}`
+                  }
+                />
+                <Tooltip
+                  formatter={(value) => [
+                    amountFormatter.format(Number(value) || 0),
+                    "Budget",
+                  ]}
+                />
                 <Line
                   type="monotone"
-                  dataKey="revenue"
+                  dataKey="budget"
+                  name="Project budget"
                   stroke="#8b5cf6"
-                  strokeWidth={4}
+                  strokeWidth={3}
+                  dot={{ r: 3, fill: "#8b5cf6" }}
+                  activeDot={{ r: 5 }}
                 />
               </LineChart>
             </ResponsiveContainer>
-          </div>
-        </motion.div>
-
-        {/* Activity */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          whileHover={{
-            y: -8,
-            scale: 1.02,
-          }}
-          transition={{ duration: 0.25 }}
-          className="bg-white rounded-3xl p-6 shadow-lg"
-        >
-          <h2 className="text-xl font-bold mb-6">Recent Activity</h2>
-
-          {/* {[1, 2, 3, 4].map((item) => (
-            <div key={item} className="flex items-center gap-4 mb-5">
-              <div className="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center">
-                <Users size={18} />
-              </div>
-
-              <div>
-                <h4 className="font-medium">New client added</h4>
-
-                <p className="text-sm text-slate-500">2 minutes ago</p>
-              </div>
-            </div>
-          ))} */}
-          {activities.map((item, index) => {
-            const Icon = item.icon;
-
-            return (
-              <div key={index} className="flex items-center gap-4 mb-5">
-                <div className="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center">
-                  <Icon size={18} className="text-purple-600" />
-                </div>
-                <div>
-                  <h4 className="font-medium">{item.title}</h4>
-                  <p className="text-sm text-slate-500">{item.time}</p>
-                </div>
-              </div>
-            );
-          })}
-        </motion.div>
-      </div>
-
-      {/* Bar Chart */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        className="bg-white rounded-3xl p-6 shadow-lg"
-      >
-        <h2 className="text-xl font-bold mb-6">Projects Overview</h2>
-
-        <div className="h-[170px]">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={projectData}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="name" />
-              <YAxis />
-              <Tooltip />
-
-              <Bar dataKey="total" radius={[12, 12, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+          ) : (
+            <ChartMessage>
+              No project budgets recorded in the last six months.
+            </ChartMessage>
+          )}
         </div>
-      </motion.div>
+      </motion.section>
+
+      <motion.section
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2, delay: 0.04 }}
+        className="min-w-0 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+            Today&apos;s Activity
+          </h2>
+          {!loading && !error && activities.length > 0 && (
+            <span className="shrink-0 rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
+              {activities.length} {activities.length === 1 ? "event" : "events"}
+            </span>
+          )}
+        </div>
+
+        <div className="mt-3 max-h-64 space-y-2 overflow-y-auto pr-1">
+          {loading ? (
+            <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">
+              Loading activity…
+            </p>
+          ) : error ? (
+            <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">
+              Activity is unavailable.
+            </p>
+          ) : activities.length === 0 ? (
+            <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">
+              No activity recorded today.
+            </p>
+          ) : (
+            activities.map((activity) => {
+              const Icon = activityIcons[activity.type] || FileText;
+
+              return (
+                <div
+                  key={activity.id}
+                  className="flex min-w-0 items-center gap-3 rounded-xl px-1 py-1.5"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300">
+                    <Icon size={16} aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-slate-800 dark:text-slate-200">
+                      {activity.title}
+                    </p>
+                    <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                      {activity.description}
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {formatActivityTime(activity.createdAt)}
+                    </p>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </motion.section>
+
+      <motion.section
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2, delay: 0.08 }}
+        className="min-w-0 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 xl:col-span-3"
+      >
+        <h2 className="mb-2 text-base font-semibold text-slate-900 dark:text-slate-100">
+          Projects by Category
+        </h2>
+
+        <div className="h-36 sm:h-40">
+          {loading ? (
+            <ChartMessage>Loading project data…</ChartMessage>
+          ) : error ? (
+            <ChartMessage>Project data is unavailable.</ChartMessage>
+          ) : projectsByCategory.length > 0 ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={projectsByCategory}
+                margin={{ top: 4, right: 12, left: 0, bottom: 0 }}
+              >
+                <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" />
+                <XAxis
+                  dataKey="name"
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fontSize: 12 }}
+                />
+                <YAxis
+                  allowDecimals={false}
+                  width={32}
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fontSize: 11 }}
+                />
+                <Tooltip />
+                <Bar
+                  dataKey="total"
+                  name="Projects"
+                  fill="#8b5cf6"
+                  radius={[6, 6, 0, 0]}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <ChartMessage>No projects have been added yet.</ChartMessage>
+          )}
+        </div>
+      </motion.section>
     </div>
   );
 }

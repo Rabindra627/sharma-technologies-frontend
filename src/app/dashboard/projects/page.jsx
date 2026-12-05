@@ -3,17 +3,55 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import toast from "react-hot-toast";
 
-const INITIAL_PROJECTS = [
-  { id: "PRJ-001", projectId: "PRJ-001", name: "E-Commerce Platform", category: "Full Stack", status: "ACTIVE", client: "Apex Retail", budget: "$12,500" },
-  { id: "PRJ-002", projectId: "PRJ-002", name: "AI SaaS Dashboard", category: "AI & Data", status: "IN PROGRESS", client: "Nexus Labs", budget: "$8,200" },
-  { id: "PRJ-003", projectId: "PRJ-003", name: "Crypto Mobile App", category: "Mobile", status: "REVIEW", client: "BlockChain Inc", budget: "$15,000" },
-  { id: "PRJ-004", projectId: "PRJ-004", name: "Portfolio Website", category: "Frontend", status: "COMPLETED", client: "Sarah J.", budget: "$2,400" },
-];
+function mapProjectRecord(project) {
+  const budgetAmount = Number(project.budgetAllocation) || 0;
+  const id = String(project._id || project.id);
+
+  return {
+    id,
+    projectId: project.projectId || `PRJ-${id.slice(-4)}`,
+    name: project.projectName,
+    category: project.category,
+    status: project.initialStatus,
+    client: project.clientPartner,
+    budgetAmount,
+    budget: `$${budgetAmount.toLocaleString()}`,
+    createdAt: project.createdAt,
+    updatedAt: project.updatedAt,
+  };
+}
+
+async function readProjectResponse(response) {
+  const result = await response.json();
+  if (!response.ok || !result.success) {
+    throw new Error(result.error || "The project request failed.");
+  }
+  return result;
+}
+
+async function loadProjectRecords() {
+  const response = await fetch("/api/auth/projects", { cache: "no-store" });
+  const result = await readProjectResponse(response);
+  if (!Array.isArray(result.data)) {
+    throw new Error("The projects response was invalid.");
+  }
+  return result.data.map(mapProjectRecord);
+}
+
+function formatProjectDate(value) {
+  const date = value ? new Date(value) : null;
+  return date && !Number.isNaN(date.getTime()) ? date.toLocaleString() : "Not available";
+}
 
 export default function ProjectsTablePage() {
-  const [projects, setProjects] = useState(INITIAL_PROJECTS);
+  const [projects, setProjects] = useState([]);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [projectToDelete, setProjectToDelete] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [viewingProject, setViewingProject] = useState(null);
   
   // Modal State Control
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -21,7 +59,8 @@ export default function ProjectsTablePage() {
 
   // Active Dropdown Menu State (stores row ID for open 3-dot menu)
   const [activeMenuId, setActiveMenuId] = useState(null);
-  const menuRef = useRef(null);
+  const desktopMenuRef = useRef(null);
+  const mobileMenuRef = useRef(null);
 
   // DataTable Filter, Search, Sort & Pagination State
   const [searchQuery, setSearchQuery] = useState("");
@@ -44,7 +83,9 @@ export default function ProjectsTablePage() {
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (menuRef.current && !menuRef.current.contains(event.target)) {
+      const clickedInsideMenu = [desktopMenuRef.current, mobileMenuRef.current]
+        .some((menu) => menu && menu.contains(event.target));
+      if (!clickedInsideMenu) {
         setActiveMenuId(null);
       }
     };
@@ -52,49 +93,45 @@ export default function ProjectsTablePage() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Fetch projects from API on mount
+  // Load project records from the database on mount.
   useEffect(() => {
-    const fetchProjects = async () => {
-      setIsLoading(true);
-      try {
-        const response = await fetch("/api/auth/projects");
-        const result = await response.json();
-
-        if (response.ok && result.success) {
-          const mappedProjects = result.data.map((project) => ({
-            id: project._id,
-            projectId: project.projectId || `PRJ-${project._id.slice(-4)}`,
-            name: project.projectName,
-            category: project.category,
-            status: project.initialStatus,
-            client: project.clientPartner,
-            budget: typeof project.budgetAllocation === "number" 
-              ? `$${project.budgetAllocation.toLocaleString()}` 
-              : project.budgetAllocation
-          }));
-          setProjects(mappedProjects);
-        } else {
-          console.error("Failed to load registry assets:", result.error);
+    let active = true;
+    loadProjectRecords()
+      .then((records) => {
+        if (active) {
+          setProjects(records);
+          setLoadError("");
         }
-      } catch (error) {
-        console.error("Network communication failure during fetch:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
+      })
+      .catch((error) => {
+        console.error("Failed to load projects:", error);
+        if (active) {
+          setLoadError(error.message);
+          toast.error(error.message);
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
 
-    fetchProjects();
+    return () => {
+      active = false;
+    };
   }, []);
 
-  // Simulated Refresh Action
-  const handleRefresh = () => {
+  const handleRefresh = async () => {
     setIsRefreshing(true);
-    setIsLoading(true);
-    setTimeout(() => {
-      setIsRefreshing(false);
-      setIsLoading(false);
+    try {
+      const records = await loadProjectRecords();
+      setProjects(records);
+      setLoadError("");
       toast.success("Registry synced successfully");
-    }, 800);
+    } catch (error) {
+      console.error("Failed to refresh projects:", error);
+      toast.error(error.message);
+    } finally {
+      setIsRefreshing(false);
+    }
   };
 
   const handleInputChange = (e) => {
@@ -114,86 +151,87 @@ export default function ProjectsTablePage() {
       name: project.name,
       category: project.category,
       client: project.client,
-      budget: project.budget.replace(/[^0-9.]/g, ""),
+      budget: String(project.budgetAmount),
       status: project.status
     });
     setIsModalOpen(true);
     setActiveMenuId(null);
   };
 
-  // Delete Project Handler
-  const handleDeleteProject = async (id) => {
+  const handleDeleteProject = async () => {
+    if (!projectToDelete) return;
+
+    setIsDeleting(true);
     try {
-      setProjects((prev) => prev.filter((p) => p.id !== id && p.projectId !== id));
-      toast.success("Project asset deleted");
-      setActiveMenuId(null);
-    } catch (err) {
-      toast.error("Failed to delete project");
+      const response = await fetch(`/api/auth/projects/${encodeURIComponent(projectToDelete.id)}`, {
+        method: "DELETE",
+      });
+      const result = await readProjectResponse(response);
+      setProjects((prev) => prev.filter((project) => project.id !== projectToDelete.id));
+      setProjectToDelete(null);
+      toast.success(result.message || "Project deleted successfully.");
+    } catch (error) {
+      console.error("Failed to delete project:", error);
+      toast.error(error.message);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
-  // Form Submission (Create & Update)
+  // Create or update project records through the database API.
   const handleFormSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.name || !formData.client) return; 
+    if (!formData.name.trim() || !formData.client.trim()) {
+      toast.error("Project name and client partner are required.");
+      return;
+    }
 
+    const budgetAllocation = Number(formData.budget);
+    if (!Number.isFinite(budgetAllocation) || budgetAllocation < 0) {
+      toast.error("Budget allocation must be a non-negative number.");
+      return;
+    }
+
+    setIsSubmitting(true);
     try {
       const payload = {
-        projectName: formData.name,
+        projectName: formData.name.trim(),
         category: formData.category,
         initialStatus: formData.status,
-        clientPartner: formData.client,
-        budgetAllocation: Number(formData.budget.replace(/[^0-9.]/g, ""))
+        clientPartner: formData.client.trim(),
+        budgetAllocation
       };
 
       if (editingProject) {
-        // Edit flow
-        setProjects((prev) =>
-          prev.map((p) =>
-            p.id === editingProject.id || p.projectId === editingProject.projectId
-              ? {
-                  ...p,
-                  name: formData.name,
-                  category: formData.category,
-                  status: formData.status,
-                  client: formData.client,
-                  budget: `$${Number(formData.budget).toLocaleString()}`
-                }
-              : p
-          )
-        );
-        toast.success("Project updated successfully");
+        const response = await fetch(`/api/auth/projects/${encodeURIComponent(editingProject.id)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const result = await readProjectResponse(response);
+        const updatedProject = mapProjectRecord(result.data);
+        setProjects((prev) => prev.map((project) => (
+          project.id === updatedProject.id ? updatedProject : project
+        )));
+        toast.success(result.message || "Project updated successfully.");
       } else {
-        // Create API flow
         const response = await fetch("/api/auth/projects", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
-        const result = await response.json();
-
-        if (response.ok && result.success) {
-          toast.success(result.message || "Project created");
-          const createdProject = {
-            id: result.data._id,
-            projectId: result.data.projectId || `PRJ-${Date.now().toString().slice(-4)}`,
-            name: result.data.projectName,
-            category: result.data.category,
-            status: result.data.initialStatus,
-            client: result.data.clientPartner,
-            budget: `$${result.data.budgetAllocation.toLocaleString()}`
-          };
-          setProjects([createdProject, ...projects]);
-        } else {
-          throw new Error(result.error || "Failed to save asset.");
-        }
+        const result = await readProjectResponse(response);
+        setProjects((prev) => [mapProjectRecord(result.data), ...prev]);
+        toast.success(result.message || "Project created successfully.");
       }
 
       setIsModalOpen(false);
       setEditingProject(null);
     } catch (error) {
-      console.error("Transmission error:", error);
+      console.error("Failed to save project:", error);
       toast.error(error.message);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -253,8 +291,8 @@ export default function ProjectsTablePage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/50 p-4 sm:p-6 md:p-10 dark:bg-slate-950 text-slate-900 dark:text-slate-50 relative selection:bg-blue-500/10">
-      <div className="max-w-6xl mx-auto space-y-6">
+    <div className="min-h-full bg-slate-50/50 p-0 dark:bg-slate-950 text-slate-900 dark:text-slate-50 relative selection:bg-blue-500/10">
+      <div className="w-full space-y-3">
         
         {/* Header Block & Action Toolbar */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
@@ -420,6 +458,8 @@ export default function ProjectsTablePage() {
                           <button 
                             onClick={(e) => { e.stopPropagation(); setActiveMenuId(isMenuOpen ? null : rowKey); }}
                             className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-all"
+                            aria-label={`Actions for ${project.name}`}
+                            aria-expanded={isMenuOpen}
                             title="Action options"
                           >
                             <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" /></svg>
@@ -427,9 +467,9 @@ export default function ProjectsTablePage() {
 
                           {/* Floating Action Menu Popover */}
                           {isMenuOpen && (
-                            <div ref={menuRef} className="absolute right-6 top-14 w-40 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl z-30 py-1 text-left animate-fadeIn">
+                            <div ref={desktopMenuRef} className="absolute right-6 top-14 w-40 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl z-30 py-1 text-left animate-fadeIn">
                               <button
-                                onClick={() => { toast.success(`Viewing details for ${project.name}`); setActiveMenuId(null); }}
+                                onClick={() => { setViewingProject(project); setActiveMenuId(null); }}
                                 className="w-full px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 flex items-center gap-2"
                               >
                                 View Details
@@ -441,7 +481,7 @@ export default function ProjectsTablePage() {
                                 Edit Project
                               </button>
                               <button
-                                onClick={() => handleDeleteProject(rowKey)}
+                                onClick={() => { setProjectToDelete(project); setActiveMenuId(null); }}
                                 className="w-full px-4 py-2 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 flex items-center gap-2 border-t border-slate-100 dark:border-slate-800"
                               >
                                 Delete Project
@@ -455,7 +495,7 @@ export default function ProjectsTablePage() {
                 ) : (
                   <tr>
                     <td colSpan="6" className="text-center py-12 text-slate-400 text-sm">
-                      No matching projects found in registry.
+                      {loadError || "No projects found in the registry."}
                     </td>
                   </tr>
                 )}
@@ -529,24 +569,33 @@ export default function ProjectsTablePage() {
                       <button 
                         onClick={(e) => { e.stopPropagation(); setActiveMenuId(isMenuOpen ? null : rowKey); }}
                         className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-all"
+                        aria-label={`Actions for ${project.name}`}
+                        aria-expanded={isMenuOpen}
+                        title="Action options"
                       >
                         <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" /></svg>
                       </button>
 
                       {/* Mobile Floating Action Menu */}
                       {isMenuOpen && (
-                        <div ref={menuRef} className="absolute right-0 top-10 w-36 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl z-30 py-1 text-left">
+                        <div ref={mobileMenuRef} className="absolute right-0 top-10 w-36 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl z-30 py-1 text-left">
                           <button
-                            onClick={() => handleOpenEditModal(project)}
-                            className="w-full px-4 py-2 text-xs font-medium text-blue-600 dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                            onClick={() => { setViewingProject(project); setActiveMenuId(null); }}
+                            className="w-full px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 text-left"
                           >
-                            Edit
+                            View Details
                           </button>
                           <button
-                            onClick={() => handleDeleteProject(rowKey)}
-                            className="w-full px-4 py-2 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border-t border-slate-100 dark:border-slate-800"
+                            onClick={() => handleOpenEditModal(project)}
+                            className="w-full px-4 py-2 text-xs font-medium text-blue-600 dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800/60 text-left"
                           >
-                            Delete
+                            Edit Project
+                          </button>
+                          <button
+                            onClick={() => { setProjectToDelete(project); setActiveMenuId(null); }}
+                            className="w-full px-4 py-2 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border-t border-slate-100 dark:border-slate-800 text-left"
+                          >
+                            Delete Project
                           </button>
                         </div>
                       )}
@@ -576,7 +625,7 @@ export default function ProjectsTablePage() {
             })
           ) : (
             <div className="text-center py-12 text-slate-400 text-sm bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
-              No matching projects found.
+              {loadError || "No projects found."}
             </div>
           )}
 
@@ -691,6 +740,8 @@ export default function ProjectsTablePage() {
                   value={formData.budget}
                   onChange={handleInputChange}
                   placeholder="e.g. 7500"
+                  min="0"
+                  step="0.01"
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-transparent text-sm focus:outline-none focus:border-blue-500 dark:border-slate-800 dark:bg-slate-950"
                   required
                 />
@@ -700,19 +751,140 @@ export default function ProjectsTablePage() {
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
+                  disabled={isSubmitting}
                   className="px-4 py-2 text-sm font-semibold rounded-xl border border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800 transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-md active:scale-95 transition-all"
+                  disabled={isSubmitting}
+                  className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-md active:scale-95 transition-all disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {editingProject ? "Save Changes" : "Save Project"}
+                  {isSubmitting ? "Saving..." : editingProject ? "Save Changes" : "Save Project"}
                 </button>
               </div>
             </form>
           </div>
+        </div>
+      )}
+
+      {viewingProject && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setViewingProject(null);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="project-details-title"
+            className="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden animate-scaleIn"
+          >
+            <header className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-400">Project details</p>
+                <h2 id="project-details-title" className="text-lg font-bold text-slate-900 dark:text-slate-50">
+                  {viewingProject.name}
+                </h2>
+              </div>
+              <button
+                type="button"
+                aria-label="Close project details"
+                onClick={() => setViewingProject(null)}
+                className="p-2 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <span aria-hidden="true">×</span>
+              </button>
+            </header>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-6 text-sm">
+              <div>
+                <p className="text-xs font-semibold text-slate-400">Project ID</p>
+                <p className="mt-1 font-mono text-slate-800 dark:text-slate-100">{viewingProject.projectId}</p>
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-slate-400">Status</p>
+                <p className="mt-1 text-slate-800 dark:text-slate-100">{viewingProject.status}</p>
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-slate-400">Category</p>
+                <p className="mt-1 text-slate-800 dark:text-slate-100">{viewingProject.category}</p>
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-slate-400">Client partner</p>
+                <p className="mt-1 text-slate-800 dark:text-slate-100">{viewingProject.client}</p>
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-slate-400">Budget allocation</p>
+                <p className="mt-1 font-semibold text-slate-900 dark:text-slate-50">{viewingProject.budget}</p>
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-slate-400">Created</p>
+                <p className="mt-1 text-slate-800 dark:text-slate-100">{formatProjectDate(viewingProject.createdAt)}</p>
+              </div>
+              <div className="sm:col-span-2">
+                <p className="text-xs font-semibold text-slate-400">Last updated</p>
+                <p className="mt-1 text-slate-800 dark:text-slate-100">{formatProjectDate(viewingProject.updatedAt)}</p>
+              </div>
+            </div>
+            <footer className="flex justify-end px-6 py-4 border-t border-slate-100 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => setViewingProject(null)}
+                className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl"
+              >
+                Close
+              </button>
+            </footer>
+          </section>
+        </div>
+      )}
+
+      {projectToDelete && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !isDeleting) setProjectToDelete(null);
+          }}
+        >
+          <section
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-project-title"
+            aria-describedby="delete-project-description"
+            className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden animate-scaleIn"
+          >
+            <div className="p-6">
+              <div className="w-11 h-11 rounded-full bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center mb-4">
+                <span aria-hidden="true" className="text-xl font-bold">!</span>
+              </div>
+              <h2 id="delete-project-title" className="text-lg font-bold text-slate-900 dark:text-slate-50">
+                Delete this project?
+              </h2>
+              <p id="delete-project-description" className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+                <span className="font-semibold text-slate-700 dark:text-slate-200">{projectToDelete.name}</span> will be permanently removed from the project registry.
+              </p>
+            </div>
+            <footer className="flex justify-end gap-3 px-6 py-4 border-t border-slate-100 dark:border-slate-800">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setProjectToDelete(null)}
+                className="px-4 py-2 text-sm font-semibold rounded-xl border border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800 disabled:opacity-60"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={handleDeleteProject}
+                className="px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isDeleting ? "Deleting..." : "Delete Project"}
+              </button>
+            </footer>
+          </section>
         </div>
       )}
     </div>

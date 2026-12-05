@@ -2,15 +2,40 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Image from 'next/image';
+import Link from "next/link";
 import toast from 'react-hot-toast';
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
+  Briefcase,
   Menu,
   Bell,
-  Search,
   ChevronDown,
+  FileText,
+  FolderKanban,
+  Mail,
+  UserPlus,
+  Users,
 } from "lucide-react";
 
+const notificationIcons = {
+  blog: FileText,
+  client: Briefcase,
+  inquiry: Mail,
+  project: FolderKanban,
+  user: UserPlus,
+};
+
+function formatNotificationTime(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Time unavailable";
+
+  return date.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
 
 export default function Navbar({
   setCollapsed,
@@ -19,9 +44,13 @@ export default function Navbar({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef(null);
+  const notificationsRef = useRef(null);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [notificationsLoading, setNotificationsLoading] = useState(true);
+  const [notificationsError, setNotificationsError] = useState("");
 
   const router = useRouter();
-  const pathname = usePathname();
   // Mock Active User Data matching your interface layout
   const currentUser = {
     name: "Rabindra Sharma",
@@ -45,6 +74,61 @@ useEffect(() => {
   }
 }, []);
 
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+
+    async function loadNotifications() {
+      try {
+        const response = await fetch("/api/auth/notifications", {
+          cache: "no-store",
+          credentials: "include",
+          signal: controller.signal,
+        });
+        const result = await response.json();
+
+        if (response.status === 401 || response.status === 403) {
+          if (active) {
+            setNotifications([]);
+            setNotificationsError(
+              "Administrator access is required to view notifications."
+            );
+          }
+          return;
+        }
+        if (!response.ok) {
+          throw new Error(result.error || "Unable to load recent notifications.");
+        }
+        if (!Array.isArray(result.notifications)) {
+          throw new Error("The notifications response was invalid.");
+        }
+
+        if (active) {
+          setNotifications(result.notifications);
+          setNotificationsError("");
+        }
+      } catch (error) {
+        if (error.name !== "AbortError" && active) {
+          console.error("Dashboard notifications request failed:", error);
+          setNotifications([]);
+          setNotificationsError(error.message || "Unable to load recent notifications.");
+        }
+      } finally {
+        if (active) {
+          setNotificationsLoading(false);
+        }
+      }
+    }
+
+    loadNotifications();
+    const intervalId = window.setInterval(loadNotifications, 60_000);
+
+    return () => {
+      active = false;
+      controller.abort();
+      window.clearInterval(intervalId);
+    };
+  }, []);
  
   // Close the popup menu gracefully if clicked outside the container
   useEffect(() => {
@@ -52,13 +136,19 @@ useEffect(() => {
       if (menuRef.current && !menuRef.current.contains(event.target)) {
         setIsOpen(false);
       }
+      if (
+        notificationsRef.current &&
+        !notificationsRef.current.contains(event.target)
+      ) {
+        setIsNotificationsOpen(false);
+      }
     }
     
-    if (isOpen) {
+    if (isOpen || isNotificationsOpen) {
       document.addEventListener("mousedown", handleClickOutside);
     }
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [isOpen]);
+  }, [isOpen, isNotificationsOpen]);
 
   // Logout functionality
   const onLogout = async (e) => {
@@ -153,37 +243,105 @@ useEffect(() => {
         <div className="flex items-center gap-4">
           
           {/* Notifications Utility */}
-          <button
-            className="
-              relative
-              p-3
-              rounded-2xl
-              bg-slate-100
-              dark:bg-slate-800
-              hover:bg-slate-200
-              dark:hover:bg-slate-700
-              transition-all
-            "
-          >
-            <Bell size={20} className="text-slate-700 dark:text-slate-200" />
+          <div className="relative" ref={notificationsRef}>
+            <button
+              type="button"
+              onClick={() => {
+                setIsOpen(false);
+                setIsNotificationsOpen((open) => !open);
+              }}
+              aria-label={`Notifications${notifications.length ? `, ${notifications.length} recent` : ""}`}
+              aria-expanded={isNotificationsOpen}
+              aria-haspopup="dialog"
+              className="relative rounded-2xl bg-slate-100 p-3 transition-colors hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
+            >
+              <Bell size={20} className="text-slate-700 dark:text-slate-200" />
+              {notifications.length > 0 && (
+                <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full border-2 border-slate-100 bg-red-500 dark:border-slate-800" />
+              )}
+            </button>
 
-            <span
-              className="
-                absolute
-                top-2 right-2
-                w-2.5 h-2.5
-                bg-red-500
-                rounded-full
-              "
-            />
-          </button>
+            {isNotificationsOpen && (
+              <div
+                role="dialog"
+                aria-label="Recent notifications"
+                className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900"
+              >
+                <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-slate-800">
+                  <div>
+                    <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                      Recent notifications
+                    </h2>
+                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      Activity from the last 24 hours
+                    </p>
+                  </div>
+                  {notifications.length > 0 && (
+                    <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">
+                      {notifications.length}
+                    </span>
+                  )}
+                </div>
+
+                <div className="max-h-[min(60vh,28rem)] overflow-y-auto p-2">
+                  {notificationsLoading ? (
+                    <p className="px-3 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                      Loading notifications…
+                    </p>
+                  ) : notificationsError ? (
+                    <p role="alert" className="px-3 py-8 text-center text-sm text-rose-600 dark:text-rose-400">
+                      {notificationsError}
+                    </p>
+                  ) : notifications.length === 0 ? (
+                    <p className="px-3 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                      No recent activity. New updates will appear here.
+                    </p>
+                  ) : (
+                    notifications.map((notification) => {
+                      const Icon = notificationIcons[notification.type] || Bell;
+
+                      return (
+                        <Link
+                          key={notification.id}
+                          href={notification.href}
+                          onClick={() => setIsNotificationsOpen(false)}
+                          className="flex min-w-0 items-start gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/70"
+                        >
+                          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300">
+                            <Icon size={16} aria-hidden="true" />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
+                              {notification.title}
+                            </span>
+                            <span className="mt-0.5 block truncate text-xs text-slate-500 dark:text-slate-400">
+                              {notification.description}
+                            </span>
+                            <time
+                              dateTime={notification.createdAt}
+                              className="mt-1 block text-[11px] text-slate-400 dark:text-slate-500"
+                            >
+                              {formatNotificationTime(notification.createdAt)}
+                            </time>
+                          </span>
+                        </Link>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* Interactive User Profile Menu Wrapper */}
           <div className="relative inline-block text-left" ref={menuRef}>
             
             {/* Dropdown Anchor Target Button */}
             <button
-              onClick={() => setIsOpen(!isOpen)}
+              onClick={() => {
+                setIsNotificationsOpen(false);
+                setIsOpen(!isOpen);
+              }}
               className="
                 flex items-center gap-3
                 bg-white
@@ -230,12 +388,12 @@ useEffect(() => {
 
             {/* POPUP DROPDOWN MENU PANEL */}
             {isOpen && (
-              <div className="absolute right-0 mt-2 w-64 origin-top-right rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900 focus:outline-none z-50 transform transition-all animate-scaleIn">
+              <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-5rem)] overflow-y-auto origin-top-right rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900 focus:outline-none z-50 transform transition-all animate-scaleIn">
                 
                 {/* User Account Quick Details Card */}
                 <div className="px-4 py-3.5 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-950/20 rounded-t-2xl">
                   <p className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">Signed In As</p>
-                  <div className="flex items-center gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
                     <Image
                       src={user?.avatarUrl || '/images/profile/default-user.png'}
                       alt={'profile'}
@@ -243,9 +401,9 @@ useEffect(() => {
                       width={100}
                       className="w-8 h-8 rounded-lg object-cover"
                     />
-                    <div className="overflow-hidden">
-                      <span className="font-bold text-slate-800 dark:text-slate-200 block text-sm truncate">{user?.name}</span>
-                      <span className="text-xs text-slate-400 dark:text-slate-500 block truncate font-mono">{user?.email}</span>
+                    <div className="min-w-0 flex-1">
+                      <span className="font-bold text-slate-800 dark:text-slate-200 block text-sm break-words">{user?.name}</span>
+                      <span className="text-xs text-slate-400 dark:text-slate-500 block break-all leading-4 font-mono">{user?.email}</span>
                     </div>
                   </div>
                 </div>

@@ -100,6 +100,8 @@ export default function BlogsPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingBlog, setEditingBlog] = useState(null);
+  const [selectedBlog, setSelectedBlog] = useState(null);
+  const [statusConfirmationBlog, setStatusConfirmationBlog] = useState(null);
 
   // Fixed-position action menu: { id, top, right }
   const [actionMenu, setActionMenu] = useState(null);
@@ -270,17 +272,16 @@ export default function BlogsPage() {
     if (imageInputRef.current) imageInputRef.current.value = "";
   };
 
-  const handleSuspend = async (blog) => {
+  const handleSuspend = (blog) => {
+    setActionMenu(null);
+    setStatusConfirmationBlog(blog);
+  };
+
+  const confirmStatusChange = async () => {
+    if (!statusConfirmationBlog || isLoading) return;
+
+    const blog = statusConfirmationBlog;
     const nextSuspended = !Boolean(blog.suspended);
-    const confirmed = window.confirm(
-      nextSuspended ? `Suspend "${blog.title}"?` : `Unsuspend "${blog.title}"?`
-    );
-
-    if (!confirmed) {
-      setActionMenu(null);
-      return;
-    }
-
     try {
       setIsLoading(true);
       const response = await fetch(`/api/blogs/${blog._id}/suspend`, {
@@ -304,12 +305,18 @@ export default function BlogsPage() {
       );
 
       setActionMenu(null);
+      setStatusConfirmationBlog(null);
       toast.success(
         data.message ||
           (nextSuspended ? "Blog suspended successfully." : "Blog unsuspended successfully.")
       );
     } catch (error) {
-      toast.error("Something went wrong while updating blog status.");
+      console.error("Failed to update blog publication status:", error);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong while updating blog status."
+      );
     } finally {
       setIsLoading(false);
     }
@@ -462,6 +469,19 @@ export default function BlogsPage() {
     );
   };
 
+  const handleOpenBlogDetails = (blog) => {
+    setActionMenu(null);
+    setSelectedBlog(blog);
+  };
+
+  const handleBlogRowKeyDown = (event, blog) => {
+    if (event.target !== event.currentTarget) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      handleOpenBlogDetails(blog);
+    }
+  };
+
   const menuBlog = actionMenu ? blogs.find((b) => getKey(b) === actionMenu.id) : null;
 
   const DotsButton = ({ blog }) => (
@@ -506,8 +526,8 @@ export default function BlogsPage() {
   const pageBtnActive = "border-blue-600 bg-blue-600 text-white";
 
   return (
-    <div className="w-full min-w-0 p-3 sm:p-5 lg:p-8 text-slate-900 dark:text-slate-50 selection:bg-blue-500/10">
-      <div className="w-full max-w-7xl mx-auto space-y-4 sm:space-y-6 min-w-0">
+    <div className="w-full min-w-0 p-0 text-slate-900 dark:text-slate-50 selection:bg-blue-500/10">
+      <div className="w-full space-y-3 min-w-0">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 pb-4 sm:pb-5 border-b border-slate-200/80 dark:border-slate-800">
           <div className="min-w-0">
@@ -725,7 +745,15 @@ export default function BlogsPage() {
                 ))
               ) : pagedBlogs.length > 0 ? (
                 pagedBlogs.map((blog) => (
-                  <tr key={getKey(blog)} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors">
+                  <tr
+                    key={getKey(blog)}
+                    onClick={() => handleOpenBlogDetails(blog)}
+                    onKeyDown={(event) => handleBlogRowKeyDown(event, blog)}
+                    tabIndex={0}
+                    aria-label={`View details for ${blog.title}`}
+                    title="Click to view full blog details"
+                    className="cursor-pointer hover:bg-slate-50/60 focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:bg-slate-800/30 transition-colors"
+                  >
                     <td className="py-3.5 px-4 lg:px-5">
                       <div className="font-semibold truncate" title={blog.title}>
                         {blog.title}
@@ -785,7 +813,12 @@ export default function BlogsPage() {
             pagedBlogs.map((blog) => (
               <div
                 key={getKey(blog)}
-                className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 space-y-3 shadow-sm min-w-0"
+                onClick={() => handleOpenBlogDetails(blog)}
+                onKeyDown={(event) => handleBlogRowKeyDown(event, blog)}
+                tabIndex={0}
+                aria-label={`View details for ${blog.title}`}
+                title="Click to view full blog details"
+                className="cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-500 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 space-y-3 shadow-sm min-w-0"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-3 min-w-0">
@@ -926,6 +959,223 @@ export default function BlogsPage() {
             <span>{menuBlog.suspended ? "▶️" : "⏸️"}</span>
             {menuBlog.suspended ? "Unsuspend Blog" : "Suspend Blog"}
           </button>
+        </div>
+      )}
+
+      {statusConfirmationBlog && (
+        <div
+          className="blog-status-confirmation-backdrop fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm"
+          onClick={() => {
+            if (!isLoading) setStatusConfirmationBlog(null);
+          }}
+        >
+          <section
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="blog-status-confirmation-title"
+            aria-describedby="blog-status-confirmation-description"
+            onClick={(event) => event.stopPropagation()}
+            className="blog-status-confirmation-panel w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900"
+          >
+            <div className="p-5 sm:p-6">
+              <div className="flex items-start gap-4">
+                <div
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+                    statusConfirmationBlog.suspended
+                      ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400"
+                      : "bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400"
+                  }`}
+                >
+                  <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                    {statusConfirmationBlog.suspended ? (
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 12.5l4.5 4.5L19 7.5" />
+                    ) : (
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4m0 4h.01M10.3 3.9L1.8 18.6A1.6 1.6 0 003.2 21h17.6a1.6 1.6 0 001.4-2.4L13.7 3.9a2 2 0 00-3.4 0z" />
+                    )}
+                  </svg>
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    Publication status
+                  </p>
+                  <h2 id="blog-status-confirmation-title" className="mt-1 text-lg font-bold text-slate-900 dark:text-slate-100">
+                    {statusConfirmationBlog.suspended ? "Unsuspend this blog?" : "Suspend this blog?"}
+                  </h2>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setStatusConfirmationBlog(null)}
+                  disabled={isLoading}
+                  className="shrink-0 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                  aria-label="Close confirmation"
+                >
+                  <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+
+              <p
+                id="blog-status-confirmation-description"
+                className="mt-4 text-sm leading-6 text-slate-600 dark:text-slate-300"
+              >
+                {statusConfirmationBlog.suspended
+                  ? "This post will become visible on the public site again."
+                  : "This post will be hidden from the public site until it is unsuspended."}
+              </p>
+
+              <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-950/50">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Blog post
+                </p>
+                <p className="mt-1 break-words text-sm font-semibold text-slate-900 dark:text-slate-100">
+                  {statusConfirmationBlog.title}
+                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+                  <span className="text-slate-500 dark:text-slate-400">Status change:</span>
+                  <span className="rounded-full bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
+                    {statusConfirmationBlog.suspended ? "Suspended" : "Active"}
+                  </span>
+                  <span className="text-slate-400" aria-hidden="true">→</span>
+                  <span className={`rounded-full px-2.5 py-1 font-semibold ${
+                    statusConfirmationBlog.suspended
+                      ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400"
+                      : "bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400"
+                  }`}>
+                    {statusConfirmationBlog.suspended ? "Active" : "Suspended"}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <footer className="flex flex-col-reverse gap-2 border-t border-slate-100 bg-slate-50/70 px-5 py-4 sm:flex-row sm:justify-end sm:px-6 dark:border-slate-800 dark:bg-slate-950/40">
+              <button
+                type="button"
+                onClick={() => setStatusConfirmationBlog(null)}
+                disabled={isLoading}
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmStatusChange}
+                disabled={isLoading}
+                className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                  statusConfirmationBlog.suspended
+                    ? "bg-emerald-600 hover:bg-emerald-700"
+                    : "bg-rose-600 hover:bg-rose-700"
+                }`}
+              >
+                {isLoading && (
+                  <svg className="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                  </svg>
+                )}
+                {isLoading
+                  ? statusConfirmationBlog.suspended ? "Unsuspending..." : "Suspending..."
+                  : statusConfirmationBlog.suspended ? "Unsuspend blog" : "Suspend blog"}
+              </button>
+            </footer>
+          </section>
+        </div>
+      )}
+
+      {selectedBlog && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-5 bg-slate-900/60 backdrop-blur-sm"
+          onClick={() => setSelectedBlog(null)}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="blog-details-title"
+            onClick={(event) => event.stopPropagation()}
+            className="w-full max-w-3xl max-h-[92vh] overflow-hidden rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col"
+          >
+            <header className="flex items-start justify-between gap-4 px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">
+                  Blog details
+                </p>
+                <h2 id="blog-details-title" className="mt-1 text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100 break-words">
+                  {selectedBlog.title}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedBlog(null)}
+                className="shrink-0 p-2 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                aria-label="Close blog details"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </header>
+
+            <div className="overflow-y-auto p-5 space-y-5">
+              {selectedBlog.image && (
+                <img
+                  src={selectedBlog.image}
+                  alt={selectedBlog.title}
+                  className="w-full max-h-64 rounded-xl object-cover bg-slate-100 dark:bg-slate-800"
+                />
+              )}
+
+              <section>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Description
+                </h3>
+                <p className="mt-2 text-sm leading-6 text-slate-700 dark:text-slate-300 whitespace-pre-wrap break-words">
+                  {selectedBlog.description || "No description provided."}
+                </p>
+              </section>
+
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {[
+                  ["Author", selectedBlog.author],
+                  ["Category", selectedBlog.category],
+                  ["Reading time", selectedBlog.readTime],
+                  ["Slug", selectedBlog.slug],
+                  ["Status", selectedBlog.suspended ? "Suspended" : "Active"],
+                  ["Published", selectedBlog.createdAt ? new Date(selectedBlog.createdAt).toLocaleString() : "Not available"],
+                  ["Last updated", selectedBlog.updatedAt ? new Date(selectedBlog.updatedAt).toLocaleString() : "Not available"],
+                ].map(([label, value]) => (
+                  <div key={label} className="min-w-0 rounded-xl bg-slate-50 dark:bg-slate-950/50 p-3">
+                    <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      {label}
+                    </dt>
+                    <dd className="mt-1 text-sm text-slate-800 dark:text-slate-200 break-words">
+                      {value || "Not provided"}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+
+              <section>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Full content
+                </h3>
+                <p className="mt-2 rounded-xl bg-slate-50 dark:bg-slate-950/50 p-4 text-sm leading-6 text-slate-700 dark:text-slate-300 whitespace-pre-wrap break-words">
+                  {selectedBlog.content || "No content provided."}
+                </p>
+              </section>
+            </div>
+
+            <footer className="flex justify-end px-5 py-3 border-t border-slate-100 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => setSelectedBlog(null)}
+                className="px-4 py-2 text-sm font-semibold rounded-lg bg-slate-900 text-white hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 cursor-pointer"
+              >
+                Close
+              </button>
+            </footer>
+          </section>
         </div>
       )}
 

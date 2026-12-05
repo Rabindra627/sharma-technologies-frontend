@@ -171,8 +171,8 @@ export default function EnquiriesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/50 p-4 sm:p-6 md:p-10 dark:bg-slate-950 text-slate-900 dark:text-slate-50 relative overflow-x-hidden selection:bg-blue-500/10">
-      <div className="max-w-6xl mx-auto space-y-6">
+    <div className="min-h-full bg-slate-50/50 p-0 dark:bg-slate-950 text-slate-900 dark:text-slate-50 relative overflow-x-hidden selection:bg-blue-500/10">
+      <div className="w-full space-y-3">
         
         {/* Header Block */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">

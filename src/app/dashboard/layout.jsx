@@ -20,7 +20,7 @@ export default function AdminLayout({ children }) {
         setMobileOpen={setMobileOpen}
       />
 
-      <div className="flex-1 flex flex-col">
+      <div className="min-w-0 flex-1 flex flex-col">
         {/* Navbar added on 03.08.2026 */}
         <Navbar
           setCollapsed={setCollapsed}
@@ -28,7 +28,7 @@ export default function AdminLayout({ children }) {
           setMobileOpen={setMobileOpen}
         />
         {/* Below added main content view on 03.08.2026 */}
-        <main className="p-6 overflow-y-auto">
+        <main className="min-w-0 min-h-0 flex-1 overflow-y-auto p-[10px]">
           {children}
         </main>
 
