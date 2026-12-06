@@ -146,7 +146,7 @@ export default function BlogsSection() {
           transition={{ type: "spring", stiffness: 200, damping: 20 }}
           className="relative bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-2xl shadow-slate-200/60 hover:shadow-2xl hover:border-cyan-200 transition-all duration-300 mb-12 group"
         >
-          <Link href={`/blogs/${featuredBlog.slug}`}>
+          <a href={`/blogs/${encodeURIComponent(featuredBlog.slug)}`}>
             <div className="grid grid-cols-1 lg:grid-cols-12 items-center">
               
               {/* Image Container with object-contain */}
@@ -208,7 +208,7 @@ export default function BlogsSection() {
               </div>
 
             </div>
-          </Link>
+          </a>
         </motion.div>
           ) 
         }
@@ -229,7 +229,10 @@ export default function BlogsSection() {
               whileHover={{ y: -8 }}
               className="group bg-white border border-slate-200/80 rounded-3xl overflow-hidden shadow-xl shadow-slate-200/50 hover:shadow-2xl hover:border-cyan-200 transition-all duration-300 flex flex-col justify-between"
             >
-              <Link href={`/blogs/${blog.slug}`} className="flex flex-col h-full justify-between">
+              <a
+                href={`/blogs/${encodeURIComponent(blog.slug)}`}
+                className="flex h-full flex-col justify-between"
+              >
                 <div>
                   {/* Fitted Image Frame */}
                   <div className="relative h-56 w-full bg-slate-50 p-4 flex items-center justify-center border-b border-slate-100">
@@ -274,7 +277,7 @@ export default function BlogsSection() {
                     Read Article <FaArrowRight size={10} className="group-hover:translate-x-1 transition-transform" />
                   </span>
                 </div>
-              </Link>
+              </a>
             </motion.div>
           )
         ))}

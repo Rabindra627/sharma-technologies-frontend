@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { FaArrowRight, FaCalendarAlt, FaClock, FaUser } from "react-icons/fa";
@@ -104,7 +103,7 @@ export default function BlogsIndexPage() {
                     key={blog._id || blog.slug}
                     className="group overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl"
                   >
-                    <Link href={`/blogs/${encodeURIComponent(blog.slug)}`}>
+                    <a href={`/blogs/${encodeURIComponent(blog.slug)}`}>
                       <div className="relative h-56 bg-slate-100">
                         <Image
                           src={blog.image}
@@ -150,7 +149,7 @@ export default function BlogsIndexPage() {
                           />
                         </span>
                       </div>
-                    </Link>
+                    </a>
                   </article>
                 ))}
               </div>
