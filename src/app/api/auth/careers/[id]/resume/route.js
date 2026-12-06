@@ -1,3 +1,4 @@
+import { Buffer } from "node:buffer";
 import mongoose from "mongoose";
 import CareerApplication from "@/models/CareerApplication";
 import { requireDashboardAdmin } from "@/lib/dashboardAdminAuth";
@@ -26,6 +27,20 @@ export async function GET(request, { params }) {
     }
 
     const resume = application.resumeFile;
+    const resumeData = Buffer.isBuffer(resume.data)
+      ? resume.data
+      : Buffer.from(
+          typeof resume.data.value === "function"
+            ? resume.data.value()
+            : resume.data
+        );
+    if (!resumeData.length) {
+      return Response.json(
+        { success: false, error: "Resume file is empty." },
+        { status: 404 }
+      );
+    }
+
     const fileName =
       resume.fileName.split(/[\\/]/).pop()?.replace(/[\u0000-\u001f\u007f]/g, "_") ||
       "resume";
@@ -38,10 +53,10 @@ export async function GET(request, { params }) {
     const disposition =
       resume.contentType === "application/pdf" ? "inline" : "attachment";
 
-    return new Response(new Uint8Array(resume.data), {
+    return new Response(new Uint8Array(resumeData), {
       headers: {
         "Content-Type": resume.contentType,
-        "Content-Length": String(resume.size),
+        "Content-Length": String(resumeData.length),
         "Content-Disposition": `${disposition}; filename="${safeFileName}"; filename*=UTF-8''${encodedFileName}`,
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
