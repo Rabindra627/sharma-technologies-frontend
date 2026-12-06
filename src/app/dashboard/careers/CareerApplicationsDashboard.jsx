@@ -1,0 +1,457 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import {
+  Briefcase,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Clock3,
+  Download,
+  ExternalLink,
+  FileText,
+  Mail,
+  Phone,
+  RefreshCw,
+  Search,
+  Users,
+} from "lucide-react";
+import toast from "react-hot-toast";
+
+const PAGE_SIZE = 20;
+const APPLICATION_STATUSES = [
+  "new",
+  "reviewing",
+  "shortlisted",
+  "rejected",
+  "hired",
+];
+const STATUS_LABELS = {
+  new: "New",
+  reviewing: "Reviewing",
+  shortlisted: "Shortlisted",
+  rejected: "Rejected",
+  hired: "Hired",
+};
+const STATUS_STYLES = {
+  new: "border-blue-200 bg-blue-50 text-blue-700",
+  reviewing: "border-amber-200 bg-amber-50 text-amber-700",
+  shortlisted: "border-violet-200 bg-violet-50 text-violet-700",
+  rejected: "border-rose-200 bg-rose-50 text-rose-700",
+  hired: "border-emerald-200 bg-emerald-50 text-emerald-700",
+};
+const EMPTY_COUNTS = {
+  total: 0,
+  new: 0,
+  reviewing: 0,
+  shortlisted: 0,
+  rejected: 0,
+  hired: 0,
+};
+
+function formatDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
+
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}
+
+export default function CareerApplicationsPage() {
+  const [applications, setApplications] = useState([]);
+  const [counts, setCounts] = useState(EMPTY_COUNTS);
+  const [pagination, setPagination] = useState({
+    page: 1,
+    pageSize: PAGE_SIZE,
+    total: 0,
+    totalPages: 0,
+  });
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [searchInput, setSearchInput] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [updatingId, setUpdatingId] = useState("");
+
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      setSearchQuery(searchInput.trim());
+      setPage(1);
+    }, 250);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [searchInput]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadApplications() {
+      setIsLoading(true);
+      setLoadError("");
+
+      const params = new URLSearchParams({
+        status: statusFilter,
+        page: String(page),
+      });
+      if (searchQuery) params.set("q", searchQuery);
+
+      try {
+        const response = await fetch(`/api/auth/careers?${params}`, {
+          cache: "no-store",
+          credentials: "include",
+          signal: controller.signal,
+        });
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.error || "Unable to load applications.");
+        }
+        if (!Array.isArray(result.data) || !result.pagination || !result.counts) {
+          throw new Error("The applications response was invalid.");
+        }
+        if (page > Math.max(1, result.pagination.totalPages)) {
+          setPage(Math.max(1, result.pagination.totalPages));
+          return;
+        }
+
+        setApplications(result.data);
+        setCounts({ ...EMPTY_COUNTS, ...result.counts });
+        setPagination(result.pagination);
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          console.error("Career applications request failed:", error);
+          setLoadError(error.message || "Unable to load applications.");
+          setApplications([]);
+        }
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false);
+      }
+    }
+
+    loadApplications();
+    return () => controller.abort();
+  }, [statusFilter, searchQuery, page, refreshKey]);
+
+  const updateApplicationStatus = async (applicationId, status) => {
+    setUpdatingId(applicationId);
+
+    try {
+      const response = await fetch(`/api/auth/careers/${applicationId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ status }),
+      });
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Unable to update application status.");
+      }
+
+      toast.success(result.message || "Application status updated.");
+      setRefreshKey((current) => current + 1);
+    } catch (error) {
+      console.error("Career application status update failed:", error);
+      toast.error(error.message || "Unable to update application status.");
+    } finally {
+      setUpdatingId("");
+    }
+  };
+
+  const totalPages = Math.max(1, pagination.totalPages);
+  const firstItem = pagination.total ? (page - 1) * PAGE_SIZE + 1 : 0;
+  const lastItem = Math.min(page * PAGE_SIZE, pagination.total);
+  const filters = [
+    { value: "all", label: "All", count: counts.total },
+    ...APPLICATION_STATUSES.map((status) => ({
+      value: status,
+      label: STATUS_LABELS[status],
+      count: counts[status],
+    })),
+  ];
+
+  return (
+    <div className="min-h-full space-y-6 bg-slate-50/60 p-2 text-slate-900 sm:p-4">
+      <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="flex items-center gap-2 text-sm font-semibold text-blue-700">
+            <Briefcase size={17} aria-hidden="true" />
+            Hiring workspace
+          </div>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">
+            Career applications
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Review candidates, manage application status, and securely download resumes.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setRefreshKey((current) => current + 1)}
+          disabled={isLoading}
+          className="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-blue-200 hover:text-blue-700 disabled:cursor-wait disabled:opacity-60 sm:self-auto"
+        >
+          <RefreshCw
+            size={15}
+            aria-hidden="true"
+            className={isLoading ? "animate-spin" : ""}
+          />
+          Refresh
+        </button>
+      </header>
+
+      <section aria-label="Application totals" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          {
+            label: "Total applications",
+            value: counts.total,
+            icon: Users,
+            iconClass: "bg-blue-50 text-blue-700",
+          },
+          {
+            label: "New",
+            value: counts.new,
+            icon: FileText,
+            iconClass: "bg-indigo-50 text-indigo-700",
+          },
+          {
+            label: "In review",
+            value: counts.reviewing,
+            icon: Clock3,
+            iconClass: "bg-amber-50 text-amber-700",
+          },
+          {
+            label: "Shortlisted",
+            value: counts.shortlisted,
+            icon: Briefcase,
+            iconClass: "bg-violet-50 text-violet-700",
+          },
+        ].map(({ label, value, icon: Icon, iconClass }) => (
+          <article
+            key={label}
+            className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+          >
+            <span className={`grid h-11 w-11 place-items-center rounded-xl ${iconClass}`}>
+              <Icon size={19} aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-sm text-slate-500">{label}</p>
+              <p className="text-2xl font-bold tracking-tight text-slate-900">{value}</p>
+            </div>
+          </article>
+        ))}
+      </section>
+
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="space-y-4 border-b border-slate-200 p-4 sm:p-5">
+          <div className="relative max-w-md">
+            <Search
+              size={17}
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              type="search"
+              value={searchInput}
+              onChange={(event) => setSearchInput(event.target.value)}
+              placeholder="Search name, email, or area..."
+              aria-label="Search career applications"
+              className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-4 text-sm outline-none transition focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
+            />
+          </div>
+
+          <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter by application status">
+            {filters.map((filter) => (
+              <button
+                key={filter.value}
+                type="button"
+                aria-pressed={statusFilter === filter.value}
+                onClick={() => {
+                  setStatusFilter(filter.value);
+                  setPage(1);
+                }}
+                className={`inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-xs font-semibold transition ${
+                  statusFilter === filter.value
+                    ? "bg-blue-700 text-white shadow-sm"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                }`}
+              >
+                {filter.label}
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] ${
+                    statusFilter === filter.value
+                      ? "bg-white/20 text-white"
+                      : "bg-white text-slate-500"
+                  }`}
+                >
+                  {filter.count}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {loadError ? (
+          <div role="alert" className="m-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+            {loadError}
+          </div>
+        ) : isLoading ? (
+          <div className="space-y-4 p-5" aria-label="Loading applications">
+            {[1, 2, 3].map((item) => (
+              <div key={item} className="h-40 animate-pulse rounded-xl bg-slate-100" />
+            ))}
+          </div>
+        ) : applications.length === 0 ? (
+          <div className="px-5 py-16 text-center">
+            <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-slate-100 text-slate-500">
+              <FileText size={22} aria-hidden="true" />
+            </span>
+            <h2 className="mt-4 text-base font-semibold text-slate-900">
+              No applications found
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Try another search or status filter.
+            </p>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {applications.map((application) => (
+              <article key={application._id} className="p-4 transition-colors hover:bg-slate-50/70 sm:p-5">
+                <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <h2 className="text-lg font-bold text-slate-900">{application.fullName}</h2>
+                      <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
+                        {application.areaOfInterest}
+                      </span>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600">
+                      <a
+                        href={`mailto:${application.email}`}
+                        className="inline-flex items-center gap-2 hover:text-blue-700"
+                      >
+                        <Mail size={15} aria-hidden="true" />
+                        {application.email}
+                      </a>
+                      {application.phone && (
+                        <a
+                          href={`tel:${application.phone}`}
+                          className="inline-flex items-center gap-2 hover:text-blue-700"
+                        >
+                          <Phone size={15} aria-hidden="true" />
+                          {application.phone}
+                        </a>
+                      )}
+                      <span className="inline-flex items-center gap-2 text-slate-500">
+                        <CalendarDays size={15} aria-hidden="true" />
+                        {formatDate(application.createdAt)}
+                      </span>
+                    </div>
+
+                    <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">
+                      {application.message}
+                    </p>
+
+                    <div className="mt-4 flex flex-wrap items-center gap-3">
+                      <a
+                        href={`/api/auth/careers/${application._id}/resume`}
+                        className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 transition hover:border-blue-200 hover:bg-blue-100"
+                      >
+                        <Download size={14} aria-hidden="true" />
+                        Resume - {application.resumeFile?.fileName || "Download"}
+                      </a>
+                      {application.portfolioUrl && (
+                        <a
+                          href={application.portfolioUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-blue-700"
+                        >
+                          Portfolio
+                          <ExternalLink size={12} aria-hidden="true" />
+                        </a>
+                      )}
+                      {application.linkedinUrl && (
+                        <a
+                          href={application.linkedinUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-blue-700"
+                        >
+                          LinkedIn
+                          <ExternalLink size={12} aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 xl:w-48 xl:justify-end">
+                    <label
+                      htmlFor={`application-status-${application._id}`}
+                      className="sr-only"
+                    >
+                      Update status for {application.fullName}
+                    </label>
+                    <select
+                      id={`application-status-${application._id}`}
+                      value={application.status}
+                      disabled={Boolean(updatingId)}
+                      onChange={(event) =>
+                        updateApplicationStatus(application._id, event.target.value)
+                      }
+                      className={`min-h-10 w-full rounded-xl border px-3 text-sm font-semibold outline-none transition focus:ring-4 focus:ring-blue-500/10 disabled:cursor-wait disabled:opacity-60 ${
+                        STATUS_STYLES[application.status] || "border-slate-200 bg-white text-slate-700"
+                      }`}
+                    >
+                      {APPLICATION_STATUSES.map((status) => (
+                        <option key={status} value={status}>
+                          {STATUS_LABELS[status]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+
+        {!loadError && (
+          <footer className="flex flex-col gap-3 border-t border-slate-200 px-4 py-4 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <p>
+              Showing {firstItem} to {lastItem} of {pagination.total} applications
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                disabled={page <= 1 || isLoading}
+                aria-label="Previous page"
+                className="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-blue-200 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ChevronLeft size={17} aria-hidden="true" />
+              </button>
+              <span className="min-w-20 text-center text-xs font-medium">
+                Page {page} of {totalPages}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+                disabled={page >= totalPages || isLoading}
+                aria-label="Next page"
+                className="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-blue-200 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ChevronRight size={17} aria-hidden="true" />
+              </button>
+            </div>
+          </footer>
+        )}
+      </section>
+    </div>
+  );
+}

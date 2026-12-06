@@ -1,0 +1,55 @@
+import mongoose from "mongoose";
+import CareerApplication from "@/models/CareerApplication";
+import { requireDashboardAdmin } from "@/lib/dashboardAdminAuth";
+
+export async function GET(request, { params }) {
+  try {
+    const authError = await requireDashboardAdmin(request);
+    if (authError) return authError;
+
+    const { id } = await params;
+    if (!mongoose.isValidObjectId(id)) {
+      return Response.json(
+        { success: false, error: "Invalid application ID." },
+        { status: 400 }
+      );
+    }
+
+    const application = await CareerApplication.findById(id)
+      .select("resumeFile")
+      .lean();
+    if (!application?.resumeFile?.data) {
+      return Response.json(
+        { success: false, error: "Resume file not found." },
+        { status: 404 }
+      );
+    }
+
+    const resume = application.resumeFile;
+    const fileName =
+      resume.fileName.split(/[\\/]/).pop()?.replace(/[\u0000-\u001f\u007f]/g, "_") ||
+      "resume";
+    const safeFileName = fileName.replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 150);
+    const encodedFileName = encodeURIComponent(fileName).replace(
+      /[!'()*]/g,
+      (character) =>
+        `%${character.charCodeAt(0).toString(16).toUpperCase()}`
+    );
+
+    return new Response(new Uint8Array(resume.data), {
+      headers: {
+        "Content-Type": resume.contentType,
+        "Content-Length": String(resume.size),
+        "Content-Disposition": `attachment; filename="${safeFileName}"; filename*=UTF-8''${encodedFileName}`,
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  } catch (error) {
+    console.error("Failed to download career resume:", error);
+    return Response.json(
+      { success: false, error: "Unable to download the resume." },
+      { status: 500, headers: { "Cache-Control": "no-store" } }
+    );
+  }
+}

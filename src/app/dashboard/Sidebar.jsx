@@ -61,6 +61,14 @@ export default function Sidebar({
         {name : "Active Enquiry", link: "/dashboard/inquiries"}
       ] 
     },
+    {
+      name: "Careers Management",
+      icon: Briefcase,
+      hasSubmenu: true,
+      subItems: [
+        { name: "Applications", link: "/dashboard/careers" },
+      ],
+    },
     { 
       name: "Projects Management", 
       icon: FolderKanban,
