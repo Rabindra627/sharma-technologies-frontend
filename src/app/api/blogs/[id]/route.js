@@ -1,149 +1,135 @@
+import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
+import { normalizeBlogPayload } from "@/lib/blogPayload";
+import {
+  BlogImageValidationError,
+  uploadBlogImage,
+} from "@/lib/blogImageUpload";
+import { findPublishedBlog } from "@/lib/blogLookup";
+import { requireDashboardAdmin } from "@/lib/dashboardAdminAuth";
 import Blog from "@/models/Blog";
-import { v2 as cloudinary } from "cloudinary";
 
-// Configure Cloudinary
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
-});
-
-// Helper function to upload buffer stream to Cloudinary
-const uploadToCloudinary = (fileBuffer, folder = "blogs") => {
-  return new Promise((resolve, reject) => {
-    const uploadStream = cloudinary.uploader.upload_stream(
-      { folder },
-      (error, result) => {
-        if (error) reject(error);
-        else resolve(result);
-      }
-    );
-    uploadStream.end(fileBuffer);
-  });
-};
-
-export async function PUT(request, { params }) {
+export async function GET(_request, { params }) {
   try {
     await connectDB();
-
     const { id } = await params;
-
-    if (!id) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Blog ID is required.",
-        },
-        { status: 400 }
-      );
-    }
-
-    // 1. Parse FormData instead of request.json() to support image uploads
-    const formData = await request.formData();
-
-    const title = formData.get("title");
-    const description = formData.get("description");
-    const author = formData.get("author");
-    const category = formData.get("category");
-    const readTime = formData.get("readTime");
-    const slug = formData.get("slug");
-    const content = formData.get("content");
-    const imageFile = formData.get("image");
-
-    // 2. Validate required text fields
-    if (
-      !title ||
-      !description ||
-      !author ||
-      !category ||
-      !readTime ||
-      !slug ||
-      !content
-    ) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "All fields are required.",
-        },
-        { status: 400 }
-      );
-    }
-
-    const normalizedSlug = slug.toLowerCase().trim();
-
-    // 3. Check duplicate slug
-    const existingBlog = await Blog.findOne({
-      slug: normalizedSlug,
-      _id: { $ne: id },
-    });
-
-    if (existingBlog) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: "Another blog already uses this slug.",
-        },
-        { status: 400 }
-      );
-    }
-
-    // 4. Find blog
-    const blog = await Blog.findById(id);
+    const blog = await findPublishedBlog(id);
 
     if (!blog) {
       return NextResponse.json(
-        {
-          success: false,
-          message: "Blog not found.",
-        },
+        { success: false, error: "Blog post not found." },
         { status: 404 }
       );
     }
 
-    // 5. Handle Image Upload to Cloudinary if a new file was provided
-    let imageUrl = blog.image; // Keep existing image by default
-    if (imageFile && typeof imageFile === "object" && imageFile.size > 0) {
-      const bytes = await imageFile.arrayBuffer();
-      const buffer = Buffer.from(bytes);
+    return NextResponse.json(
+      { success: true, data: blog },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  } catch (error) {
+    console.error("Failed to load blog post:", error);
+    return NextResponse.json(
+      { success: false, error: "Unable to load the blog post." },
+      { status: 500, headers: { "Cache-Control": "no-store" } }
+    );
+  }
+}
 
-      const cloudinaryResponse = await uploadToCloudinary(
-        buffer,
-        "sharma-technologies/blogs"
+export async function PUT(request, { params }) {
+  try {
+    const authError = await requireDashboardAdmin(request);
+    if (authError) return authError;
+
+    const { id } = await params;
+    if (!mongoose.isValidObjectId(id)) {
+      return NextResponse.json(
+        { success: false, message: "Invalid blog ID." },
+        { status: 400 }
       );
-      imageUrl = cloudinaryResponse.secure_url;
     }
 
-    // 6. Update fields
-    blog.title = title.trim();
-    blog.description = description.trim();
-    blog.author = author.trim();
-    blog.category = category.trim();
-    blog.readTime = readTime.trim();
-    blog.slug = normalizedSlug;
-    blog.content = content.trim();
-    blog.image = imageUrl;
+    const contentLength = Number(request.headers.get("content-length") || 0);
+    if (contentLength > 5.5 * 1024 * 1024) {
+      return NextResponse.json(
+        { success: false, message: "The image and post content must be under 5.5 MB." },
+        { status: 413 }
+      );
+    }
 
+    const contentType = request.headers.get("content-type")?.toLowerCase() || "";
+    if (!contentType.includes("multipart/form-data")) {
+      return NextResponse.json(
+        { success: false, message: "Submit the blog update as multipart form data." },
+        { status: 415 }
+      );
+    }
+
+    let formData;
+    try {
+      formData = await request.formData();
+    } catch {
+      return NextResponse.json(
+        { success: false, message: "Submit a valid blog update." },
+        { status: 400 }
+      );
+    }
+
+    const { data, error } = normalizeBlogPayload(formData);
+    if (error) {
+      return NextResponse.json({ success: false, message: error }, { status: 422 });
+    }
+
+    await connectDB();
+    const blog = await Blog.findById(id);
+    if (!blog) {
+      return NextResponse.json(
+        { success: false, message: "Blog post not found." },
+        { status: 404 }
+      );
+    }
+
+    if (await Blog.exists({ slug: data.slug, _id: { $ne: id } })) {
+      return NextResponse.json(
+        { success: false, message: "Another blog already uses this slug." },
+        { status: 409 }
+      );
+    }
+
+    const imageFile = formData.get("image");
+    const image =
+      imageFile === null
+        ? blog.image
+        : await uploadBlogImage(imageFile, "blogs");
+
+    blog.set({ ...data, image });
     await blog.save();
 
     return NextResponse.json(
       {
         success: true,
-        message: "Blog updated successfully!",
+        message: "Blog post updated successfully.",
         data: blog,
       },
       { status: 200 }
     );
   } catch (error) {
-    console.error("PUT Blog Error:", error);
+    if (error instanceof BlogImageValidationError) {
+      return NextResponse.json(
+        { success: false, message: error.message },
+        { status: 400 }
+      );
+    }
+    if (error?.code === 11000) {
+      return NextResponse.json(
+        { success: false, message: "Another blog already uses this slug." },
+        { status: 409 }
+      );
+    }
 
+    console.error("Failed to update blog post:", error);
     return NextResponse.json(
-      {
-        success: false,
-        message: "Server Error",
-        error: error.message,
-      },
+      { success: false, message: "Unable to update the blog post." },
       { status: 500 }
     );
   }

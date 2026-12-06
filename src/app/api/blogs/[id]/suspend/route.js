@@ -1,26 +1,46 @@
 import { NextResponse } from "next/server";
+import mongoose from "mongoose";
 import { connectDB } from "@/lib/mongodb";
 import Blog from "@/models/Blog";
+import { requireDashboardAdmin } from "@/lib/dashboardAdminAuth";
 
 export async function PATCH(request, { params }) {
   try {
+    const authError = await requireDashboardAdmin(request);
+    if (authError) return authError;
+
     await connectDB();
 
     const { id } = await params;
 
-    if (!id) {
+    if (!mongoose.isValidObjectId(id)) {
       return NextResponse.json(
         {
           success: false,
-          message: "Blog ID is required.",
+          message: "Invalid blog ID.",
         },
         { status: 400 }
       );
     }
 
-    const body = await request.json();
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { success: false, message: "Request body must be valid JSON." },
+        { status: 400 }
+      );
+    }
 
-    const suspended = Boolean(body.suspended);
+    if (!body || typeof body.suspended !== "boolean") {
+      return NextResponse.json(
+        { success: false, message: "Suspended must be a boolean." },
+        { status: 400 }
+      );
+    }
+
+    const suspended = body.suspended;
 
     const blog = await Blog.findByIdAndUpdate(
       id,
@@ -62,8 +82,7 @@ export async function PATCH(request, { params }) {
     return NextResponse.json(
       {
         success: false,
-        message: "Server Error",
-        error: error.message,
+        message: "Unable to update blog publication status.",
       },
       { status: 500 }
     );

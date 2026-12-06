@@ -91,7 +91,8 @@ export default function Sidebar({
       icon: SquarePen ,
       hasSubmenu : true,
       subItems: [
-        {name: 'All Blogs', link: "/dashboard/blogs"}
+        {name: "All Blogs", link: "/dashboard/blogs"},
+        {name: "Comment moderation", link: "/dashboard/blogs/comments"},
       ]
     },
   ];

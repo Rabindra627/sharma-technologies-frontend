@@ -1,0 +1,325 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  EyeOff,
+  MessageSquare,
+  RefreshCw,
+  Search,
+} from "lucide-react";
+import toast from "react-hot-toast";
+
+const EMPTY_COUNTS = { total: 0, visible: 0, hidden: 0 };
+
+function formatDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
+}
+
+export default function CommentsDashboard() {
+  const [comments, setComments] = useState([]);
+  const [counts, setCounts] = useState(EMPTY_COUNTS);
+  const [pagination, setPagination] = useState({
+    page: 1,
+    pageSize: 25,
+    total: 0,
+    totalPages: 0,
+  });
+  const [status, setStatus] = useState("all");
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const [updatingId, setUpdatingId] = useState("");
+  const [loadError, setLoadError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadComments() {
+      setIsLoading(true);
+      setLoadError("");
+      const params = new URLSearchParams({
+        status,
+        page: String(page),
+      });
+      if (search) params.set("q", search);
+
+      try {
+        const response = await fetch(`/api/auth/comments?${params}`, {
+          cache: "no-store",
+          credentials: "include",
+          signal: controller.signal,
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success || !Array.isArray(result.data)) {
+          throw new Error(result.error || "Unable to load comments.");
+        }
+
+        setComments(result.data);
+        setCounts(result.counts || EMPTY_COUNTS);
+        setPagination(result.pagination);
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          console.error("Dashboard comment request failed:", error);
+          setLoadError(error.message || "Unable to load comments.");
+        }
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false);
+      }
+    }
+
+    loadComments();
+    return () => controller.abort();
+  }, [status, search, page, refreshKey]);
+
+  const applySearch = (event) => {
+    event.preventDefault();
+    setPage(1);
+    setSearch(searchInput.trim());
+  };
+
+  const updateVisibility = async (comment) => {
+    const nextStatus = comment.status === "hidden" ? "visible" : "hidden";
+    setUpdatingId(comment._id);
+    try {
+      const response = await fetch(`/api/auth/comments/${comment._id}`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "Unable to update comment visibility.");
+      }
+
+      toast.success(result.message || "Comment visibility updated.");
+      setRefreshKey((current) => current + 1);
+    } catch (error) {
+      toast.error(error.message || "Unable to update comment visibility.");
+    } finally {
+      setUpdatingId("");
+    }
+  };
+
+  const totalPages = Math.max(pagination.totalPages, 1);
+
+  return (
+    <main className="min-w-0 space-y-6 p-1 text-slate-900 dark:text-slate-50 sm:p-2">
+      <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 dark:border-slate-800 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-700 dark:text-blue-400">
+            Blog management
+          </p>
+          <h1 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">
+            Comment moderation
+          </h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Review comments and control which ones appear publicly.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setRefreshKey((current) => current + 1)}
+          disabled={isLoading}
+          className="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 sm:self-auto"
+        >
+          <RefreshCw size={15} className={isLoading ? "animate-spin" : ""} />
+          Refresh
+        </button>
+      </header>
+
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {[
+          ["All comments", counts.total],
+          ["Visible", counts.visible],
+          ["Hidden", counts.hidden],
+        ].map(([label, count]) => (
+          <div
+            key={label}
+            className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+          >
+            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+              {label}
+            </p>
+            <p className="mt-1 text-2xl font-bold">{count}</p>
+          </div>
+        ))}
+      </section>
+
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
+          <form onSubmit={applySearch} className="flex min-w-0 flex-1 gap-2">
+            <label htmlFor="comment-search" className="sr-only">
+              Search comment text
+            </label>
+            <div className="relative min-w-0 flex-1">
+              <Search
+                size={16}
+                aria-hidden="true"
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+              />
+              <input
+                id="comment-search"
+                value={searchInput}
+                onChange={(event) => setSearchInput(event.target.value)}
+                maxLength={100}
+                placeholder="Search comment text..."
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-950"
+              />
+            </div>
+            <button
+              type="submit"
+              className="rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-800"
+            >
+              Search
+            </button>
+          </form>
+
+          <label className="flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-300">
+            Status
+            <select
+              value={status}
+              onChange={(event) => {
+                setStatus(event.target.value);
+                setPage(1);
+              }}
+              className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-400 dark:border-slate-700 dark:bg-slate-950"
+            >
+              <option value="all">All comments</option>
+              <option value="visible">Visible</option>
+              <option value="hidden">Hidden</option>
+            </select>
+          </label>
+        </div>
+
+        {loadError ? (
+          <div role="alert" className="m-4 rounded-xl bg-rose-50 p-4 text-sm text-rose-700">
+            {loadError}
+          </div>
+        ) : isLoading ? (
+          <div className="flex items-center justify-center gap-3 p-12 text-sm text-slate-500">
+            <RefreshCw size={16} className="animate-spin" />
+            Loading comments...
+          </div>
+        ) : comments.length === 0 ? (
+          <div className="flex flex-col items-center px-5 py-14 text-center">
+            <MessageSquare size={28} aria-hidden="true" className="text-slate-300" />
+            <p className="mt-3 font-semibold">No comments found</p>
+            <p className="mt-1 text-sm text-slate-500">
+              Try a different status or search term.
+            </p>
+          </div>
+        ) : (
+          <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+            {comments.map((comment) => {
+              const isHidden = comment.status === "hidden";
+              return (
+                <li key={comment._id} className="p-4 sm:p-5">
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold">
+                          {comment.user?.name || "Former user"}
+                        </span>
+                        {comment.user?.email && (
+                          <span className="text-xs text-slate-400">
+                            {comment.user.email}
+                          </span>
+                        )}
+                        <span
+                          className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                            isHidden
+                              ? "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300"
+                              : "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"
+                          }`}
+                        >
+                          {isHidden ? "Hidden" : "Visible"}
+                        </span>
+                      </div>
+                      <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700 dark:text-slate-300">
+                        {comment.text}
+                      </p>
+                      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400">
+                        <time dateTime={comment.createdAt}>
+                          {formatDate(comment.createdAt)}
+                        </time>
+                        {comment.blog?.slug ? (
+                          <Link
+                            href={`/blogs/${encodeURIComponent(comment.blog.slug)}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="max-w-full truncate font-medium text-blue-700 hover:underline dark:text-blue-400"
+                          >
+                            {comment.blog.title || "View article"}
+                          </Link>
+                        ) : (
+                          <span>Article unavailable</span>
+                        )}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => updateVisibility(comment)}
+                      disabled={updatingId === comment._id}
+                      className={`inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl border px-3.5 text-sm font-semibold transition disabled:cursor-wait disabled:opacity-50 ${
+                        isHidden
+                          ? "border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-900 dark:text-emerald-300"
+                          : "border-amber-200 text-amber-700 hover:bg-amber-50 dark:border-amber-900 dark:text-amber-300"
+                      }`}
+                    >
+                      {isHidden ? <Eye size={15} /> : <EyeOff size={15} />}
+                      {updatingId === comment._id
+                        ? "Updating..."
+                        : isHidden
+                          ? "Make visible"
+                          : "Hide comment"}
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        {!loadError && pagination.total > 0 && (
+          <div className="flex flex-col gap-3 border-t border-slate-100 px-4 py-3 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-slate-500">
+              Page {pagination.page} of {totalPages} · {pagination.total} comments
+            </p>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                disabled={page <= 1 || isLoading}
+                aria-label="Previous page"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 disabled:opacity-40 dark:border-slate-700 dark:text-slate-300"
+              >
+                <ChevronLeft size={17} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
+                disabled={page >= totalPages || isLoading}
+                aria-label="Next page"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 disabled:opacity-40 dark:border-slate-700 dark:text-slate-300"
+              >
+                <ChevronRight size={17} />
+              </button>
+            </div>
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}

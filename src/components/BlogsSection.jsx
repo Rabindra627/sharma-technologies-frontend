@@ -6,53 +6,6 @@ import Link from "next/link";
 import { FaCalendarAlt, FaUser, FaArrowRight, FaClock } from "react-icons/fa";
 import { useState, useEffect } from "react";
 
-const blogs = [
-  {
-    title: "Smart IoT Buildings",
-    description:
-      "How IoT sensors and AI are transforming modern building management systems with real-time telemetry and cloud automation.",
-    image: "/images/IoT-smart.png",
-    date: "Apr 6, 2026",
-    author: "Rabindra Sharma",
-    category: "IoT & Cloud",
-    readTime: "5 min read",
-    slug: "smart-iot-buildings",
-  },
-  {
-    title: "AI in Healthcare",
-    description:
-      "Discover how artificial intelligence is revolutionizing patient care, diagnostic workflows, and automated triage.",
-    image: "/images/health-care.png",
-    date: "Apr 5, 2026",
-    author: "Dr. John Doe",
-    category: "AI Systems",
-    readTime: "6 min read",
-    slug: "ai-in-healthcare",
-  },
-  {
-    title: "Smart Traffic Systems",
-    description:
-      "Using edge sensors and machine learning algorithms to optimize intersection signals and cut urban commute times.",
-    image: "/images/smart-traffic.png",
-    date: "Apr 4, 2026",
-    author: "UrbanTech",
-    category: "Smart City",
-    readTime: "5 min read",
-    slug: "smart-traffic-systems",
-  },
-  {
-    title: "Web Development",
-    description:
-      "Building enterprise-grade applications with modern web technologies, headless architectures, and scalable cloud pipelines.",
-    image: "/images/webblog.png",
-    date: "June 4, 2026",
-    author: "Anand Sharma",
-    category: "Engineering",
-    readTime: "4 min read",
-    slug: "web-development",
-  },
-];
-
 const containerVariants = {
   hidden: { opacity: 0 },
   show: {
@@ -74,8 +27,9 @@ const cardVariants = {
 };
 
 export default function BlogsSection() {
-  const [blogData, setBlogData] = useState(blogs);
+  const [blogData, setBlogData] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
   const dateObject = new Intl.DateTimeFormat("en-US", {
     day: "numeric",
@@ -91,20 +45,32 @@ export default function BlogsSection() {
   };
 
   useEffect(() => {
+    const controller = new AbortController();
+
     async function fetchBlogs() {
       try {
-        const response = await fetch("/api/blogs");
+        const response = await fetch("/api/blogs?limit=4", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
         const result = await response.json();
-        if (result.success && result.data && result.data.length > 0) {
-          setBlogData(result.data);
+        if (!response.ok || !result.success || !Array.isArray(result.data)) {
+          throw new Error(result.error || "Unable to load published articles.");
         }
-      } catch (err) {
-        console.error("API Fetch failed, using static fallback data:", err.message);
+
+        setBlogData(result.data);
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          console.error("Published blog feed request failed:", error);
+          setLoadError(error.message || "Unable to load published articles.");
+        }
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     }
+
     fetchBlogs();
+    return () => controller.abort();
   }, []);
 
   if (loading)
@@ -115,8 +81,19 @@ export default function BlogsSection() {
       </div>
     );
 
-  if (!blogData || blogData.length === 0)
-    return <p className="py-24 text-center text-slate-500 bg-white">No articles found.</p>;
+  if (loadError)
+    return (
+      <p role="alert" className="bg-white py-24 text-center text-slate-500">
+        {loadError}
+      </p>
+    );
+
+  if (blogData.length === 0)
+    return (
+      <p className="bg-white py-24 text-center text-slate-500">
+        No published articles yet.
+      </p>
+    );
 
   const featuredBlog = blogData[0];
 
@@ -179,6 +156,7 @@ export default function BlogsSection() {
                     src={featuredBlog.image}
                     alt={featuredBlog.title}
                     fill
+                    sizes="(min-width: 1024px) 60vw, 100vw"
                     priority
                     className="object-contain group-hover:scale-105 transition-transform duration-500 ease-out"
                   />
@@ -260,6 +238,7 @@ export default function BlogsSection() {
                         src={blog.image}
                         alt={blog.title}
                         fill
+                        sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                         className="object-contain group-hover:scale-105 transition-transform duration-500 ease-out"
                       />
                     </div>

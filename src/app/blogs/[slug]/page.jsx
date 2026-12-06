@@ -1,40 +1,51 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import BlogEngagement from "@/components/BlogEngagement";
 import { FaUser, FaCalendarAlt, FaClock, FaArrowLeft } from "react-icons/fa";
 import { useState, useEffect, use } from "react";
 
 export default function BlogDetails({ params }) {
-  // Initialize as null since we aren't using a static array fallback anymore
-  const [blogData, setBlogData] = useState(null);
+  const [blog, setBlog] = useState(null);
   const [loading, setLoading] = useState(true);
-  
+  const [loadError, setLoadError] = useState("");
+
   const resolvedParams = use(params);
   const slug = resolvedParams?.slug;
 
-  useEffect(() => {      
-    async function fetchBlogs() {
-      try {        
-        const response = await fetch("/api/blogs"); 
-        const result = await response.json();
-        
-        if (result.success && result.data) {
-          setBlogData(result.data);   
-        }
-      } catch (err) {
-        console.error("API Fetch failed:", err.message);
-      } finally {
-        setLoading(false);
-      }                
-    }
-    fetchBlogs();
-  }, []);
+  useEffect(() => {
+    const controller = new AbortController();
 
-  // 1. Render a clean loading UI while waiting for the API response
+    async function fetchBlog() {
+      setLoading(true);
+      setLoadError("");
+      try {
+        const response = await fetch(`/api/blogs/${encodeURIComponent(slug)}`, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success || !result.data) {
+          throw new Error(result.error || "This article could not be found.");
+        }
+
+        setBlog(result.data);
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          console.error("Blog detail request failed:", error);
+          setLoadError(error.message || "Unable to load this article.");
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+
+    if (slug) fetchBlog();
+    return () => controller.abort();
+  }, [slug]);
+
   if (loading) {
     return (
       <>
@@ -47,13 +58,27 @@ export default function BlogDetails({ params }) {
     );
   }
 
-  // Find the requested blog post inside the retrieved API list
-  const blog = blogData?.find(
-    (item) => item.slug.toLowerCase() === slug?.toLowerCase()
-  );
-  
-  if (!blog) {
-    notFound();
+  if (loadError || !blog || !slug) {
+    return (
+      <>
+        <Navbar />
+        <main className="flex min-h-[60vh] flex-col items-center justify-center bg-slate-50 px-5 text-center dark:bg-slate-900">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+            Article unavailable
+          </h1>
+          <p role="alert" className="mt-2 max-w-lg text-sm text-slate-600 dark:text-slate-300">
+            {loadError || "This article could not be found."}
+          </p>
+          <Link
+            href="/blogs"
+            className="mt-6 rounded-xl bg-blue-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-800"
+          >
+            Browse all articles
+          </Link>
+        </main>
+        <Footer />
+      </>
+    );
   }
 
   // Safe Date Formatting Function for API timestamps (e.g., ISO strings or createdAt fields)
@@ -173,6 +198,7 @@ export default function BlogDetails({ params }) {
                     ))}
                 </div>
               </div>
+              <BlogEngagement blogId={blog._id} />
             </article>
 
             {/* Sidebar Elements */}
