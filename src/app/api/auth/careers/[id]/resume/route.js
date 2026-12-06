@@ -35,12 +35,14 @@ export async function GET(request, { params }) {
       (character) =>
         `%${character.charCodeAt(0).toString(16).toUpperCase()}`
     );
+    const disposition =
+      resume.contentType === "application/pdf" ? "inline" : "attachment";
 
     return new Response(new Uint8Array(resume.data), {
       headers: {
         "Content-Type": resume.contentType,
         "Content-Length": String(resume.size),
-        "Content-Disposition": `attachment; filename="${safeFileName}"; filename*=UTF-8''${encodedFileName}`,
+        "Content-Disposition": `${disposition}; filename="${safeFileName}"; filename*=UTF-8''${encodedFileName}`,
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
       },

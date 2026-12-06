@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Clock3,
   Download,
+  Eye,
   ExternalLink,
   FileText,
   Mail,
@@ -358,13 +359,23 @@ export default function CareerApplicationsPage() {
                     </p>
 
                     <div className="mt-4 flex flex-wrap items-center gap-3">
-                      <a
-                        href={`/api/auth/careers/${application._id}/resume`}
-                        className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 transition hover:border-blue-200 hover:bg-blue-100"
-                      >
-                        <Download size={14} aria-hidden="true" />
-                        Resume - {application.resumeFile?.fileName || "Download"}
-                      </a>
+                      {application.resumeFile?.contentType === "application/pdf" ? (
+                        <a
+                          href={`/api/auth/careers/${application._id}/resume`}
+                          className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 transition hover:border-blue-200 hover:bg-blue-100"
+                        >
+                          <Eye size={14} aria-hidden="true" />
+                          View PDF - {application.resumeFile.fileName}
+                        </a>
+                      ) : (
+                        <a
+                          href={`/api/auth/careers/${application._id}/resume`}
+                          className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 transition hover:border-blue-200 hover:bg-blue-100"
+                        >
+                          <Download size={14} aria-hidden="true" />
+                          Download Resume - {application.resumeFile?.fileName || "Download"}
+                        </a>
+                      )}
                       {application.portfolioUrl && (
                         <a
                           href={application.portfolioUrl}
