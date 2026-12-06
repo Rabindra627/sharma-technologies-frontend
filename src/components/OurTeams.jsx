@@ -82,12 +82,15 @@ const popupVariants = {
 
 export default function OurTeamPage() {
   return (
-    <section className="relative overflow-hidden bg-gradient-to-br from-blue-50 via-white to-indigo-50/70 py-20 text-slate-900 md:py-24">
+    <section
+      aria-labelledby="leadership-heading"
+      className="relative overflow-hidden bg-gradient-to-br from-blue-50 via-white to-indigo-50/70 py-14 text-slate-900 md:py-16"
+    >
       <div className="pointer-events-none absolute -left-40 top-1/4 h-96 w-96 rounded-full bg-blue-200/25 blur-3xl" />
       <div className="pointer-events-none absolute -right-40 bottom-0 h-96 w-96 rounded-full bg-indigo-200/25 blur-3xl" />
 
       <div className="mx-auto max-w-6xl px-6">
-        <div className="mx-auto mb-14 max-w-3xl text-center md:mb-16">
+        <header className="mx-auto mb-14 max-w-5xl text-center md:mb-16">
           <motion.span
             initial={{ opacity: 0, y: 10, scale: 0.96 }}
             whileInView={{ opacity: 1, scale: 1 }}
@@ -99,11 +102,12 @@ export default function OurTeamPage() {
           </motion.span>
 
           <motion.h2
+            id="leadership-heading"
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-50px" }}
             transition={{ duration: 0.6, ease: smoothEase }}
-            className="mt-6 bg-gradient-to-r from-blue-800 via-blue-700 to-indigo-700 bg-clip-text text-4xl font-bold tracking-tight text-transparent md:text-5xl"
+            className="mx-auto mt-6 max-w-2xl bg-gradient-to-r from-blue-800 via-blue-700 to-indigo-700 bg-clip-text text-2xl font-bold leading-tight tracking-tight text-transparent md:text-[2.0rem] md:leading-[1.02]"
           >
             Meet Our Leadership & Engineering
           </motion.h2>
@@ -113,11 +117,11 @@ export default function OurTeamPage() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-50px" }}
             transition={{ duration: 0.6, delay: 0.1, ease: smoothEase }}
-            className="mt-5 text-base leading-7 text-slate-600 md:text-lg"
+            className="mt-5 text-base leading-7 text-slate-600 md:text-xl md:leading-8"
           >
             A dedicated group of software engineers, system architects, and digital strategists building high-performance solutions for global enterprises.
           </motion.p>
-        </div>
+        </header>
 
         <motion.div
           variants={containerVariants}
