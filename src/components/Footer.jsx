@@ -12,8 +12,10 @@ import {
   FaArrowUp,
 } from "react-icons/fa";
 import { useRouter } from "next/navigation";
+import { usePublicTranslation } from "@/app/PublicLanguageContext";
 
 export default function Footer() {
+  const { t } = usePublicTranslation();
   const router = useRouter();
 
   const handleScrollClick = (e, href) => {
@@ -50,7 +52,7 @@ export default function Footer() {
               <div className="relative w-14 h-14 bg-slate-800/40 p-1.5 rounded-2xl border border-slate-700/30 transition-transform duration-300 group-hover:scale-105">
                 <Image
                   src="/images/sharma-tech.png"
-                  alt="Sharma Technologies Logo"
+                  alt={t("Sharma Technologies Logo")}
                   fill
                   className="object-contain p-1.5"
                 />
@@ -59,16 +61,16 @@ export default function Footer() {
             </div>
 
             <p className="text-sm text-slate-400 leading-relaxed max-w-sm">
-              We build scalable software, cloud platforms, robust IoT networks, mobile ecosystems, and modern digital automation solutions tailored for modern global enterprise performance.
+              {t("We build scalable software, cloud platforms, robust IoT networks, mobile ecosystems, and modern digital automation solutions tailored for modern global enterprise performance.")}
             </p>
 
             {/* Social Connection Badges */}
             <div className="flex items-center gap-3 pt-2">
               {[
-                { Icon: FaFacebookF, label: "Facebook link", url: "https://www.facebook.com/profile.php?id=100006317468529" },
-                { Icon: FaLinkedinIn, label: "LinkedIn link", url: "https://www.linkedin.com/in/rabindra-sharma-3b46a7189/" },
-                { Icon: FaGithub, label: "GitHub link", url: "https://github.com/RabindraSharma" },
-                { Icon: FaTwitter, label: "Twitter link", url: "https://x.com/Rabindra4890851" },
+                { Icon: FaFacebookF, label: t("Facebook link"), url: "https://www.facebook.com/profile.php?id=100006317468529" },
+                { Icon: FaLinkedinIn, label: t("LinkedIn link"), url: "https://www.linkedin.com/in/rabindra-sharma-3b46a7189/" },
+                { Icon: FaGithub, label: t("GitHub link"), url: "https://github.com/RabindraSharma" },
+                { Icon: FaTwitter, label: t("Twitter link"), url: "https://x.com/Rabindra4890851" },
               ].map(({ Icon, label, url }, index) => (
                 <a
                   key={index}
@@ -85,16 +87,16 @@ export default function Footer() {
           {/* Column 2: Nav Maps */}
           <div>
             <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-200 mb-5 relative pl-3 border-l-2 border-cyan-500">
-              Quick Links
+              {t("Quick Links")}
             </h3>
             <ul className="space-y-3 text-sm text-slate-400 font-medium">
               {[
-                ["Home", "#home"],
-                ["Services", "#services"],
-                ["Portfolio", "#portfolio"],
-                ["Blog", "#blog"],
-                ["Career", "/career"],
-                ["Contact", "#contact"],
+                [t("Home"), "#home"],
+                [t("Services"), "#services"],
+                [t("Portfolio"), "#portfolio"],
+                [t("Blog"), "#blog"],
+                [t("Career"), "/career"],
+                [t("Contact"), "#contact"],
               ].map(([label, href], index) => (
                 <li key={index}>
                   {href === "/career" ? (
@@ -127,7 +129,7 @@ export default function Footer() {
           {/* Column 3: Specialized Capabilities */}
           <div>
             <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-200 mb-5 relative pl-3 border-l-2 border-cyan-500">
-              Services
+              {t("Services")}
             </h3>
             <ul className="space-y-3 text-sm text-slate-400 font-medium">
               {[
@@ -139,7 +141,7 @@ export default function Footer() {
                 "Digital Transformation"
               ].map((service, index) => (
                 <li key={index} className="hover:text-cyan-400 transition-colors duration-200 cursor-pointer">
-                  {service}
+                  {t(service)}
                 </li>
               ))}
             </ul>
@@ -149,7 +151,7 @@ export default function Footer() {
           <div className="flex flex-col justify-between">
             <div>
               <h3 className="text-sm font-extrabold uppercase tracking-wider text-slate-200 mb-5 relative pl-3 border-l-2 border-cyan-500">
-                Contact
+                {t("Contact")}
               </h3>
               
               <div className="space-y-3.5 text-sm text-slate-400 font-medium">
@@ -183,7 +185,7 @@ export default function Footer() {
                 className="inline-flex items-center gap-2 bg-gradient-to-r from-cyan-600 to-cyan-500 hover:from-cyan-500 hover:to-cyan-400 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition-all duration-300 shadow-md shadow-cyan-950/50 hover:shadow-cyan-500/20 active:scale-95 group outline-none"
               >
                 <FaArrowUp className="text-[10px] transition-transform duration-300 group-hover:-translate-y-0.5" />
-                Back to Top
+                {t("Back to Top")}
               </button>
             </div>
           </div>
@@ -193,15 +195,15 @@ export default function Footer() {
         {/* Bottom Panel Layout Section */}
         <div className="border-t border-slate-800/50 mt-12 pt-6 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs font-medium text-slate-500">
           <p className="text-center sm:text-left">
-            &copy; {currentYear} Sharma Technologies. All rights reserved.
+            &copy; {currentYear} Sharma Technologies. {t("All rights reserved.")}
           </p>
 
           <div className="flex items-center gap-6">
             <Link href="#" className="hover:text-cyan-400 transition-colors">
-              Privacy Policy
+              {t("Privacy Policy")}
             </Link>
             <Link href="#" className="hover:text-cyan-400 transition-colors">
-              Terms & Conditions
+              {t("Terms & Conditions")}
             </Link>
           </div>
         </div>

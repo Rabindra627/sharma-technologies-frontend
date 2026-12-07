@@ -13,8 +13,10 @@ import {
   FaCheckCircle 
 } from "react-icons/fa";
 import toast from "react-hot-toast";
+import { usePublicTranslation } from "@/app/PublicLanguageContext";
 
 export default function Contact() {
+  const { t } = usePublicTranslation();
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -83,14 +85,14 @@ export default function Contact() {
 
       const data = await res.json();
       if (res.ok) {
-        toast.success(data.message || "Message sent successfully!");
+        toast.success(t(data.message || "Message sent successfully!"));
         setForm({ name: "", email: "", company: "", subject: "", message: "" });
       } else {
-        toast.error(data.error || "Failed to deliver message.");
+        toast.error(t(data.error || "Failed to deliver message."));
       }
     } catch (error) {
       console.error(error);
-      toast.error("Something went wrong!");
+      toast.error(t("Something went wrong"));
     } finally {
       setLoading(false);
     }
@@ -116,7 +118,7 @@ export default function Contact() {
             transition={{ duration: 0.5 }}
             className="inline-flex items-center gap-2 text-cyan-700 dark:text-cyan-300 text-xs font-extrabold uppercase tracking-widest bg-cyan-50 dark:bg-cyan-950/60 px-4 py-2 rounded-full border border-cyan-200/60 dark:border-cyan-800/50 shadow-sm mb-4"
           >
-            <FaPaperPlane className="text-cyan-600 dark:text-cyan-400 animate-pulse" /> Let&apos;s Connect
+            <FaPaperPlane className="text-cyan-600 dark:text-cyan-400 animate-pulse" /> {t("Let's Connect")}
           </motion.div>
 
           <motion.h2
@@ -126,7 +128,7 @@ export default function Contact() {
             transition={{ duration: 0.6, delay: 0.1 }}
             className="text-3xl sm:text-3xl font-black tracking-tight text-slate-900 dark:text-white"
           >
-            Start Your Next Project With{" "}
+            {t("Start Your Next Project With")}{" "}
             <span className="bg-gradient-to-r from-blue-600 via-cyan-600 to-indigo-600 dark:from-blue-400 dark:via-cyan-400 dark:to-indigo-300 bg-clip-text text-transparent">
               Sharma Tech
             </span>
@@ -139,7 +141,7 @@ export default function Contact() {
             transition={{ duration: 0.6, delay: 0.2 }}
             className="mt-4 text-base sm:text-lg text-slate-600 dark:text-slate-400 leading-relaxed font-normal"
           >
-            Have a product vision, enterprise software query, or custom technical requirement? Get in touch and let&apos;s build scaled digital solutions.
+            {t("Have a product vision, enterprise software query, or custom technical requirement? Get in touch and let's build scaled digital solutions.")}
           </motion.p>
         </div>
 
@@ -159,10 +161,10 @@ export default function Contact() {
 
             <div>
               <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-3 tracking-tight">
-                Get In Touch Directly
+                {t("Get In Touch Directly")}
               </h3>
               <p className="text-sm text-slate-600 dark:text-slate-400 mb-8 leading-relaxed">
-                Connect with our core software architecture team for enterprise IoT, custom web systems, mobile builds, and digital transformation.
+                {t("Connect with our core software architecture team for enterprise IoT, custom web systems, mobile builds, and digital transformation.")}
               </p>
 
               {/* Information Item Cards */}
@@ -174,9 +176,9 @@ export default function Contact() {
                     <FaMapMarkerAlt size={18} />
                   </div>
                   <div>
-                    <p className="text-[11px] font-extrabold uppercase tracking-widest text-slate-400 dark:text-slate-500">Corporate Office</p>
+                    <p className="text-[11px] font-extrabold uppercase tracking-widest text-slate-400 dark:text-slate-500">{t("Corporate Office")}</p>
                     <p className="text-sm font-bold text-slate-800 dark:text-slate-200 mt-0.5">
-                      Bideha Municipality - 9, Itaharwa, Dhanusha (Nepal)
+                      {t("Bideha Municipality - 9, Itaharwa, Dhanusha (Nepal)")}
                     </p>
                   </div>
                 </div>
@@ -187,7 +189,7 @@ export default function Contact() {
                     <FaEnvelope size={18} />
                   </div>
                   <div>
-                    <p className="text-[11px] font-extrabold uppercase tracking-widest text-slate-400 dark:text-slate-500">Email Address</p>
+                    <p className="text-[11px] font-extrabold uppercase tracking-widest text-slate-400 dark:text-slate-500">{t("Email Address")}</p>
                     <a href="mailto:support@sharmatechnologies.com" className="text-sm font-bold text-slate-800 dark:text-slate-200 hover:text-blue-600 dark:hover:text-cyan-400 transition-colors mt-0.5 block">
                       support@sharmatechnologies.com
                     </a>
@@ -200,7 +202,7 @@ export default function Contact() {
                     <FaPhoneAlt size={18} />
                   </div>
                   <div>
-                    <p className="text-[11px] font-extrabold uppercase tracking-widest text-slate-400 dark:text-slate-500">Phone Hotline</p>
+                    <p className="text-[11px] font-extrabold uppercase tracking-widest text-slate-400 dark:text-slate-500">{t("Phone Hotline")}</p>
                     <a href="tel:+9779705130627" className="text-sm font-bold text-slate-800 dark:text-slate-200 hover:text-blue-600 dark:hover:text-indigo-400 transition-colors mt-0.5 block">
                       +977-9705130627
                     </a>
@@ -212,9 +214,9 @@ export default function Contact() {
 
             {/* Micro Guarantees Footer */}
             <div className="mt-8 pt-6 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-400 dark:text-slate-500">
-              <span className="flex items-center gap-1.5"><FaShieldAlt className="text-blue-500" /> Secure SSL</span>
-              <span className="flex items-center gap-1.5"><FaClock className="text-cyan-500" /> 24h Response</span>
-              <span className="flex items-center gap-1.5"><FaCheckCircle className="text-emerald-500" /> Confidential</span>
+              <span className="flex items-center gap-1.5"><FaShieldAlt className="text-blue-500" /> {t("Secure SSL")}</span>
+              <span className="flex items-center gap-1.5"><FaClock className="text-cyan-500" /> {t("24h Response")}</span>
+              <span className="flex items-center gap-1.5"><FaCheckCircle className="text-emerald-500" /> {t("Confidential")}</span>
             </div>
           </motion.div>
 
@@ -232,7 +234,7 @@ export default function Contact() {
                 {/* Name Input */}
                 <div className="relative">
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
-                    Your Name
+                    {t("Your Name")}
                   </label>
                   <input
                     type="text"
@@ -241,7 +243,7 @@ export default function Contact() {
                     onFocus={() => setFocusedField("name")}
                     onBlur={() => setFocusedField(null)}
                     onChange={handleChange}
-                    placeholder="John Doe"
+                    placeholder={t("John Doe")}
                     className={`w-full px-4 sm:px-5 py-3.5 rounded-2xl border bg-slate-50/50 dark:bg-slate-950/40 text-slate-900 dark:text-white text-sm focus:outline-none transition-all duration-300 ${
                       errors.name
                         ? "border-red-500 ring-2 ring-red-500/20"
@@ -250,13 +252,13 @@ export default function Contact() {
                         : "border-slate-200 dark:border-slate-800"
                     }`}
                   />
-                  {errors.name && <p className="text-red-500 text-xs font-semibold mt-1.5 ml-1">{errors.name}</p>}
+                  {errors.name && <p className="text-red-500 text-xs font-semibold mt-1.5 ml-1">{t(errors.name)}</p>}
                 </div>
 
                 {/* Email Input */}
                 <div className="relative">
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
-                    Email Address
+                    {t("Email Address")}
                   </label>
                   <input
                     type="email"
@@ -274,13 +276,13 @@ export default function Contact() {
                         : "border-slate-200 dark:border-slate-800"
                     }`}
                   />
-                  {errors.email && <p className="text-red-500 text-xs font-semibold mt-1.5 ml-1">{errors.email}</p>}
+                  {errors.email && <p className="text-red-500 text-xs font-semibold mt-1.5 ml-1">{t(errors.email)}</p>}
                 </div>
               </div>
 
               <div className="relative">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
-                  Company / Organization <span className="font-medium normal-case text-slate-400">(Optional)</span>
+                  {t("Company / Organization")} <span className="font-medium normal-case text-slate-400">{t("(Optional)")}</span>
                 </label>
                 <input
                   type="text"
@@ -289,7 +291,7 @@ export default function Contact() {
                   onFocus={() => setFocusedField("company")}
                   onBlur={() => setFocusedField(null)}
                   onChange={handleChange}
-                  placeholder="Your company or organization"
+                  placeholder={t("Your company or organization")}
                   autoComplete="organization"
                   maxLength={160}
                   className={`w-full px-4 sm:px-5 py-3.5 rounded-2xl border bg-slate-50/50 dark:bg-slate-950/40 text-slate-900 dark:text-white text-sm focus:outline-none transition-all duration-300 ${
@@ -300,13 +302,13 @@ export default function Contact() {
                       : "border-slate-200 dark:border-slate-800"
                   }`}
                 />
-                {errors.company && <p className="text-red-500 text-xs font-semibold mt-1.5 ml-1">{errors.company}</p>}
+                {errors.company && <p className="text-red-500 text-xs font-semibold mt-1.5 ml-1">{t(errors.company)}</p>}
               </div>
 
               {/* Subject Input */}
               <div className="relative">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
-                  Subject
+                  {t("Subject")}
                 </label>
                 <input
                   type="text"
@@ -315,7 +317,7 @@ export default function Contact() {
                   onFocus={() => setFocusedField("subject")}
                   onBlur={() => setFocusedField(null)}
                   onChange={handleChange}
-                  placeholder="Software Development Inquiry"
+                  placeholder={t("Software Development Inquiry")}
                   className={`w-full px-4 sm:px-5 py-3.5 rounded-2xl border bg-slate-50/50 dark:bg-slate-950/40 text-slate-900 dark:text-white text-sm focus:outline-none transition-all duration-300 ${
                     errors.subject
                       ? "border-red-500 ring-2 ring-red-500/20"
@@ -324,13 +326,13 @@ export default function Contact() {
                       : "border-slate-200 dark:border-slate-800"
                   }`}
                 />
-                {errors.subject && <p className="text-red-500 text-xs font-semibold mt-1.5 ml-1">{errors.subject}</p>}
+                {errors.subject && <p className="text-red-500 text-xs font-semibold mt-1.5 ml-1">{t(errors.subject)}</p>}
               </div>
 
               {/* Message Input */}
               <div className="relative">
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
-                  Message Payload
+                  {t("Message Payload")}
                 </label>
                 <textarea
                   rows="4"
@@ -339,7 +341,7 @@ export default function Contact() {
                   onFocus={() => setFocusedField("message")}
                   onBlur={() => setFocusedField(null)}
                   onChange={handleChange}
-                  placeholder="How can we help you accelerate your tech stack?"
+                  placeholder={t("How can we help you accelerate your tech stack?")}
                   className={`w-full px-4 sm:px-5 py-3.5 rounded-2xl border bg-slate-50/50 dark:bg-slate-950/40 text-slate-900 dark:text-white text-sm focus:outline-none transition-all duration-300 resize-none ${
                     errors.message
                       ? "border-red-500 ring-2 ring-red-500/20"
@@ -348,7 +350,7 @@ export default function Contact() {
                       : "border-slate-200 dark:border-slate-800"
                   }`}
                 />
-                {errors.message && <p className="text-red-500 text-xs font-semibold mt-1.5 ml-1">{errors.message}</p>}
+                {errors.message && <p className="text-red-500 text-xs font-semibold mt-1.5 ml-1">{t(errors.message)}</p>}
               </div>
 
               {/* Submit Button */}
@@ -362,11 +364,11 @@ export default function Contact() {
                 {loading ? (
                   <>
                     <FaSpinner className="animate-spin text-lg" />
-                    <span>Dispatching Message...</span>
+                    <span>{t("Dispatching Message...")}</span>
                   </>
                 ) : (
                   <>
-                    <span>Send Message</span>
+                    <span>{t("Send Message")}</span>
                     <FaPaperPlane className="text-xs transition-transform duration-300 group-hover:translate-x-1" />
                   </>
                 )}
@@ -391,7 +393,7 @@ export default function Contact() {
             loading="lazy"
             allowFullScreen=""
             referrerPolicy="no-referrer-when-downgrade"
-            title="Sharma Technologies Corporate Office Location Grid"
+            title={t("Sharma Technologies Corporate Office Location Grid")}
           />
         </motion.div>
 

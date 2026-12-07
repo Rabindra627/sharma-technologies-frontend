@@ -3,6 +3,7 @@
 import { FaCode, FaMobileAlt, FaCloud, FaRobot, FaCheck, FaGift, FaClock, FaMapMarkerAlt } from "react-icons/fa";
 import { motion } from "framer-motion";
 import Link from "next/link";
+import { usePublicTranslation } from "@/app/PublicLanguageContext";
 
 const services = [
   {
@@ -103,12 +104,10 @@ const services = [
   },
 ];
 
-const nprFormatter = new Intl.NumberFormat("en-IN", {
-  maximumFractionDigits: 0,
-});
-
-function formatNpr(amount) {
-  return `NPR ${nprFormatter.format(amount)}`;
+function formatNpr(amount, locale) {
+  return `NPR ${new Intl.NumberFormat(locale, {
+    maximumFractionDigits: 0,
+  }).format(amount)}`;
 }
 
 const container = {
@@ -126,6 +125,8 @@ const item = {
 };
 
 export default function Services() {
+  const { t, locale } = usePublicTranslation();
+
   return (
     <motion.section
       id="services"
@@ -141,16 +142,16 @@ export default function Services() {
         <header className="mx-auto mb-12 max-w-3xl text-center sm:mb-14">
           <span className="inline-flex items-center gap-2 rounded-full border border-rose-100 bg-rose-50 px-4 py-2 text-xs font-bold uppercase tracking-wider text-rose-700">
             <FaMapMarkerAlt aria-hidden="true" />
-            Nepal launch offers
+            {t("Nepal launch offers")}
           </span>
           <h2 id="services-heading" className="mt-5 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
-            Build more. Spend smarter.
+            {t("Build more. Spend smarter.")}
           </h2>
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
-            Special pricing for businesses and startups in Nepal, with a useful launch bonus included in every package.
+            {t("Special pricing for businesses and startups in Nepal, with a useful launch bonus included in every package.")}
           </p>
           <p className="mt-4 text-xs font-semibold tracking-wide text-slate-500">
-            All prices are in Nepalese Rupees (NPR).
+            {t("All prices are in Nepalese Rupees (NPR).")}
           </p>
         </header>
 
@@ -170,30 +171,30 @@ export default function Services() {
                     {service.icon}
                   </div>
                   <span className={`rounded-full border px-3 py-1 text-[11px] font-bold ${service.theme.badge}`}>
-                    {service.badge}
+                    {t(service.badge)}
                   </span>
                 </div>
 
-                <h3 className="text-xl font-bold tracking-tight text-slate-900">{service.title}</h3>
+                <h3 className="text-xl font-bold tracking-tight text-slate-900">{t(service.title)}</h3>
 
                 <div className="my-5 border-b border-slate-100 pb-5">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                     <span className="text-2xl font-extrabold tracking-tight text-slate-950">
-                      {formatNpr(service.offerPrice)}
+                      {formatNpr(service.offerPrice, locale)}
                     </span>
-                    <span className="text-xs font-medium text-slate-500">{service.billingCycle}</span>
+                    <span className="text-xs font-medium text-slate-500">{t(service.billingCycle)}</span>
                   </div>
                   <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="text-xs text-slate-400 line-through">
-                      Standard {formatNpr(service.originalPrice)}
+                      {t("Standard")} {formatNpr(service.originalPrice, locale)}
                     </span>
                     <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                      Save {Math.round((1 - service.offerPrice / service.originalPrice) * 100)}%
+                      {t("Save")} {Math.round((1 - service.offerPrice / service.originalPrice) * 100)}%
                     </span>
                   </div>
                   <div className="mt-3 flex items-center gap-2 text-xs text-slate-500">
                     <FaClock aria-hidden="true" className="shrink-0 text-slate-400" />
-                    <span>Estimated delivery: {service.duration}</span>
+                    <span>{t("Estimated delivery: {duration}", { duration: t(service.duration) })}</span>
                   </div>
                 </div>
 
@@ -201,9 +202,9 @@ export default function Services() {
                   <FaGift aria-hidden="true" className="mt-0.5 shrink-0 text-rose-600" size={15} />
                   <div>
                     <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-800">
-                      Nepal special offer
+                      {t("Nepal special offer")}
                     </span>
-                    <span className="text-xs leading-5 text-slate-600">{service.exclusiveOffer}</span>
+                    <span className="text-xs leading-5 text-slate-600">{t(service.exclusiveOffer)}</span>
                   </div>
                 </div>
 
@@ -213,7 +214,7 @@ export default function Services() {
                       <span className="mt-0.5 rounded-full bg-emerald-100 p-0.5 text-emerald-600">
                         <FaCheck aria-hidden="true" size={10} />
                       </span>
-                      <span>{feature}</span>
+                      <span>{t(feature)}</span>
                     </li>
                   ))}
                 </ul>
@@ -223,13 +224,13 @@ export default function Services() {
                 href={`/services/${service.slug}`}
                 className={`mt-auto inline-flex w-full items-center justify-center rounded-xl px-4 py-3.5 text-xs font-bold tracking-wide shadow-md transition-all duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${service.theme.button}`}
               >
-                {service.ctaText}
+                {t(service.ctaText)}
               </Link>
             </motion.article>
           ))}
         </div>
         <p className="mt-7 text-center text-xs text-slate-500">
-          Final scope and delivery schedule are confirmed with you before work begins.
+          {t("Final scope and delivery schedule are confirmed with you before work begins.")}
         </p>
       </div>
     </motion.section>

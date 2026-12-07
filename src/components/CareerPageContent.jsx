@@ -13,6 +13,7 @@ import {
 } from "react-icons/fa";
 import toast from "react-hot-toast";
 import { CAREER_AREAS } from "@/lib/career";
+import { usePublicTranslation } from "@/app/PublicLanguageContext";
 
 const initialForm = {
   fullName: "",
@@ -52,6 +53,7 @@ const values = [
 ];
 
 export default function CareerPageContent() {
+  const { t } = usePublicTranslation();
   const [form, setForm] = useState(initialForm);
   const [resumeFile, setResumeFile] = useState(null);
   const [privacyConsent, setPrivacyConsent] = useState(false);
@@ -85,7 +87,9 @@ export default function CareerPageContent() {
       file.size === 0 ||
       file.size > MAX_RESUME_SIZE
     ) {
-      toast.error(`Choose a PDF, DOC, or DOCX file no larger than ${MAX_RESUME_SIZE_LABEL}.`);
+      toast.error(t("Choose a PDF, DOC, or DOCX file no larger than {size}.", {
+        size: MAX_RESUME_SIZE_LABEL,
+      }));
       event.target.value = "";
       setResumeFile(null);
       return;
@@ -115,11 +119,11 @@ export default function CareerPageContent() {
       const result = await response.json();
 
       if (!response.ok) {
-        toast.error(result.error || "We could not submit your application.");
+        toast.error(t(result.error || "We could not submit your application."));
         return;
       }
 
-      toast.success(result.message);
+      toast.success(t(result.message || "Application submitted successfully."));
       setForm(initialForm);
       setResumeFile(null);
       if (resumeInputRef.current) {
@@ -128,7 +132,7 @@ export default function CareerPageContent() {
       setPrivacyConsent(false);
     } catch (error) {
       console.error("Career application request failed:", error);
-      toast.error("We could not reach the server. Please try again.");
+      toast.error(t("We could not reach the server. Please try again."));
     } finally {
       setIsSubmitting(false);
     }
@@ -143,24 +147,22 @@ export default function CareerPageContent() {
           <motion.div {...revealProps()} className="lg:col-span-7">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-xs font-bold uppercase tracking-[0.16em] text-cyan-200 backdrop-blur">
               <FaBriefcase aria-hidden="true" />
-              Careers at Sharma Technologies
+              {t("Careers at Sharma Technologies")}
             </span>
             <h1 className="mt-6 max-w-3xl text-4xl font-black leading-tight tracking-tight sm:text-5xl md:text-6xl">
-              Build what&apos;s next{" "}
+              {t("Build what's next")}{" "}
               <span className="bg-gradient-to-r from-cyan-200 to-blue-300 bg-clip-text text-transparent">
-                with us.
+                {t("with us.")}
               </span>
             </h1>
             <p className="mt-6 max-w-2xl text-base leading-7 text-blue-100/85 sm:text-lg sm:leading-8">
-              Bring your curiosity and craft to a team building practical
-              digital products. Tell us what you do best and where you&apos;d
-              like to make an impact.
+              {t("Bring your curiosity and craft to a team building practical digital products. Tell us what you do best and where you'd like to make an impact.")}
             </p>
             <a
               href="#application"
               className="group mt-8 inline-flex min-h-12 items-center justify-center gap-3 rounded-full bg-white px-6 py-3 text-sm font-bold text-blue-950 shadow-lg shadow-blue-950/30 transition duration-300 hover:-translate-y-0.5 hover:bg-cyan-100 focus:outline-none focus:ring-4 focus:ring-cyan-200/40"
             >
-              Share your profile
+              {t("Share your profile")}
               <FaArrowRight
                 aria-hidden="true"
                 className="transition-transform duration-300 group-hover:translate-x-1"
@@ -174,16 +176,16 @@ export default function CareerPageContent() {
           >
             <div className="rounded-3xl border border-white/15 bg-white/[0.07] p-6 shadow-2xl shadow-black/10 backdrop-blur-sm sm:p-8">
               <p className="text-sm font-semibold uppercase tracking-[0.16em] text-cyan-200">
-                A thoughtful place to grow
+                {t("A thoughtful place to grow")}
               </p>
               <p className="mt-4 text-2xl font-bold leading-snug text-white sm:text-3xl">
-                Great work starts with people who care about how it&apos;s made.
+                {t("Great work starts with people who care about how it's made.")}
               </p>
               <div className="mt-7 flex items-center gap-3 border-t border-white/10 pt-5 text-sm text-blue-100">
                 <span className="flex h-10 w-10 items-center justify-center rounded-full bg-cyan-300/15 text-cyan-200">
                   <FaCode aria-hidden="true" />
                 </span>
-                Engineering, design, and client-focused roles
+                {t("Engineering, design, and client-focused roles")}
               </div>
             </div>
           </motion.div>
@@ -191,7 +193,7 @@ export default function CareerPageContent() {
       </section>
 
       <section
-        aria-label="What it's like to work with us"
+        aria-label={t("What it's like to work with us")}
         className="mx-auto grid max-w-7xl gap-5 px-5 py-16 sm:px-8 md:grid-cols-3 lg:px-12 lg:py-20"
       >
         {values.map(({ title, description, icon: Icon }, index) => (
@@ -204,9 +206,9 @@ export default function CareerPageContent() {
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
               <Icon aria-hidden="true" />
             </span>
-            <h2 className="mt-5 text-lg font-bold text-slate-900">{title}</h2>
+            <h2 className="mt-5 text-lg font-bold text-slate-900">{t(title)}</h2>
             <p className="mt-2 text-sm leading-6 text-slate-600">
-              {description}
+              {t(description)}
             </p>
           </motion.article>
         ))}
@@ -219,20 +221,16 @@ export default function CareerPageContent() {
         <div className="mx-auto grid max-w-7xl gap-10 px-5 sm:px-8 lg:grid-cols-5 lg:gap-16 lg:px-12">
           <motion.div {...revealProps()} className="lg:col-span-2">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-700">
-              Start a conversation
+              {t("Start a conversation")}
             </p>
             <h2 className="mt-3 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">
-              Tell us about yourself.
+              {t("Tell us about yourself.")}
             </h2>
             <p className="mt-4 text-base leading-7 text-slate-600">
-              Share your experience, interests, and the kind of work you&apos;re
-              looking for. Our team will keep your details for application
-              review and get in touch if there&apos;s a fit.
+              {t("Share your experience, interests, and the kind of work you're looking for. Our team will keep your details for application review and get in touch if there's a fit.")}
             </p>
             <p className="mt-6 rounded-xl border border-blue-100 bg-blue-50/80 p-4 text-sm leading-6 text-blue-950">
-              We welcome general applications across engineering, design, and
-              client-facing work. Please include a portfolio or LinkedIn link
-              if it helps show your experience.
+              {t("We welcome general applications across engineering, design, and client-facing work. Please include a portfolio or LinkedIn link if it helps show your experience.")}
             </p>
           </motion.div>
 
@@ -247,7 +245,7 @@ export default function CareerPageContent() {
                     htmlFor="career-full-name"
                     className="mb-2 block text-sm font-semibold text-slate-700"
                   >
-                    Full name <span className="text-blue-700">*</span>
+                    {t("Full name")} <span className="text-blue-700">*</span>
                   </label>
                   <input
                     id="career-full-name"
@@ -260,7 +258,7 @@ export default function CareerPageContent() {
                     maxLength={100}
                     required
                     className={inputClassName}
-                    placeholder="Your name"
+                    placeholder={t("Your name")}
                   />
                 </div>
                 <div>
@@ -268,7 +266,7 @@ export default function CareerPageContent() {
                     htmlFor="career-email"
                     className="mb-2 block text-sm font-semibold text-slate-700"
                   >
-                    Email address <span className="text-blue-700">*</span>
+                    {t("Email address")} <span className="text-blue-700">*</span>
                   </label>
                   <input
                     id="career-email"
@@ -288,7 +286,7 @@ export default function CareerPageContent() {
                     htmlFor="career-phone"
                     className="mb-2 block text-sm font-semibold text-slate-700"
                   >
-                    Phone <span className="font-normal text-slate-400">(optional)</span>
+                    {t("Phone")} <span className="font-normal text-slate-400">{t("(optional)")}</span>
                   </label>
                   <input
                     id="career-phone"
@@ -307,7 +305,7 @@ export default function CareerPageContent() {
                     htmlFor="career-interest"
                     className="mb-2 block text-sm font-semibold text-slate-700"
                   >
-                    Area of interest <span className="text-blue-700">*</span>
+                    {t("Area of interest")} <span className="text-blue-700">*</span>
                   </label>
                   <select
                     id="career-interest"
@@ -318,11 +316,11 @@ export default function CareerPageContent() {
                     className={inputClassName}
                   >
                     <option value="" disabled>
-                      Select an area
+                      {t("Select an area")}
                     </option>
                     {CAREER_AREAS.map((area) => (
                       <option key={area} value={area}>
-                        {area}
+                        {t(area)}
                       </option>
                     ))}
                   </select>
@@ -332,7 +330,7 @@ export default function CareerPageContent() {
                     htmlFor="career-resume"
                     className="mb-2 block text-sm font-semibold text-slate-700"
                   >
-                    Resume file <span className="text-blue-700">*</span>
+                    {t("Resume file")} <span className="text-blue-700">*</span>
                   </label>
                   <input
                     ref={resumeInputRef}
@@ -345,8 +343,8 @@ export default function CareerPageContent() {
                     className={`${inputClassName} file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-blue-700`}
                   />
                   <p className="mt-1.5 text-xs text-slate-500">
-                    PDF, DOC, or DOCX, up to {MAX_RESUME_SIZE_LABEL}.
-                    {resumeFile ? ` Selected: ${resumeFile.name}` : ""}
+                    {t("PDF, DOC, or DOCX, up to {size}.", { size: MAX_RESUME_SIZE_LABEL })}
+                    {resumeFile ? ` ${t("Selected: {name}", { name: resumeFile.name })}` : ""}
                   </p>
                 </div>
                 <div>
@@ -354,8 +352,8 @@ export default function CareerPageContent() {
                     htmlFor="career-portfolio"
                     className="mb-2 block text-sm font-semibold text-slate-700"
                   >
-                    Portfolio link{" "}
-                    <span className="font-normal text-slate-400">(optional)</span>
+                    {t("Portfolio link")}{" "}
+                    <span className="font-normal text-slate-400">{t("(optional)")}</span>
                   </label>
                   <input
                     id="career-portfolio"
@@ -373,8 +371,8 @@ export default function CareerPageContent() {
                     htmlFor="career-linkedin"
                     className="mb-2 block text-sm font-semibold text-slate-700"
                   >
-                    LinkedIn profile{" "}
-                    <span className="font-normal text-slate-400">(optional)</span>
+                    {t("LinkedIn profile")}{" "}
+                    <span className="font-normal text-slate-400">{t("(optional)")}</span>
                   </label>
                   <input
                     id="career-linkedin"
@@ -394,7 +392,7 @@ export default function CareerPageContent() {
                   htmlFor="career-message"
                   className="mb-2 block text-sm font-semibold text-slate-700"
                 >
-                  A little about you <span className="text-blue-700">*</span>
+                  {t("A little about you")} <span className="text-blue-700">*</span>
                 </label>
                 <textarea
                   id="career-message"
@@ -406,7 +404,7 @@ export default function CareerPageContent() {
                   rows={5}
                   required
                   className={`${inputClassName} resize-y`}
-                  placeholder="What are you good at, and what would you like to work on?"
+                  placeholder={t("What are you good at, and what would you like to work on?")}
                 />
                 <p className="mt-1 text-right text-xs text-slate-400">
                   {form.message.length}/2,000
@@ -422,8 +420,7 @@ export default function CareerPageContent() {
                   className="mt-1 h-4 w-4 shrink-0 rounded border-slate-300 accent-blue-700 focus:ring-blue-500"
                 />
                 <span>
-                  I agree that Sharma Technologies may store these details to
-                  review my application and contact me about opportunities.
+                  {t("I agree that Sharma Technologies may store these details to review my application and contact me about opportunities.")}
                 </span>
               </label>
 
@@ -435,12 +432,12 @@ export default function CareerPageContent() {
                 {isSubmitting ? (
                   <>
                     <FaSpinner aria-hidden="true" className="animate-spin" />
-                    Sending application...
+                    {t("Sending application...")}
                   </>
                 ) : (
                   <>
                     <FaPaperPlane aria-hidden="true" />
-                    Send application
+                    {t("Send application")}
                     <FaArrowRight
                       aria-hidden="true"
                       className="transition-transform duration-300 group-hover:translate-x-1"

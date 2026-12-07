@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { FaArrowRight } from "react-icons/fa";
+import { usePublicTranslation } from "@/app/PublicLanguageContext";
 
 const projects = [
   {
@@ -48,6 +49,7 @@ const cardVariants = {
 };
 
 export default function Portfolio() {
+  const { t } = usePublicTranslation();
   const carouselRef = useRef(null);
   const [isPaused, setIsPaused] = useState(false);
   const prefersReducedMotion = useReducedMotion();
@@ -106,7 +108,7 @@ export default function Portfolio() {
               aria-hidden="true"
               className="h-1.5 w-1.5 rounded-full bg-blue-500"
             />
-            Featured Works
+            {t("Featured Works")}
           </motion.span>
 
           <motion.h2
@@ -117,7 +119,7 @@ export default function Portfolio() {
             transition={{ duration: 0.55, delay: 0.05 }}
             className="mt-5 bg-gradient-to-r from-blue-700 via-blue-500 to-indigo-500 bg-clip-text text-4xl font-extrabold tracking-tight text-transparent sm:text-5xl"
           >
-            Our Portfolio
+            {t("Our Portfolio")}
           </motion.h2>
 
           <motion.p
@@ -127,8 +129,7 @@ export default function Portfolio() {
             transition={{ duration: 0.55, delay: 0.12 }}
             className="mx-auto mt-4 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8"
           >
-            Explore our latest enterprise solutions, intelligent AI models, and
-            modern user platforms.
+            {t("Explore our latest enterprise solutions, intelligent AI models, and modern user platforms.")}
           </motion.p>
         </header>
 
@@ -147,7 +148,7 @@ export default function Portfolio() {
           <div
             ref={carouselRef}
             role="region"
-            aria-label="Featured projects"
+            aria-label={t("Featured projects")}
             tabIndex={0}
             className="no-scrollbar flex gap-5 overflow-x-auto overscroll-x-contain px-1 pb-5 pt-3 outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-4 sm:gap-6 sm:pb-7"
             style={{ scrollbarWidth: "none", msOverflowStyle: "none" }}
@@ -188,7 +189,7 @@ export default function Portfolio() {
                     className="absolute inset-0 bg-gradient-to-t from-slate-950/45 via-transparent to-slate-950/5 opacity-70 transition-opacity duration-300 group-hover/card:opacity-100"
                   />
                   <span className="absolute left-4 top-4 inline-flex items-center rounded-full border border-white/60 bg-white/85 px-3.5 py-1.5 text-xs font-semibold text-slate-800 shadow-sm backdrop-blur-md">
-                    {project.tag}
+                    {t(project.tag)}
                   </span>
                   <span
                     aria-hidden="true"
@@ -200,7 +201,7 @@ export default function Portfolio() {
 
                 <div className="flex flex-1 flex-col p-6 sm:p-7">
                   <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-blue-600">
-                    {project.category}
+                    {t(project.category)}
                   </span>
                   <h3 className="mt-2 text-xl font-bold tracking-tight text-slate-900 transition-colors duration-300 group-hover/card:text-blue-700">
                     {project.title}
@@ -209,10 +210,10 @@ export default function Portfolio() {
                   <a
                     href="#contact"
                     tabIndex={index >= projects.length ? -1 : undefined}
-                    aria-label={`Discuss a project like ${project.title}`}
+                    aria-label={t("Discuss a project like {title}", { title: project.title })}
                     className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 text-sm font-semibold text-slate-600 transition-colors duration-300 hover:text-blue-700"
                   >
-                    <span>Discuss a similar project</span>
+                    <span>{t("Discuss a similar project")}</span>
                     <span
                       aria-hidden="true"
                       className="grid h-9 w-9 place-items-center rounded-full bg-slate-50 text-slate-600 transition-all duration-300 group-hover/card:bg-blue-600 group-hover/card:text-white"
@@ -227,13 +228,13 @@ export default function Portfolio() {
 
           <div className="mt-3 flex items-center justify-between border-t border-slate-200/70 pt-5">
             <p className="text-xs font-medium text-slate-500 sm:text-sm">
-              Discover what we can build together
+              {t("Discover what we can build together")}
             </p>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => scrollCarousel(-1)}
-                aria-label="Scroll to previous projects"
+                aria-label={t("Scroll to previous projects")}
                 className="grid h-10 w-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
                 <FaArrowRight className="rotate-180" size={13} />
@@ -241,7 +242,7 @@ export default function Portfolio() {
               <button
                 type="button"
                 onClick={() => scrollCarousel(1)}
-                aria-label="Scroll to next projects"
+                aria-label={t("Scroll to next projects")}
                 className="grid h-10 w-10 place-items-center rounded-full border border-slate-200 bg-white text-slate-600 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
               >
                 <FaArrowRight size={13} />

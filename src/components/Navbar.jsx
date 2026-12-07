@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { FaTimes, FaEnvelope, FaLock, FaPhone, FaUser } from "react-icons/fa";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
+import { usePublicTranslation } from "@/app/PublicLanguageContext";
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
@@ -20,6 +21,7 @@ export default function Navbar() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const router = useRouter();
+  const { language, t } = usePublicTranslation();
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -48,45 +50,47 @@ export default function Navbar() {
 
     if (mfaChallenge) {
       if (!/^\d{6}$/.test(form.mfaCode)) {
-        newErrors.mfaCode = "Enter the 6-digit code from your authenticator app";
+        newErrors.mfaCode = t("Enter the 6-digit code from your authenticator app");
       }
       return newErrors;
     }
 
     if (!isLogin && (form.name.trim().length < 2 || form.name.trim().length > 100)) {
-      newErrors.name = "Enter a name between 2 and 100 characters";
+      newErrors.name = t("Enter a name between 2 and 100 characters");
     }
 
     if (!form.email.trim()) {
-      newErrors.email = "Email is required";
+      newErrors.email = t("Email is required");
     } else if (
       form.email.length > 254 ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())
     ) {
-      newErrors.email = "Invalid email address";
+      newErrors.email = t("Invalid email address");
     }
 
     if (!form.password.trim()) {
-      newErrors.password = "Password is required";
+      newErrors.password = t("Password is required");
     } else if (form.password.length < (isLogin ? 6 : 8)) {
-      newErrors.password = `Password must be at least ${isLogin ? 6 : 8} characters`;
+      newErrors.password = t("Password must be at least {count} characters", {
+        count: isLogin ? 6 : 8,
+      });
     } else if (
       !isLogin &&
       new TextEncoder().encode(form.password).length > 72
     ) {
-      newErrors.password = "Password must not exceed 72 bytes";
+      newErrors.password = t("Password must not exceed 72 bytes");
     }
 
     if (!isLogin) {
       const phoneDigits = form.phone.replace(/\D/g, "");
       if (form.phone.length > 30 || phoneDigits.length < 7 || !/^[0-9+().\s-]*$/.test(form.phone)) {
-        newErrors.phone = "Enter a valid phone number";
+        newErrors.phone = t("Enter a valid phone number");
       }
 
       if (!form.confirmPassword) {
-        newErrors.confirmPassword = "Please confirm your password";
+        newErrors.confirmPassword = t("Please confirm your password");
       } else if (form.password !== form.confirmPassword) {
-        newErrors.confirmPassword = "Passwords do not match";
+        newErrors.confirmPassword = t("Passwords do not match");
       }
     }
 
@@ -150,7 +154,7 @@ export default function Navbar() {
         setMobileMenuOpen(false);
 
         if (isLogin) {
-          toast.success(data.message || "Logged in successfully");
+          toast.success(t(data.message || "Logged in successfully"));
           if (data.user?.token) {
             localStorage.setItem("user", JSON.stringify(data.user));
           }
@@ -161,26 +165,26 @@ export default function Navbar() {
             router.push("/");            
           }
         } else {
-          toast.success(data.message || "Account created successfully");
+          toast.success(t(data.message || "Account created successfully"));
           setIsLogin(true);
         }
       } else {
-        toast.error(data.error || "Authentication failed");
+        toast.error(t(data.error || "Authentication failed"));
       }
     } catch (error) {
       console.error(error);
-      toast.error("Something went wrong");
+      toast.error(t("Something went wrong"));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const menuItems = [
-    { name: "Services", href: "#services" },
-    { name: "Portfolio", href: "#portfolio" },
-    { name: "Blog", href: "#blog" },
-    { name: "Career", href: "/career" },
-    { name: "Contact", href: "#contact" },
+    { name: t("Services"), href: "#services" },
+    { name: t("Portfolio"), href: "#portfolio" },
+    { name: t("Blog"), href: "#blog" },
+    { name: t("Career"), href: "/career" },
+    { name: t("Contact"), href: "#contact" },
   ];
 
   useEffect(() => {
@@ -236,7 +240,7 @@ export default function Navbar() {
       setDropdownOpen(false);
       router.push("/");
     } catch (err) {
-      toast.error("Logout failed");
+      toast.error(t("Logout failed"));
     }
   };
 
@@ -294,7 +298,7 @@ export default function Navbar() {
             <div className="relative w-12 h-12 sm:w-14 sm:h-14 transition-transform duration-300 hover:scale-105">
               <Image
                 src="/images/sharma-tech.png"
-                alt="Logo"
+                alt={t("Sharma Technologies Logo")}
                 fill
                 className="object-contain"
                 priority
@@ -326,6 +330,23 @@ export default function Navbar() {
             ))}
 
             <li>
+              <select
+                aria-label={t("Current site language")}
+                value={language}
+                disabled
+                className={`cursor-default rounded-full border bg-transparent px-3 py-2 text-xs font-semibold outline-none disabled:opacity-100 ${
+                  scrolled
+                    ? "border-slate-200 text-slate-700"
+                    : "border-white/30 text-white"
+                }`}
+              >
+                <option className="text-slate-900" value="en">English</option>
+                <option className="text-slate-900" value="ne">नेपाली</option>
+                <option className="text-slate-900" value="hi">हिन्दी</option>
+              </select>
+            </li>
+
+            <li>
               {!user ? (
                 /* Login / Signup Button (Gray-White theme when scrolled) */
                 <button
@@ -339,7 +360,7 @@ export default function Navbar() {
                       : "bg-white/20 text-white border-white/30 backdrop-blur-sm hover:bg-white hover:text-slate-800"
                   }`}
                 >
-                  Login / Signup
+                  {t("Login / Signup")}
                 </button>
               ) : (
                 /* Logged-In User Button (Matching Gray-White theme when scrolled) */
@@ -353,7 +374,7 @@ export default function Navbar() {
                           : "bg-white/20 text-white border-white/30 backdrop-blur-sm hover:bg-white/30"
                       }`}
                     >
-                      <span>Welcome, {user.name || user.email}</span>
+                      <span>{t("Welcome, {name}", { name: user.name || user.email })}</span>
                       <svg
                         className={`w-3.5 h-3.5 transform transition-transform duration-300 ${
                           dropdownOpen ? "rotate-180" : "rotate-0"
@@ -384,7 +405,7 @@ export default function Navbar() {
                             onClick={handleLogout}
                             className="block w-full text-left px-4 py-2.5 text-sm font-medium hover:bg-red-50 hover:text-red-600 transition-colors"
                           >
-                            Logout
+                            {t("Logout")}
                           </button>
                         </motion.div>
                       )}
@@ -397,7 +418,7 @@ export default function Navbar() {
 
           {/* Mobile Drawer Toggle */}
           <button
-            aria-label="Toggle navigation menu"
+            aria-label={t("Toggle navigation menu")}
             className="md:hidden flex flex-col items-end justify-center w-8 h-8 space-y-1.5 z-50 rounded-lg outline-none focus:ring-2 focus:ring-blue-500/20 p-1"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           >
@@ -463,6 +484,21 @@ export default function Navbar() {
               </ul>
 
               <div className="pt-4 border-t border-slate-100">
+                <label className="mb-4 block">
+                  <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    {t("Current site language")}
+                  </span>
+                  <select
+                    aria-label={t("Current site language")}
+                    value={language}
+                    disabled
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-700"
+                  >
+                    <option value="en">English</option>
+                    <option value="ne">नेपाली</option>
+                    <option value="hi">हिन्दी</option>
+                  </select>
+                </label>
                 {!user ? (
                   <button
                     onClick={() => {
@@ -472,13 +508,13 @@ export default function Navbar() {
                     }}
                     className="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-base text-center py-3 rounded-full font-semibold transition-all active:scale-[0.98]"
                   >
-                    Login / Signup
+                    {t("Login / Signup")}
                   </button>
                 ) : (
                   user.role === "USER" && (
                     <div className="space-y-3">
                       <div className="text-sm font-medium text-slate-600 px-1">
-                        Signed in as{" "}
+                        {t("Signed in as")}{" "}
                         <span className="font-semibold text-slate-900 block truncate">
                           {user.name || user.email}
                         </span>
@@ -487,7 +523,7 @@ export default function Navbar() {
                         onClick={handleLogout}
                         className="w-full bg-slate-100 hover:bg-red-50 hover:text-red-600 border border-slate-200 text-slate-700 text-sm text-center py-2.5 rounded-full font-semibold transition"
                       >
-                        Logout
+                        {t("Logout")}
                       </button>
                     </div>
                   )
@@ -516,6 +552,7 @@ export default function Navbar() {
             >
               <button
                 onClick={() => setModalOpen(false)}
+                aria-label={t("Close")}
                 className="absolute top-5 right-5 z-10 text-slate-400 hover:text-slate-600 transition-colors p-1.5 hover:bg-slate-50 rounded-full"
               >
                 <FaTimes size={18} />
@@ -524,17 +561,17 @@ export default function Navbar() {
               <div className="bg-gradient-to-br from-blue-600 to-indigo-700 text-white text-center py-8 px-6">
                 <h2 className="text-2xl sm:text-3xl font-bold">
                   {mfaChallenge
-                    ? "Verify Sign In"
+                    ? t("Verify Sign In")
                     : isLogin
-                      ? "Welcome Back"
-                      : "Create Account"}
+                      ? t("Welcome Back")
+                      : t("Create Account")}
                 </h2>
                 <p className="text-sm mt-2 text-indigo-100/90">
                   {mfaChallenge
-                    ? "Enter the current code from your authenticator app"
+                    ? t("Enter the current code from your authenticator app")
                     : isLogin
-                    ? "Login to continue your session"
-                    : "Sign up to start building the future"}
+                    ? t("Login to continue your session")
+                    : t("Sign up to start building the future")}
                 </p>
               </div>
 
@@ -551,7 +588,7 @@ export default function Navbar() {
                               name="name"
                               value={form.name}
                               onChange={handleChange}
-                              placeholder="Full Name"
+                              placeholder={t("Full Name")}
                               autoComplete="name"
                               maxLength={100}
                               required
@@ -571,7 +608,7 @@ export default function Navbar() {
                             name="email"
                             value={form.email}
                             onChange={handleChange}
-                            placeholder="Email Address"
+                            placeholder={t("Email Address")}
                             autoComplete="email"
                             maxLength={254}
                             required
@@ -591,7 +628,7 @@ export default function Navbar() {
                               name="phone"
                               value={form.phone}
                               onChange={handleChange}
-                              placeholder="Phone Number"
+                              placeholder={t("Phone Number")}
                               autoComplete="tel"
                               maxLength={30}
                               required
@@ -611,7 +648,7 @@ export default function Navbar() {
                             name="password"
                             value={form.password}
                             onChange={handleChange}
-                            placeholder="Password"
+                            placeholder={t("Password")}
                             autoComplete={isLogin ? "current-password" : "new-password"}
                             maxLength={!isLogin ? 72 : undefined}
                             required
@@ -631,7 +668,7 @@ export default function Navbar() {
                               name="confirmPassword"
                               value={form.confirmPassword}
                               onChange={handleChange}
-                              placeholder="Confirm Password"
+                              placeholder={t("Confirm Password")}
                               autoComplete="new-password"
                               maxLength={72}
                               required
@@ -650,11 +687,11 @@ export default function Navbar() {
                       >
                         {isSubmitting
                           ? isLogin
-                            ? "Logging in..."
-                            : "Creating account..."
+                            ? t("Logging in...")
+                            : t("Creating account...")
                           : isLogin
-                            ? "Login"
-                            : "Create Account"}
+                            ? t("Login")
+                            : t("Create Account")}
                       </button>
                     </>
                   ) : (
@@ -665,7 +702,7 @@ export default function Navbar() {
                           name="mfaCode"
                           value={form.mfaCode}
                           onChange={handleChange}
-                          placeholder="6-digit authenticator code"
+                          placeholder={t("6-digit authenticator code")}
                           inputMode="numeric"
                           autoComplete="one-time-code"
                           pattern="[0-9]{6}"
@@ -681,7 +718,7 @@ export default function Navbar() {
                         disabled={isSubmitting}
                         className="w-full rounded-2xl bg-blue-600 py-3 text-sm font-semibold text-white shadow-md transition-all hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
                       >
-                        {isSubmitting ? "Verifying..." : "Verify and sign in"}
+                        {isSubmitting ? t("Verifying...") : t("Verify and sign in")}
                       </button>
                     </>
                   )}
@@ -689,10 +726,10 @@ export default function Navbar() {
 
                 {!mfaChallenge && <div className="text-center mt-6 text-sm text-slate-500">
                   {isLogin
-                    ? "Don't have an account?"
-                    : "Already have an account?"}
+                    ? t("Don't have an account?")
+                    : t("Already have an account?")}
                   {isLogin && !publicRegistration ? (
-                    <span className="ml-1.5 text-slate-400">Registration is currently disabled.</span>
+                    <span className="ml-1.5 text-slate-400">{t("Registration is currently disabled.")}</span>
                   ) : (
                     <button
                       onClick={() => {
@@ -710,7 +747,7 @@ export default function Navbar() {
                       }}
                       className="ml-1.5 text-blue-600 font-semibold hover:underline outline-none"
                     >
-                      {isLogin ? "Sign Up" : "Login"}
+                      {isLogin ? t("Sign Up") : t("Login")}
                     </button>
                   )}
                 </div>}
@@ -723,7 +760,7 @@ export default function Navbar() {
                     }}
                     className="mt-5 block w-full text-center text-sm font-semibold text-blue-600 hover:underline"
                   >
-                    Cancel and sign in again
+                    {t("Cancel and sign in again")}
                   </button>
                 )}
               </div>

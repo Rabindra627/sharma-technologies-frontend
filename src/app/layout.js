@@ -1,5 +1,6 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import { Toaster } from 'react-hot-toast';
+import { PublicLanguageProvider } from "@/app/PublicLanguageContext";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -25,7 +26,7 @@ export default function RootLayout({ children }) {
     >
       <body className="min-h-full flex flex-col">
         <Toaster position="top-center" reverseOrder={false} />
-        {children}
+        <PublicLanguageProvider>{children}</PublicLanguageProvider>
       </body>
     </html>
   );

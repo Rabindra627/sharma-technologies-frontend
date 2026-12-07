@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { FaCalendarAlt, FaUser, FaArrowRight, FaClock } from "react-icons/fa";
 import { useState, useEffect } from "react";
+import { usePublicTranslation } from "@/app/PublicLanguageContext";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -27,11 +28,12 @@ const cardVariants = {
 };
 
 export default function BlogsSection() {
+  const { t, locale } = usePublicTranslation();
   const [blogData, setBlogData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
-  const dateObject = new Intl.DateTimeFormat("en-US", {
+  const dateObject = new Intl.DateTimeFormat(locale, {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -77,21 +79,21 @@ export default function BlogsSection() {
     return (
       <div className="py-24 text-center bg-white text-slate-500 font-medium">
         <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-cyan-500 border-t-transparent mb-4" />
-        <p>Fetching technical insights...</p>
+        <p>{t("Fetching technical insights...")}</p>
       </div>
     );
 
   if (loadError)
     return (
       <p role="alert" className="bg-white py-24 text-center text-slate-500">
-        {loadError}
+        {t(loadError)}
       </p>
     );
 
   if (blogData.length === 0)
     return (
       <p className="bg-white py-24 text-center text-slate-500">
-        No published articles yet.
+        {t("No published articles yet.")}
       </p>
     );
 
@@ -112,7 +114,7 @@ export default function BlogsSection() {
             viewport={{ once: true }}
             className="text-cyan-600 text-xs font-bold uppercase tracking-widest bg-cyan-50 px-4 py-2 rounded-full border border-cyan-100 shadow-sm"
           >
-            Engineering Insights & Articles
+            {t("Engineering Insights & Articles")}
           </motion.span>
           
           <motion.h2 
@@ -122,7 +124,7 @@ export default function BlogsSection() {
             transition={{ delay: 0.1 }}
             className="text-3xl md:text-3xl font-extrabold text-blue-400 mt-6 tracking-tight"
           >
-            Latest Technical Blogs
+            {t("Latest Technical Blogs")}
           </motion.h2>
 
           <motion.p 
@@ -132,7 +134,7 @@ export default function BlogsSection() {
             transition={{ delay: 0.2 }}
             className="text-slate-500 mt-4 text-base md:text-lg leading-relaxed"
           >
-            Explore hands-on guides, system architecture trends, AI pipelines, and digital transformation strategy.
+            {t("Explore hands-on guides, system architecture trends, AI pipelines, and digital transformation strategy.")}
           </motion.p>
         </div>
 
@@ -162,7 +164,7 @@ export default function BlogsSection() {
                   />
                 </div>
                 <span className="absolute top-6 left-6 bg-white/90 backdrop-blur-md px-3.5 py-1.5 rounded-full text-xs font-semibold text-slate-800 shadow-md border border-slate-100">
-                  Featured Article
+                  {t("Featured Article")}
                 </span>
               </div>
 
@@ -171,7 +173,7 @@ export default function BlogsSection() {
                 <div>
                   <div className="flex items-center gap-3 text-xs font-semibold text-cyan-600 mb-3">
                     <span className="bg-cyan-50 px-3 py-1 rounded-full border border-cyan-100">
-                      {featuredBlog.category || "Tech"}
+                      {featuredBlog.category || t("Tech")}
                     </span>
                     {featuredBlog.readTime && (
                       <span className="flex items-center gap-1 text-slate-400 font-medium">
@@ -272,9 +274,9 @@ export default function BlogsSection() {
 
                 {/* Footer Link */}
                 <div className="p-6 pt-0 border-t border-slate-100 mt-4 flex justify-between items-center text-xs font-semibold text-slate-600 group-hover:text-cyan-600 transition-colors">
-                  <span className="truncate max-w-[60%] text-slate-400 font-normal">By {blog.author}</span>
+                  <span className="truncate max-w-[60%] text-slate-400 font-normal">{t("By {author}", { author: blog.author })}</span>
                   <span className="flex items-center gap-1.5 font-bold">
-                    Read Article <FaArrowRight size={10} className="group-hover:translate-x-1 transition-transform" />
+                    {t("Read Article")} <FaArrowRight size={10} className="group-hover:translate-x-1 transition-transform" />
                   </span>
                 </div>
               </a>
@@ -293,7 +295,7 @@ export default function BlogsSection() {
               whileTap={{ scale: 0.95 }}
               className="px-8 py-4 rounded-2xl bg-slate-900 text-white hover:bg-cyan-600 text-xs font-bold uppercase tracking-widest transition-colors duration-300 shadow-lg shadow-slate-900/10"
             >
-              Explore All Articles
+              {t("Explore All Articles")}
             </motion.button>
           </Link>
         </div>

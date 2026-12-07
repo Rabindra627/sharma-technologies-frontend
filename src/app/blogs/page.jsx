@@ -5,13 +5,14 @@ import Image from "next/image";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { FaArrowRight, FaCalendarAlt, FaClock, FaUser } from "react-icons/fa";
+import { usePublicTranslation } from "@/app/PublicLanguageContext";
 
 const PAGE_SIZE = 12;
 
-function formatDate(value) {
+function formatDate(value, locale, t) {
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Date unavailable";
-  return new Intl.DateTimeFormat("en-US", {
+  if (Number.isNaN(date.getTime())) return t("Date unavailable");
+  return new Intl.DateTimeFormat(locale, {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -19,6 +20,7 @@ function formatDate(value) {
 }
 
 export default function BlogsIndexPage() {
+  const { t, locale } = usePublicTranslation();
   const [blogs, setBlogs] = useState([]);
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ totalPages: 0 });
@@ -70,11 +72,10 @@ export default function BlogsIndexPage() {
               Sharma Technologies
             </p>
             <h1 className="mt-4 max-w-3xl text-4xl font-black tracking-tight sm:text-5xl">
-              Ideas, insights, and engineering stories.
+              {t("Ideas, insights, and engineering stories.")}
             </h1>
             <p className="mt-4 max-w-2xl text-base leading-7 text-blue-100">
-              Explore our latest articles on technology, digital transformation,
-              and the systems shaping what comes next.
+              {t("Explore our latest articles on technology, digital transformation, and the systems shaping what comes next.")}
             </p>
           </div>
         </section>
@@ -82,17 +83,17 @@ export default function BlogsIndexPage() {
         <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
           {loadError ? (
             <p role="alert" className="rounded-2xl bg-rose-50 p-5 text-sm text-rose-700">
-              {loadError}
+              {t(loadError)}
             </p>
           ) : isLoading ? (
             <div className="py-20 text-center text-sm font-medium text-slate-500">
-              Loading published articles...
+              {t("Loading published articles...")}
             </div>
           ) : blogs.length === 0 ? (
             <div className="rounded-2xl border border-slate-200 bg-white px-5 py-16 text-center">
-              <h2 className="text-xl font-bold">No articles published yet</h2>
+              <h2 className="text-xl font-bold">{t("No articles published yet")}</h2>
               <p className="mt-2 text-sm text-slate-500">
-                Please check back soon for new insights.
+                {t("Please check back soon for new insights.")}
               </p>
             </div>
           ) : (
@@ -116,7 +117,7 @@ export default function BlogsIndexPage() {
                       <div className="p-6">
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-slate-500">
                           <span className="rounded-full bg-blue-50 px-3 py-1 font-semibold text-blue-700">
-                            {blog.category || "Technology"}
+                            {blog.category || t("Technology")}
                           </span>
                           {blog.readTime && (
                             <span className="inline-flex items-center gap-1.5">
@@ -138,11 +139,11 @@ export default function BlogsIndexPage() {
                           </span>
                           <span className="flex shrink-0 items-center gap-1.5">
                             <FaCalendarAlt aria-hidden="true" className="text-blue-600" />
-                            {formatDate(blog.createdAt)}
+                            {formatDate(blog.createdAt, locale, t)}
                           </span>
                         </div>
                         <span className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-blue-700">
-                          Read article
+                          {t("Read article")}
                           <FaArrowRight
                             aria-hidden="true"
                             className="transition-transform group-hover:translate-x-1"
@@ -156,7 +157,7 @@ export default function BlogsIndexPage() {
 
               {totalPages > 1 && (
                 <nav
-                  aria-label="Blog pages"
+                  aria-label={t("Blog pages")}
                   className="mt-10 flex items-center justify-center gap-4"
                 >
                   <button
@@ -165,10 +166,10 @@ export default function BlogsIndexPage() {
                     disabled={page === 1}
                     className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    Previous
+                    {t("Previous")}
                   </button>
                   <span className="text-sm text-slate-500">
-                    Page {page} of {totalPages}
+                    {t("Page {page} of {totalPages}", { page, totalPages })}
                   </span>
                   <button
                     type="button"
@@ -178,7 +179,7 @@ export default function BlogsIndexPage() {
                     disabled={page >= totalPages}
                     className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    Next
+                    {t("Next")}
                   </button>
                 </nav>
               )}

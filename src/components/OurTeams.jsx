@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import Image from "next/image";
 import { FaLinkedinIn, FaGithub, FaTwitter, FaFacebookF } from "react-icons/fa";
+import { usePublicTranslation } from "@/app/PublicLanguageContext";
 
 const teamMembers = [
   {
@@ -81,6 +82,8 @@ const popupVariants = {
 };
 
 export default function OurTeamPage() {
+  const { t } = usePublicTranslation();
+
   return (
     <section
       aria-labelledby="leadership-heading"
@@ -98,7 +101,7 @@ export default function OurTeamPage() {
             transition={{ duration: 0.45, ease: smoothEase }}
             className="inline-flex rounded-full border border-blue-100 bg-gradient-to-r from-blue-50 to-indigo-50 px-4 py-2 text-xs font-bold uppercase tracking-widest text-blue-700 shadow-sm"
           >
-            The Minds Behind Sharma Technologies
+            {t("The Minds Behind Sharma Technologies")}
           </motion.span>
 
           <motion.h2
@@ -109,7 +112,7 @@ export default function OurTeamPage() {
             transition={{ duration: 0.6, ease: smoothEase }}
             className="mx-auto mt-6 max-w-2xl bg-gradient-to-r from-blue-800 via-blue-700 to-indigo-700 bg-clip-text text-2xl font-bold leading-tight tracking-tight text-transparent md:text-[2.0rem] md:leading-[1.02]"
           >
-            Meet Our Leadership & Engineering
+            {t("Meet Our Leadership & Engineering")}
           </motion.h2>
 
           <motion.p
@@ -119,7 +122,7 @@ export default function OurTeamPage() {
             transition={{ duration: 0.6, delay: 0.1, ease: smoothEase }}
             className="mt-5 text-base leading-7 text-slate-600 md:text-xl md:leading-8"
           >
-            A dedicated group of software engineers, system architects, and digital strategists building high-performance solutions for global enterprises.
+            {t("A dedicated group of software engineers, system architects, and digital strategists building high-performance solutions for global enterprises.")}
           </motion.p>
         </header>
 
@@ -158,11 +161,11 @@ export default function OurTeamPage() {
                   {member.name}
                 </h3>
                 <span className="mb-5 mt-2 rounded-full border border-blue-100 bg-gradient-to-r from-blue-50 to-indigo-50 px-4 py-1.5 text-xs font-semibold text-blue-700">
-                  {member.role}
+                  {t(member.role)}
                 </span>
 
                 <p className="mb-8 text-sm leading-7 text-slate-600">
-                  {member.description}
+                  {t(member.description)}
                 </p>
               </div>
 
@@ -172,7 +175,7 @@ export default function OurTeamPage() {
                     href={member.linkedin}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`${member.name} on LinkedIn`}
+                    aria-label={t("{name} on LinkedIn", { name: member.name })}
                     className="rounded-full bg-blue-50 p-3 text-blue-700 shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-blue-600 hover:text-white hover:shadow-md"
                   >
                     <FaLinkedinIn size={15} />
@@ -183,7 +186,7 @@ export default function OurTeamPage() {
                     href={member.github}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`${member.name} on GitHub`}
+                    aria-label={t("{name} on GitHub", { name: member.name })}
                     className="rounded-full bg-blue-50 p-3 text-blue-700 shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-slate-900 hover:text-white hover:shadow-md"
                   >
                     <FaGithub size={15} />
@@ -194,7 +197,7 @@ export default function OurTeamPage() {
                     href={member.twitter}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`${member.name} on X`}
+                    aria-label={t("{name} on X", { name: member.name })}
                     className="rounded-full bg-blue-50 p-3 text-blue-700 shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-sky-500 hover:text-white hover:shadow-md"
                   >
                     <FaTwitter size={15} />
@@ -205,7 +208,7 @@ export default function OurTeamPage() {
                     href={member.facebook}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={`${member.name} on Facebook`}
+                    aria-label={t("{name} on Facebook", { name: member.name })}
                     className="rounded-full bg-blue-50 p-3 text-blue-700 shadow-sm transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-indigo-700 hover:text-white hover:shadow-md"
                   >
                     <FaFacebookF size={15} />

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { FaArrowRight, FaRocket, FaShieldAlt, FaCode } from "react-icons/fa";
+import { usePublicTranslation } from "@/app/PublicLanguageContext";
 
 const MotionImage = motion(Image);
 
@@ -27,6 +28,7 @@ const itemVariants = {
 };
 
 export default function Hero() {
+  const { t } = usePublicTranslation();
   const { scrollY } = useScroll();
   const yParallax = useTransform(scrollY, [0, 500], [0, 60]);
   const shouldReduceMotion = useReducedMotion();
@@ -87,7 +89,7 @@ export default function Hero() {
           <motion.div variants={itemVariants}>
             <span className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-cyan-200 text-xs sm:text-sm font-semibold tracking-wider uppercase shadow-lg shadow-blue-950/20">
               <FaRocket className="text-cyan-300 animate-pulse text-xs" />
-              Next-Gen Enterprise Solutions
+              {t("Next-Gen Enterprise Solutions")}
             </span>
           </motion.div>
 
@@ -96,7 +98,7 @@ export default function Hero() {
             variants={itemVariants}
             className="text-3xl sm:text-3xl md:text-3xl lg:text-[2rem] font-black tracking-tight leading-[1.1] text-white drop-shadow-sm"
           >
-            Grow Your Business With{" "}
+            {t("Grow Your Business With")}{" "}
             <span className="block sm:inline mt-1 sm:mt-0 font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-white via-cyan-100 to-cyan-300 drop-shadow-[0_4px_16px_rgba(34,211,238,0.25)]">
               Sharma Technologies
             </span>
@@ -107,7 +109,7 @@ export default function Hero() {
             variants={itemVariants}
             className="text-xs sm:text-sm md:text-base font-bold tracking-[0.2em] uppercase text-cyan-200/90 leading-relaxed border-l-0 lg:border-l-2 border-cyan-400/50 lg:pl-3"
           >
-            Custom Software • Web Engineering • Mobile Apps • Cloud Solutions
+            {t("Custom Software • Web Engineering • Mobile Apps • Cloud Solutions")}
           </motion.p>
 
           {/* Body Paragraph Description Styling */}
@@ -115,7 +117,7 @@ export default function Hero() {
             variants={itemVariants}
             className="text-base sm:text-lg md:text-xl text-blue-50/90 font-normal leading-relaxed text-balance lg:text-left tracking-normal max-w-xl"
           >
-            <strong className="font-semibold text-white">Sharma Technologies</strong> delivers enterprise-grade software platforms, full-stack web applications, mobile ecosystems, and cloud architecture built to drive operational performance and scale growth.
+            <strong className="font-semibold text-white">Sharma Technologies</strong>{t(" delivers enterprise-grade software platforms, full-stack web applications, mobile ecosystems, and cloud architecture built to drive operational performance and scale growth.")}
           </motion.p>
 
           {/* CTA Button */}
@@ -124,7 +126,7 @@ export default function Hero() {
               onClick={(e) => handleScrollClick(e, "services")}
               className="group flex items-center gap-3 bg-white text-blue-900 px-8 py-4 rounded-full font-extrabold text-sm sm:text-base tracking-wide shadow-2xl shadow-indigo-950/40 hover:bg-cyan-300 hover:text-slate-900 transition-all duration-300 outline-none active:scale-[0.98]"
             >
-              <span>Get Started</span>
+              <span>{t("Get Started")}</span>
               <FaArrowRight className="text-xs transition-transform duration-300 group-hover:translate-x-1" />
             </button>
           </motion.div>
@@ -142,7 +144,7 @@ export default function Hero() {
           >
             <MotionImage
               src="/images/service.png"
-              alt="Sharma Technologies Software Services Showcase"
+              alt={t("Sharma Technologies Software Services Showcase")}
               fill
               priority
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 40vw"
@@ -166,8 +168,8 @@ export default function Hero() {
                 <FaCode size={16} />
               </div>
               <div className="text-left">
-                <p className="text-[10px] text-cyan-200/90 font-bold uppercase tracking-widest">Architecture</p>
-                <p className="text-xs font-extrabold text-white">Clean Code</p>
+                <p className="text-[10px] text-cyan-200/90 font-bold uppercase tracking-widest">{t("Architecture")}</p>
+                <p className="text-xs font-extrabold text-white">{t("Clean Code")}</p>
               </div>
             </motion.div>
 
@@ -182,8 +184,8 @@ export default function Hero() {
                 <FaShieldAlt size={16} />
               </div>
               <div className="text-left">
-                <p className="text-[10px] text-cyan-200/90 font-bold uppercase tracking-widest">Reliability</p>
-                <p className="text-xs font-extrabold text-white">Enterprise Ready</p>
+                <p className="text-[10px] text-cyan-200/90 font-bold uppercase tracking-widest">{t("Reliability")}</p>
+                <p className="text-xs font-extrabold text-white">{t("Enterprise Ready")}</p>
               </div>
             </motion.div>
           </motion.div>

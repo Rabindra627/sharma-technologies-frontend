@@ -3,19 +3,21 @@
 import { useEffect, useState } from "react";
 import { FaComment, FaHeart, FaPaperPlane, FaSpinner } from "react-icons/fa";
 import toast from "react-hot-toast";
+import { usePublicTranslation } from "@/app/PublicLanguageContext";
 
 const MAX_COMMENT_LENGTH = 500;
 
-function formatCommentDate(value) {
+function formatCommentDate(value, locale, t) {
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Date unavailable";
-  return new Intl.DateTimeFormat(undefined, {
+  if (Number.isNaN(date.getTime())) return t("Date unavailable");
+  return new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date);
 }
 
 export default function BlogEngagement({ blogId }) {
+  const { t, locale } = usePublicTranslation();
   const [comments, setComments] = useState([]);
   const [commentText, setCommentText] = useState("");
   const [likeCount, setLikeCount] = useState(0);
@@ -95,7 +97,7 @@ export default function BlogEngagement({ blogId }) {
       setLikeCount(Number(result.count) || 0);
       setIsLiked(Boolean(result.liked));
     } catch (error) {
-      toast.error(error.message || "Sign in to like this article.");
+      toast.error(t(error.message || "Sign in to like this article."));
     } finally {
       setIsLiking(false);
     }
@@ -122,9 +124,9 @@ export default function BlogEngagement({ blogId }) {
 
       setComments((current) => [result.data, ...current]);
       setCommentText("");
-      toast.success(result.message || "Comment posted.");
+      toast.success(t(result.message || "Comment posted."));
     } catch (error) {
-      toast.error(error.message || "Sign in to comment on this article.");
+      toast.error(t(error.message || "Sign in to comment on this article."));
     } finally {
       setIsSubmitting(false);
     }
@@ -138,13 +140,13 @@ export default function BlogEngagement({ blogId }) {
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-5">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-700">
-            Community
+            {t("Community")}
           </p>
           <h2
             id="blog-discussion-heading"
             className="mt-1 text-2xl font-bold tracking-tight text-slate-900"
           >
-            Join the discussion
+            {t("Join the discussion")}
           </h2>
         </div>
         <button
@@ -159,7 +161,7 @@ export default function BlogEngagement({ blogId }) {
           }`}
         >
           <FaHeart aria-hidden="true" />
-          {isLiked ? "Liked" : "Like"}
+          {isLiked ? t("Liked") : t("Like")}
           <span className="rounded-full bg-white/70 px-2 py-0.5 text-xs">
             {likeCount}
           </span>
@@ -171,7 +173,7 @@ export default function BlogEngagement({ blogId }) {
           htmlFor="blog-comment"
           className="mb-2 block text-sm font-semibold text-slate-800"
         >
-          Add a comment
+          {t("Add a comment")}
         </label>
         <textarea
           id="blog-comment"
@@ -179,12 +181,12 @@ export default function BlogEngagement({ blogId }) {
           onChange={(event) => setCommentText(event.target.value)}
           maxLength={MAX_COMMENT_LENGTH}
           rows={4}
-          placeholder="Share a thoughtful response..."
+          placeholder={t("Share a thoughtful response...")}
           className="w-full resize-y rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-3 text-sm leading-6 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
         />
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-slate-400">
-            Sign in with a user account to post. {commentText.length}/{MAX_COMMENT_LENGTH}
+            {t("Sign in with a user account to post.")} {commentText.length}/{MAX_COMMENT_LENGTH}
           </p>
           <button
             type="submit"
@@ -196,7 +198,7 @@ export default function BlogEngagement({ blogId }) {
             ) : (
               <FaPaperPlane aria-hidden="true" />
             )}
-            {isSubmitting ? "Posting..." : "Post comment"}
+            {isSubmitting ? t("Posting...") : t("Post comment")}
           </button>
         </div>
       </form>
@@ -204,7 +206,7 @@ export default function BlogEngagement({ blogId }) {
       <div className="mt-8">
         <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
           <FaComment aria-hidden="true" className="text-blue-600" />
-          Comments
+          {t("Comments")}
           <span className="text-sm font-medium text-slate-400">
             ({comments.length})
           </span>
@@ -212,13 +214,13 @@ export default function BlogEngagement({ blogId }) {
 
         {loadError ? (
           <p role="alert" className="mt-4 rounded-xl bg-rose-50 p-4 text-sm text-rose-700">
-            {loadError}
+            {t(loadError)}
           </p>
         ) : isLoading ? (
-          <p className="mt-4 text-sm text-slate-500">Loading discussion...</p>
+          <p className="mt-4 text-sm text-slate-500">{t("Loading discussion...")}</p>
         ) : comments.length === 0 ? (
           <p className="mt-4 rounded-xl bg-slate-50 p-4 text-sm text-slate-500">
-            No comments yet. Start the conversation.
+            {t("No comments yet. Start the conversation.")}
           </p>
         ) : (
           <ul className="mt-4 divide-y divide-slate-100">
@@ -227,13 +229,13 @@ export default function BlogEngagement({ blogId }) {
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0">
                     <p className="font-semibold text-slate-900">
-                      {comment.user?.name || "Former user"}
+                      {comment.user?.name || t("Former user")}
                     </p>
                     <time
                       dateTime={comment.createdAt}
                       className="mt-1 block text-xs text-slate-400"
                     >
-                      {formatCommentDate(comment.createdAt)}
+                      {formatCommentDate(comment.createdAt, locale, t)}
                     </time>
                   </div>
                 </div>

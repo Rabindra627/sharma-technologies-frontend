@@ -1,7 +1,8 @@
 "use client";
-import React from 'react';
+import React, { useMemo } from 'react';
 import CountUp from 'react-countup';
 import { motion } from 'framer-motion';
+import { usePublicTranslation } from "@/app/PublicLanguageContext";
 
 const statsData = [
   {
@@ -35,6 +36,12 @@ const statsData = [
 ];
 
 export default function StatsSection() {
+  const { t, locale } = usePublicTranslation();
+  const numberFormatter = useMemo(
+    () => new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }),
+    [locale]
+  );
+
   return (
     <section className="py-20 bg-gradient-to-b from-gray-50 to-white dark:from-gray-900 dark:to-gray-950">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -42,10 +49,10 @@ export default function StatsSection() {
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-16">
           <h2 className="text-3xl md:text-3xl font-extrabold text-blue-500 mt-6 tracking-tight">
-            Trusted by Businesses Worldwide
+            {t("Trusted by Businesses Worldwide")}
           </h2>
           <p className="mt-4 text-lg text-gray-600 dark:text-gray-400">
-            We turn bold ideas into scalable digital products with measurable impact and success.
+            {t("We turn bold ideas into scalable digital products with measurable impact and success.")}
           </p>
         </div>
 
@@ -63,15 +70,21 @@ export default function StatsSection() {
             >
               <div>
                 <div className="text-3xl sm:text-3xl font-extrabold text-blue-600 dark:text-blue-400 tracking-tight">
-                  <CountUp end={stat.value} duration={2.5} enableScrollSpy scrollSpyOnce />
+                  <CountUp
+                    end={stat.value}
+                    duration={2.5}
+                    enableScrollSpy
+                    scrollSpyOnce
+                    formattingFn={(value) => numberFormatter.format(value)}
+                  />
                   {stat.suffix}
                 </div>
                 <h3 className="mt-2 text-lg font-semibold text-gray-900 dark:text-white">
-                  {stat.label}
+                  {t(stat.label)}
                 </h3>
               </div>
               <p className="mt-4 text-sm text-gray-600 dark:text-gray-400">
-                {stat.description}
+                {t(stat.description)}
               </p>
             </motion.div>
           ))}

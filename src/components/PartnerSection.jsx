@@ -1,6 +1,7 @@
 "use client";
 import React from 'react';
 import { motion } from 'framer-motion';
+import { usePublicTranslation } from "@/app/PublicLanguageContext";
 
 // Sample partner brand data (replace with your actual partner logos/names)
 const partners = [
@@ -14,15 +15,17 @@ const partners = [
 ];
 
 export default function PartnerSection() {
+  const { t } = usePublicTranslation();
+
   return (
     <section className="py-24 bg-gradient-to-b from-white to-gray-50 dark:from-gray-950 dark:to-gray-900 overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-12">
         <div className="text-center max-w-2xl mx-auto">
           <h2 className="text-3xl md:text-3xl font-extrabold text-blue-500 mt-6 tracking-tight">
-            Strategic Partners & Alliances
+            {t("Strategic Partners & Alliances")}
           </h2>
           <p className="mt-4 text-lg text-gray-600 dark:text-gray-400">
-            Collaborating with industry leaders to drive innovation
+            {t("Collaborating with industry leaders to drive innovation")}
           </p>
         </div>
       </div>

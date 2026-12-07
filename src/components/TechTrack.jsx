@@ -2,8 +2,10 @@
 
 import { motion } from "framer-motion";
 import { FaCodeBranch, FaLayerGroup } from "react-icons/fa";
+import { usePublicTranslation } from "@/app/PublicLanguageContext";
 
 export default function TechTrack() {
+  const { t } = usePublicTranslation();
   const techStats = [
     {
       name: "Next.js",
@@ -144,7 +146,7 @@ export default function TechTrack() {
             viewport={{ once: true }}
             className="inline-flex items-center gap-2 text-cyan-700 text-xs font-extrabold uppercase tracking-widest bg-cyan-50 px-4 py-2 rounded-full border border-cyan-100 shadow-sm"
           >
-            <FaLayerGroup className="text-cyan-500" /> Technology Ecosystem
+            <FaLayerGroup className="text-cyan-500" /> {t("Technology Ecosystem")}
           </motion.span>
 
           <motion.h2
@@ -154,7 +156,7 @@ export default function TechTrack() {
             transition={{ duration: 0.5, delay: 0.1 }}
             className="text-3xl sm:text-3xl font-black tracking-tight text-slate-900 mt-5"
           >
-            Our Core <span className="bg-gradient-to-r from-blue-600 via-cyan-600 to-indigo-600 bg-clip-text text-transparent">Tech Stacks</span>
+            {t("Our Core")} <span className="bg-gradient-to-r from-blue-600 via-cyan-600 to-indigo-600 bg-clip-text text-transparent">{t("Tech Stacks")}</span>
           </motion.h2>
 
           <motion.p 
@@ -164,7 +166,7 @@ export default function TechTrack() {
             transition={{ duration: 0.5, delay: 0.2 }}
             className="mt-4 text-base sm:text-lg text-slate-500 leading-relaxed max-w-2xl mx-auto font-normal"
           >
-            A high-performance breakdown of modern frameworks, language engines, and database systems powering our enterprise builds.
+            {t("A high-performance breakdown of modern frameworks, language engines, and database systems powering our enterprise builds.")}
           </motion.p>
         </div>
 
@@ -191,7 +193,7 @@ export default function TechTrack() {
                     {tech.name}
                   </h3>
                   <p className="text-xs font-medium text-slate-400 mt-0.5">
-                    {tech.category}
+                    {t(tech.category)}
                   </p>
                 </div>
 
@@ -226,7 +228,7 @@ export default function TechTrack() {
           className="mt-16 sm:mt-20 text-center"
         >
           <p className="inline-block px-5 py-2.5 rounded-2xl bg-white border border-slate-200/80 text-[11px] font-bold tracking-widest uppercase text-slate-400 shadow-sm">
-            Percentages reflect standard code allocation & core system design integration.
+            {t("Percentages reflect standard code allocation & core system design integration.")}
           </p>
         </motion.div>
         

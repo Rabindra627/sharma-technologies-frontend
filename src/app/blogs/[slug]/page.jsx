@@ -6,8 +6,10 @@ import Footer from "@/components/Footer";
 import BlogEngagement from "@/components/BlogEngagement";
 import { FaUser, FaCalendarAlt, FaClock, FaArrowLeft } from "react-icons/fa";
 import { useState, useEffect, use } from "react";
+import { usePublicTranslation } from "@/app/PublicLanguageContext";
 
 export default function BlogDetails({ params }) {
+  const { t, locale } = usePublicTranslation();
   const [blog, setBlog] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -51,7 +53,7 @@ export default function BlogDetails({ params }) {
       <>
         <Navbar />
         <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex items-center justify-center">
-          <p className="text-slate-600 dark:text-slate-400 font-medium">Loading article details...</p>
+          <p className="text-slate-600 dark:text-slate-400 font-medium">{t("Loading article details...")}</p>
         </div>
         <Footer />
       </>
@@ -64,16 +66,16 @@ export default function BlogDetails({ params }) {
         <Navbar />
         <main className="flex min-h-[60vh] flex-col items-center justify-center bg-slate-50 px-5 text-center dark:bg-slate-900">
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-            Article unavailable
+            {t("Article unavailable")}
           </h1>
           <p role="alert" className="mt-2 max-w-lg text-sm text-slate-600 dark:text-slate-300">
-            {loadError || "This article could not be found."}
+            {t(loadError || "This article could not be found.")}
           </p>
           <Link
             href="/blogs"
             className="mt-6 rounded-xl bg-blue-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-800"
           >
-            Browse all articles
+            {t("Browse all articles")}
           </Link>
         </main>
         <Footer />
@@ -83,13 +85,13 @@ export default function BlogDetails({ params }) {
 
   // Safe Date Formatting Function for API timestamps (e.g., ISO strings or createdAt fields)
   const formatBlogDate = (dateValue) => {
-    if (!dateValue) return "Date unavailable";
+    if (!dateValue) return t("Date unavailable");
     try {
       const parsedDate = new Date(dateValue);
       if (isNaN(parsedDate.getTime())) {
-        return dateValue; 
+        return dateValue;
       }
-      return new Intl.DateTimeFormat("en-US", {
+      return new Intl.DateTimeFormat(locale, {
         day: "numeric",
         month: "short",
         year: "numeric",
@@ -122,7 +124,7 @@ export default function BlogDetails({ params }) {
               className="inline-flex py-6 gap-2 text-sm font-semibold text-slate-300 hover:text-cyan-400 transition group"
             >
               <FaArrowLeft className="transform group-hover:-translate-x-1 transition duration-200" />
-              Back to Blogs
+              {t("Back to Blogs")}
             </Link>
             
             <span className="bg-cyan-500 text-white px-4 py-1.5 rounded-full text-xs md:text-sm font-bold tracking-wider uppercase shadow-md mb-6">
@@ -181,7 +183,7 @@ export default function BlogDetails({ params }) {
             <article className="lg:col-span-2">
               <div className="bg-white dark:bg-slate-800 rounded-3xl p-6 md:p-10 shadow-xl border border-slate-100 dark:border-slate-700/50">
                 <h2 className="text-2xl font-black mb-6 dark:text-white border-b border-slate-100 dark:border-slate-700 pb-4">
-                  Article Overview
+                  {t("Article Overview")}
                 </h2>
 
                 <div className="space-y-6">
@@ -213,13 +215,13 @@ export default function BlogDetails({ params }) {
                 </h3>
 
                 <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
-                  Technology Contributor
+                  {t("Technology Contributor")}
                 </p>
               </div>
 
               <div className="bg-white dark:bg-slate-800 rounded-3xl p-8 shadow-lg border border-slate-100 dark:border-slate-700/50">
                 <h3 className="font-bold text-lg mb-4 dark:text-white">
-                  Technologies
+                  {t("Technologies")}
                 </h3>
 
                 <div className="flex flex-wrap gap-2.5">
@@ -239,14 +241,14 @@ export default function BlogDetails({ params }) {
               <div className="bg-gradient-to-br from-cyan-600 to-blue-600 rounded-3xl p-8 text-white shadow-xl relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-full translate-x-10 -translate-y-10 pointer-events-none" />
 
-                <h3 className="text-xl font-bold">Stay Updated</h3>
+                <h3 className="text-xl font-bold">{t("Stay Updated")}</h3>
 
                 <p className="mt-3 text-sm text-cyan-50/90 leading-relaxed">
-                  Subscribe to receive the latest technology articles and insights.
+                  {t("Subscribe to receive the latest technology articles and insights.")}
                 </p>
 
                 <button className="mt-6 w-full sm:w-fit bg-white text-cyan-700 px-6 py-3 rounded-xl font-semibold shadow-md hover:bg-cyan-50 transition active:scale-95">
-                  Subscribe
+                  {t("Subscribe")}
                 </button>
               </div>
             </aside>
