@@ -18,6 +18,7 @@ export default function Navbar() {
   const [user, setUser] = useState(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
+  const continueAfterLoginRef = useRef(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const router = useRouter();
@@ -164,7 +165,16 @@ export default function Navbar() {
           }
           setUser(data.user);
           if (data.user?.role === "ADMIN") {
+            continueAfterLoginRef.current = false;
             router.push("/dashboard");
+          } else if (continueAfterLoginRef.current) {
+            continueAfterLoginRef.current = false;
+            window.dispatchEvent(
+              new CustomEvent("sharma:login-complete", {
+                detail: { role: data.user?.role },
+              })
+            );
+            router.refresh();
           } else {
             router.push("/");            
           }
@@ -269,6 +279,28 @@ export default function Navbar() {
   }, [router]);
 
   useEffect(() => {
+    function handleLoginRequest() {
+      continueAfterLoginRef.current = true;
+      setMobileMenuOpen(false);
+      setDropdownOpen(false);
+      setIsLogin(true);
+      setMfaChallenge(false);
+      setErrors({});
+      setForm((current) => ({
+        ...current,
+        password: "",
+        confirmPassword: "",
+        mfaCode: "",
+      }));
+      setModalOpen(true);
+    }
+
+    window.addEventListener("sharma:request-login", handleLoginRequest);
+    return () =>
+      window.removeEventListener("sharma:request-login", handleLoginRequest);
+  }, []);
+
+  useEffect(() => {
     fetch("/api/auth/settings/public", { cache: "no-store" })
       .then(async (response) => {
         const result = await response.json();
@@ -356,6 +388,7 @@ export default function Navbar() {
                 /* Login / Signup Button (Gray-White theme when scrolled) */
                 <button
                   onClick={() => {
+                    continueAfterLoginRef.current = false;
                     setModalOpen(true);
                     setIsLogin(true);
                   }}
@@ -509,6 +542,7 @@ export default function Navbar() {
                   <button
                     onClick={() => {
                       setMobileMenuOpen(false);
+                      continueAfterLoginRef.current = false;
                       setModalOpen(true);
                       setIsLogin(true);
                     }}
@@ -557,7 +591,15 @@ export default function Navbar() {
               className="bg-white w-full max-w-md max-h-[calc(100dvh-2rem)] rounded-3xl shadow-2xl overflow-y-auto relative border border-slate-100"
             >
               <button
-                onClick={() => setModalOpen(false)}
+                onClick={() => {
+                  setModalOpen(false);
+                  if (continueAfterLoginRef.current) {
+                    continueAfterLoginRef.current = false;
+                    window.dispatchEvent(
+                      new Event("sharma:login-cancelled")
+                    );
+                  }
+                }}
                 aria-label={t("Close")}
                 className="absolute top-5 right-5 z-10 text-slate-400 hover:text-slate-600 transition-colors p-1.5 hover:bg-slate-50 rounded-full"
               >

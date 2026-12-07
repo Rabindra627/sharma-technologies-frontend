@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FaComment, FaHeart, FaPaperPlane, FaSpinner } from "react-icons/fa";
 import toast from "react-hot-toast";
 import { usePublicTranslation } from "@/app/PublicLanguageContext";
@@ -25,7 +25,9 @@ export default function BlogEngagement({ blogId }) {
   const [isLoading, setIsLoading] = useState(true);
   const [isLiking, setIsLiking] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isCheckingAuthentication, setIsCheckingAuthentication] = useState(false);
   const [loadError, setLoadError] = useState("");
+  const pendingActionRef = useRef(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -79,7 +81,66 @@ export default function BlogEngagement({ blogId }) {
     return () => controller.abort();
   }, [blogId]);
 
-  const toggleLike = async () => {
+  useEffect(() => {
+    function continuePendingAction(event) {
+      if (event.detail?.role !== "USER") return;
+      const action = pendingActionRef.current;
+      pendingActionRef.current = null;
+      if (action) void action();
+    }
+
+    function cancelPendingAction() {
+      pendingActionRef.current = null;
+    }
+
+    window.addEventListener("sharma:login-complete", continuePendingAction);
+    window.addEventListener("sharma:login-cancelled", cancelPendingAction);
+    return () => {
+      window.removeEventListener("sharma:login-complete", continuePendingAction);
+      window.removeEventListener("sharma:login-cancelled", cancelPendingAction);
+    };
+  }, []);
+
+  function requestLogin(action) {
+    pendingActionRef.current = action;
+    toast.error(t("Please log in first to continue."));
+    window.dispatchEvent(new Event("sharma:request-login"));
+  }
+
+  async function runWithUserAuthentication(action) {
+    if (isCheckingAuthentication) return;
+    setIsCheckingAuthentication(true);
+
+    try {
+      const response = await fetch("/api/auth/me", {
+        cache: "no-store",
+        credentials: "include",
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(
+          result.error || "Unable to verify your sign-in. Please try again."
+        );
+      }
+
+      if (result.user?.role === "USER") {
+        await action();
+      } else if (result.user) {
+        toast.error(t("Please log in with a user account to continue."));
+      } else {
+        requestLogin(action);
+      }
+    } catch (error) {
+      console.error("Blog interaction sign-in check failed:", error);
+      toast.error(
+        t(error.message || "Unable to verify your sign-in. Please try again.")
+      );
+    } finally {
+      setIsCheckingAuthentication(false);
+    }
+  }
+
+  const performLike = async () => {
     setIsLiking(true);
     try {
       const response = await fetch(`/api/blogs/${blogId}/likes`, {
@@ -91,23 +152,25 @@ export default function BlogEngagement({ blogId }) {
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.error || "Unable to update your like.");
+        const error = new Error(result.error || "Unable to update your like.");
+        error.status = response.status;
+        throw error;
       }
 
       setLikeCount(Number(result.count) || 0);
       setIsLiked(Boolean(result.liked));
     } catch (error) {
-      toast.error(t(error.message || "Sign in to like this article."));
+      if (error.status === 401) {
+        requestLogin(performLike);
+      } else {
+        toast.error(t(error.message || "Unable to update your like."));
+      }
     } finally {
       setIsLiking(false);
     }
   };
 
-  const submitComment = async (event) => {
-    event.preventDefault();
-    const text = commentText.trim();
-    if (!text || text.length > MAX_COMMENT_LENGTH) return;
-
+  async function postComment(text) {
     setIsSubmitting(true);
     try {
       const response = await fetch(`/api/blogs/${blogId}/comments`, {
@@ -119,17 +182,32 @@ export default function BlogEngagement({ blogId }) {
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.error || "Unable to post your comment.");
+        const error = new Error(result.error || "Unable to post your comment.");
+        error.status = response.status;
+        throw error;
       }
 
       setComments((current) => [result.data, ...current]);
       setCommentText("");
       toast.success(t(result.message || "Comment posted."));
     } catch (error) {
-      toast.error(t(error.message || "Sign in to comment on this article."));
+      if (error.status === 401) {
+        requestLogin(() => postComment(text));
+      } else {
+        toast.error(t(error.message || "Unable to post your comment."));
+      }
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  const toggleLike = () => runWithUserAuthentication(performLike);
+
+  const submitComment = (event) => {
+    event.preventDefault();
+    const text = commentText.trim();
+    if (!text || text.length > MAX_COMMENT_LENGTH) return;
+    runWithUserAuthentication(() => postComment(text));
   };
 
   return (
@@ -152,7 +230,7 @@ export default function BlogEngagement({ blogId }) {
         <button
           type="button"
           onClick={toggleLike}
-          disabled={isLiking || isLoading}
+          disabled={isLiking || isLoading || isCheckingAuthentication}
           aria-pressed={isLiked}
           className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition disabled:cursor-wait disabled:opacity-60 ${
             isLiked
@@ -186,11 +264,14 @@ export default function BlogEngagement({ blogId }) {
         />
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-slate-400">
-            {t("Sign in with a user account to post.")} {commentText.length}/{MAX_COMMENT_LENGTH}
+            {t("Sign in with a user account to post.")}{" "}
+            {commentText.length}/{MAX_COMMENT_LENGTH}
           </p>
           <button
             type="submit"
-            disabled={isSubmitting || !commentText.trim()}
+            disabled={
+              isSubmitting || isCheckingAuthentication || !commentText.trim()
+            }
             className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isSubmitting ? (
