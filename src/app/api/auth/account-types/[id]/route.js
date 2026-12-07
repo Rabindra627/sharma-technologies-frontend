@@ -38,7 +38,7 @@ export async function PATCH(request, { params }) {
     if (data.dashboardRoleId) {
       const role = await Role.findOne({
         _id: data.dashboardRoleId,
-        active: true,
+        active: { $ne: false },
       }).select("_id");
       if (!role) {
         return NextResponse.json(

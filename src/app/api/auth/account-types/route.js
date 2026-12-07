@@ -73,7 +73,7 @@ export async function POST(request) {
     await connectDB();
     const role = await Role.findOne({
       _id: data.dashboardRoleId,
-      active: true,
+      active: { $ne: false },
     }).select("_id");
     if (!role) {
       return NextResponse.json(

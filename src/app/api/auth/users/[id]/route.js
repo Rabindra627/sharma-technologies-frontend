@@ -70,7 +70,10 @@ export async function PUT(request, { params }) {
 
       const uniqueRoleIds = [...new Set(body.roleIds.map(String))];
       const roles = uniqueRoleIds.length
-        ? await Role.find({ _id: { $in: uniqueRoleIds }, active: true }).select("_id")
+        ? await Role.find({
+            _id: { $in: uniqueRoleIds },
+            active: { $ne: false },
+          }).select("_id")
         : [];
       if (roles.length !== uniqueRoleIds.length) {
         return NextResponse.json(
@@ -93,7 +96,10 @@ export async function PUT(request, { params }) {
       const accountTypeId = body.accountTypeId || null;
       if (
         accountTypeId &&
-        !(await AccountType.exists({ _id: accountTypeId, active: true }))
+        !(await AccountType.exists({
+          _id: accountTypeId,
+          active: { $ne: false },
+        }))
       ) {
         return NextResponse.json(
           { message: "The selected account type is unavailable." },

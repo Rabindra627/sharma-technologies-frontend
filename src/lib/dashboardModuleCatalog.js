@@ -33,7 +33,7 @@ export async function getActiveDashboardModules() {
     });
   }
   await initialization;
-  return DashboardModule.find({ active: true })
+  return DashboardModule.find({ active: { $ne: false } })
     .sort({ sortOrder: 1, label: 1 })
     .lean();
 }

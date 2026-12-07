@@ -95,7 +95,10 @@ export async function POST(request) {
   try {
     await connectDB();
     const assignedRoles = roleIds.length
-      ? await Role.find({ _id: { $in: roleIds }, active: true }).select("_id")
+      ? await Role.find({
+          _id: { $in: roleIds },
+          active: { $ne: false },
+        }).select("_id")
       : [];
     if (assignedRoles.length !== roleIds.length) {
       return NextResponse.json(
@@ -106,7 +109,10 @@ export async function POST(request) {
     const accountTypeId = requestedAccountTypeId || null;
     if (
       accountTypeId &&
-      !(await AccountType.exists({ _id: accountTypeId, active: true }))
+      !(await AccountType.exists({
+        _id: accountTypeId,
+        active: { $ne: false },
+      }))
     ) {
       return NextResponse.json(
         { message: "The selected account type is unavailable." },

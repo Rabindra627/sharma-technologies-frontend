@@ -36,12 +36,12 @@ export default function Dashboard() {
 
         if (response.status === 401) {
           throw new Error(
-            "Sign in with an administrator account to view dashboard data."
+            "Sign in to view dashboard data."
           );
         }
         if (response.status === 403) {
           throw new Error(
-            "Administrator access is required to view dashboard data."
+            "Assign this user an active dashboard role or account type with module access."
           );
         }
         if (!response.ok) {

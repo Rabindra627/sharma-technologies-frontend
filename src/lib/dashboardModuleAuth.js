@@ -32,7 +32,10 @@ export async function getDashboardAccessFromToken(token) {
 
   const isAdmin = user.role === "ADMIN";
   const accountType = user.accountTypeId
-    ? await AccountType.findOne({ _id: user.accountTypeId, active: true })
+    ? await AccountType.findOne({
+        _id: user.accountTypeId,
+        active: { $ne: false },
+      })
         .select("dashboardRoleId")
         .lean()
     : null;
@@ -41,7 +44,10 @@ export async function getDashboardAccessFromToken(token) {
     ...(accountType?.dashboardRoleId ? [String(accountType.dashboardRoleId)] : []),
   ];
   const roles = assignedRoleIds.length
-    ? await Role.find({ _id: { $in: [...new Set(assignedRoleIds)] }, active: true })
+    ? await Role.find({
+        _id: { $in: [...new Set(assignedRoleIds)] },
+        active: { $ne: false },
+      })
         .select("modules")
         .lean()
     : [];
