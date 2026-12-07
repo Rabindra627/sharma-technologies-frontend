@@ -5,6 +5,7 @@ import User from "@/models/User";
 import { connectDB } from "@/lib/mongodb";
 import { requireDashboardAdmin } from "@/lib/dashboardAdminAuth";
 import { getSystemSettings } from "@/lib/systemSettings";
+import AccountType from "@/models/AccountType";
 import Role from "@/models/Role";
 
 export async function PUT(request, { params }) {
@@ -77,6 +78,28 @@ export async function PUT(request, { params }) {
         );
       }
       updateFields.roleIds = uniqueRoleIds;
+    }
+    if (body.accountTypeId !== undefined) {
+      if (
+        body.accountTypeId !== null &&
+        body.accountTypeId !== "" &&
+        (typeof body.accountTypeId !== "string" ||
+          !mongoose.isValidObjectId(body.accountTypeId))
+      ) {
+        return NextResponse.json({ message: "Invalid account type." }, { status: 400 });
+      }
+
+      const accountTypeId = body.accountTypeId || null;
+      if (
+        accountTypeId &&
+        !(await AccountType.exists({ _id: accountTypeId, active: true }))
+      ) {
+        return NextResponse.json(
+          { message: "The selected account type is unavailable." },
+          { status: 400 }
+        );
+      }
+      updateFields.accountTypeId = accountTypeId;
     }
     if (body.avatarUrl !== undefined) {
       if (typeof body.avatarUrl !== "string") {

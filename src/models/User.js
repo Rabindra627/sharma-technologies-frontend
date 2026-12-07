@@ -105,6 +105,11 @@ const UserSchema = new mongoose.Schema(
       type: [{ type: mongoose.Schema.Types.ObjectId, ref: "Role" }],
       default: [],
     },
+    accountTypeId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "AccountType",
+      default: null,
+    },
     active: {
       type: Boolean,
       default: true, // active by default

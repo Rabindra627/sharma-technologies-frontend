@@ -2,6 +2,7 @@ import { jwtVerify } from "jose";
 import { connectDB } from "@/lib/mongodb";
 import { DASHBOARD_MODULE_IDS } from "@/lib/dashboardModules";
 import { getActiveDashboardModules } from "@/lib/dashboardModuleCatalog";
+import AccountType from "@/models/AccountType";
 import Role from "@/models/Role";
 import User from "@/models/User";
 
@@ -25,13 +26,22 @@ export async function getDashboardAccessFromToken(token) {
 
   await connectDB();
   const user = await User.findById(payload.userId)
-    .select("name email phone role active roleIds")
+    .select("name email phone role active roleIds accountTypeId")
     .lean();
   if (!user || user.active === false) return { error: "unauthenticated" };
 
   const isAdmin = user.role === "ADMIN";
-  const roles = user.roleIds?.length
-    ? await Role.find({ _id: { $in: user.roleIds }, active: true })
+  const accountType = user.accountTypeId
+    ? await AccountType.findOne({ _id: user.accountTypeId, active: true })
+        .select("dashboardRoleId")
+        .lean()
+    : null;
+  const assignedRoleIds = [
+    ...(user.roleIds || []).map(String),
+    ...(accountType?.dashboardRoleId ? [String(accountType.dashboardRoleId)] : []),
+  ];
+  const roles = assignedRoleIds.length
+    ? await Role.find({ _id: { $in: [...new Set(assignedRoleIds)] }, active: true })
         .select("modules")
         .lean()
     : [];
@@ -41,7 +51,7 @@ export async function getDashboardAccessFromToken(token) {
     (module) => activeModuleIds.has(module)
   );
 
-  return { user, isAdmin, modules, availableModules };
+  return { user, isAdmin, modules, availableModules, accountType };
 }
 
 export async function requireDashboardModule(request, module) {

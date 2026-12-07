@@ -3,8 +3,16 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useDashboardTranslation } from "@/app/dashboard/DashboardSettingsContext";
 
-function normalizeUser(user, roles) {
+function normalizeUser(user, roles, accountTypes) {
   const roleIds = (user.roleIds || []).map(String);
+  const accountTypeValue = user.accountTypeId;
+  const accountTypeId = accountTypeValue
+    ? String(
+        typeof accountTypeValue === "object"
+          ? accountTypeValue._id || accountTypeValue
+          : accountTypeValue
+      )
+    : "";
   return {
     ...user,
     _id: user._id || user.id,
@@ -13,6 +21,9 @@ function normalizeUser(user, roles) {
     role: user.role || "USER",
     roleIds,
     customRoles: roles.filter((role) => roleIds.includes(String(role._id))),
+    accountTypeId,
+    accountType:
+      accountTypes.find((accountType) => accountTypeId === accountType._id) || null,
     active: typeof user.active === "boolean" ? user.active : true,
     createdAt: user.createdAt || new Date().toISOString(),
     avatarUrl:
@@ -26,6 +37,7 @@ export default function ManageUsersPage() {
   const { locale, t } = useDashboardTranslation();
   const [users, setUsers] = useState([]);
   const [roles, setRoles] = useState([]);
+  const [accountTypes, setAccountTypes] = useState([]);
   const [modules, setModules] = useState([]);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -55,15 +67,24 @@ export default function ManageUsersPage() {
     avatarUrl: "",
     role: "USER",
     roleIds: [],
+    accountTypeId: "",
     active: true,
   });
   const assignedDashboardRoles = roles.filter((role) =>
     formData.roleIds.includes(String(role._id))
   );
+  const selectedAccountType = accountTypes.find(
+    (accountType) => accountType._id === formData.accountTypeId
+  );
   const allowedModuleIds =
     formData.role === "ADMIN"
       ? modules.map((module) => module.id)
-      : [...new Set(assignedDashboardRoles.flatMap((role) => role.modules || []))];
+      : [
+          ...new Set([
+            ...(selectedAccountType?.dashboardRole?.modules || []),
+            ...assignedDashboardRoles.flatMap((role) => role.modules || []),
+          ]),
+        ];
   const allowedModules = modules.filter((module) =>
     allowedModuleIds.includes(module.id)
   );
@@ -72,6 +93,20 @@ export default function ManageUsersPage() {
     let active = true;
     const loadManagementData = async () => {
       try {
+        const accountTypesResponse = await fetch("/api/auth/account-types", {
+          cache: "no-store",
+          credentials: "include",
+        });
+        const accountTypesResult = await accountTypesResponse.json();
+        if (
+          !accountTypesResponse.ok ||
+          !Array.isArray(accountTypesResult.data)
+        ) {
+          throw new Error(
+            accountTypesResult.error || "Unable to load account types."
+          );
+        }
+
         const [usersResponse, rolesResponse, modulesResponse] = await Promise.all([
           fetch("/api/auth/users", { cache: "no-store", credentials: "include" }),
           fetch("/api/auth/roles", { cache: "no-store", credentials: "include" }),
@@ -97,8 +132,18 @@ export default function ManageUsersPage() {
         }
 
         if (!active) return;
-        setUsers(usersResult.map((user) => normalizeUser(user, rolesResult.data)));
+        const activeAccountTypes = accountTypesResult.data.filter(
+          (accountType) =>
+            accountType.active !== false &&
+            accountType.dashboardRole?.active !== false
+        );
+        setUsers(
+          usersResult.map((user) =>
+            normalizeUser(user, rolesResult.data, accountTypesResult.data)
+          )
+        );
         setRoles(rolesResult.data.filter((role) => role.active !== false));
+        setAccountTypes(activeAccountTypes);
         setModules(modulesResult.data);
         setPageError("");
       } catch (error) {
@@ -152,6 +197,7 @@ export default function ManageUsersPage() {
       avatarUrl: "",
       role: "USER",
       roleIds: [],
+      accountTypeId: "",
       active: true,
     });
     setFormError("");
@@ -167,6 +213,7 @@ export default function ManageUsersPage() {
       avatarUrl: user.avatarUrl || "",
       role: user.role,
       roleIds: (user.roleIds || []).map(String),
+      accountTypeId: user.accountTypeId || "",
       active: user.active,
     });
     setFormError("");
@@ -189,7 +236,9 @@ export default function ManageUsersPage() {
 
         setUsers((current) =>
           current.map((user) =>
-            user._id === editingUser._id ? normalizeUser(data, roles) : user
+            user._id === editingUser._id
+              ? normalizeUser(data, roles, accountTypes)
+              : user
           )
         );
       } else {
@@ -201,7 +250,10 @@ export default function ManageUsersPage() {
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || "Unable to create user.");
 
-        setUsers((current) => [normalizeUser(data, roles), ...current]);
+        setUsers((current) => [
+          normalizeUser(data, roles, accountTypes),
+          ...current,
+        ]);
       }
       window.dispatchEvent(new Event("dashboard-access-updated"));
       setIsModalOpen(false);
@@ -517,6 +569,11 @@ export default function ManageUsersPage() {
                           >
                             {user.role}
                           </span>
+                          {user.accountType && (
+                            <span className="ml-1 inline-flex items-center rounded-full border border-purple-200 bg-purple-50 px-2.5 py-0.5 text-xs font-semibold text-purple-700 dark:border-purple-900 dark:bg-purple-950/40 dark:text-purple-300">
+                              {user.accountType.name}
+                            </span>
+                          )}
                           {user.customRoles?.length > 0 && (
                             <div className="flex flex-wrap gap-1">
                               {user.customRoles.map((role) => (
@@ -661,6 +718,11 @@ export default function ManageUsersPage() {
                     <span className={`inline-flex items-center px-2 py-0.5 rounded-full font-semibold border ${getRoleStyle(user.role)}`}>
                       {user.role}
                     </span>
+                    {user.accountType && (
+                      <span className="ml-1 inline-flex items-center rounded-full border border-purple-200 bg-purple-50 px-2 py-0.5 text-[10px] font-semibold text-purple-700 dark:border-purple-900 dark:bg-purple-950/40 dark:text-purple-300">
+                        {user.accountType.name}
+                      </span>
+                    )}
                     {user.customRoles?.length > 0 && (
                       <div className="mt-1 flex flex-wrap gap-1">
                         {user.customRoles.map((role) => (
@@ -787,13 +849,13 @@ export default function ManageUsersPage() {
               <div className="grid grid-cols-2 gap-4 items-center">
                 <div>
                   <label
-                    htmlFor="user-account-type"
+                    htmlFor="user-system-role"
                     className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1"
                   >
-                    {t("Account type")}
+                    {t("System privilege")}
                   </label>
                   <select
-                    id="user-account-type"
+                    id="user-system-role"
                     name="role"
                     value={formData.role}
                     onChange={handleInputChange}
@@ -820,13 +882,44 @@ export default function ManageUsersPage() {
                 </div>
               </div>
 
+              <div>
+                <label
+                  htmlFor="user-business-account-type"
+                  className="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+                >
+                  {t("Business account type")}
+                </label>
+                <select
+                  id="user-business-account-type"
+                  name="accountTypeId"
+                  value={formData.accountTypeId}
+                  onChange={handleInputChange}
+                  disabled={isLoading}
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 disabled:opacity-60"
+                >
+                  <option value="">{t("No business account type")}</option>
+                  {accountTypes.map((accountType) => (
+                    <option key={accountType._id} value={accountType._id}>
+                      {accountType.name}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1 text-xs leading-5 text-slate-500 dark:text-slate-400">
+                  {selectedAccountType
+                    ? t("Inherits dashboard access from {role}.", {
+                        role: selectedAccountType.dashboardRole?.name || t("the mapped role"),
+                      })
+                    : t("Each user can have one business account type.")}
+                </p>
+              </div>
+
               <div className="space-y-3 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
                 <div>
                   <label
                     htmlFor="user-dashboard-role"
                     className="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400"
                   >
-                    {t("Dashboard roles")}
+                    {t("Additional dashboard roles")}
                   </label>
                   <select
                     id="user-dashboard-role"
@@ -888,7 +981,7 @@ export default function ManageUsersPage() {
                 <p className="mb-3 text-xs leading-5 text-slate-500 dark:text-slate-400">
                   {formData.role === "ADMIN"
                     ? t("Administrators have full access to every active dashboard module.")
-                    : t("Access is combined from the selected roles.")}
+                    : t("Access is combined from the business account type and additional dashboard roles.")}
                 </p>
                 {allowedModules.length > 0 ? (
                   <div className="flex flex-wrap gap-2">

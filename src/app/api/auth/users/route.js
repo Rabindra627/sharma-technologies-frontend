@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { requireDashboardAdmin } from "@/lib/dashboardAdminAuth";
 import { getSystemSettings } from "@/lib/systemSettings";
+import AccountType from "@/models/AccountType";
 import Role from "@/models/Role";
 import User from "@/models/User";
 
@@ -37,6 +38,7 @@ export async function POST(request) {
   const password = typeof body?.password === "string" ? body.password : "";
   const role = body?.role || "USER";
   const requestedRoleIds = body?.roleIds === undefined ? [] : body.roleIds;
+  const requestedAccountTypeId = body?.accountTypeId ?? "";
 
   if (
     name.length < 2 ||
@@ -66,6 +68,13 @@ export async function POST(request) {
     return NextResponse.json({ message: "Invalid role assignments." }, { status: 400 });
   }
   const roleIds = [...new Set(requestedRoleIds.map(String))];
+  if (
+    requestedAccountTypeId !== "" &&
+    (typeof requestedAccountTypeId !== "string" ||
+      !mongoose.isValidObjectId(requestedAccountTypeId))
+  ) {
+    return NextResponse.json({ message: "Invalid account type." }, { status: 400 });
+  }
 
   try {
     await connectDB();
@@ -75,6 +84,16 @@ export async function POST(request) {
     if (assignedRoles.length !== roleIds.length) {
       return NextResponse.json(
         { message: "One or more selected roles are unavailable." },
+        { status: 400 }
+      );
+    }
+    const accountTypeId = requestedAccountTypeId || null;
+    if (
+      accountTypeId &&
+      !(await AccountType.exists({ _id: accountTypeId, active: true }))
+    ) {
+      return NextResponse.json(
+        { message: "The selected account type is unavailable." },
         { status: 400 }
       );
     }
@@ -104,6 +123,7 @@ export async function POST(request) {
       password,
       role,
       roleIds,
+      accountTypeId,
       active: typeof body.active === "boolean" ? body.active : true,
       avatarUrl: typeof body.avatarUrl === "string" ? body.avatarUrl : undefined,
     });

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { requireDashboardAdmin } from "@/lib/dashboardAdminAuth";
 import { connectDB } from "@/lib/mongodb";
 import { validateRolePayload } from "@/lib/rolePayload";
+import AccountType from "@/models/AccountType";
 import Role from "@/models/Role";
 import User from "@/models/User";
 
@@ -73,11 +74,14 @@ export async function DELETE(request, { params }) {
 
   try {
     await connectDB();
-    if (await User.exists({ roleIds: id })) {
+    if (
+      (await User.exists({ roleIds: id })) ||
+      (await AccountType.exists({ dashboardRoleId: id }))
+    ) {
       return NextResponse.json(
         {
           success: false,
-          error: "Remove this role from all users before deleting it.",
+          error: "Unassign this role from users and account types before deleting it.",
         },
         { status: 409 }
       );
