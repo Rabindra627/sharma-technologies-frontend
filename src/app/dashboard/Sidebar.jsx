@@ -58,14 +58,18 @@ export default function Sidebar({
       name: "Dashboard", 
       link: "/dashboard", 
       icon: LayoutDashboard,
-      adminOnly: true,
+      module: "dashboard",
     },
     { 
       name: "User Management", 
       icon: Users,
       hasSubmenu: true,
       subItems: [
-        { name: "All Users", link: "/dashboard/manage-users", adminOnly: true },
+        {
+          name: "All Users",
+          link: "/dashboard/manage-users",
+          module: "user-management",
+        },
         { name: "Roles & Permissions", link: "/dashboard/manage-users/roles", adminOnly: true },
       ]
     },
@@ -73,6 +77,10 @@ export default function Sidebar({
 
   const moduleMenu = (access.moduleNavigation || [])
     .slice()
+    .filter(
+      (module) =>
+        module.id !== "dashboard" && module.id !== "user-management"
+    )
     .sort((left, right) => left.sortOrder - right.sortOrder)
     .map((module) => ({
       name: module.label,
@@ -88,12 +96,21 @@ export default function Sidebar({
   const visibleMenu = [...adminMenu, ...moduleMenu]
     .map((item) => {
       if (item.adminOnly && !access.isAdmin) return null;
+      if (
+        item.module &&
+        !access.isAdmin &&
+        !access.modules.includes(item.module)
+      ) {
+        return null;
+      }
       if (!item.hasSubmenu) return item;
       const subItems = item.subItems.filter(
         (sub) =>
           sub.adminOnly
             ? access.isAdmin
-            : access.isAdmin || access.modules.includes(sub.module)
+            : sub.module
+              ? access.isAdmin || access.modules.includes(sub.module)
+              : access.isAdmin
       );
       return subItems.length ? { ...item, subItems } : null;
     })

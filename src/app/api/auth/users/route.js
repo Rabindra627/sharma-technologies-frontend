@@ -3,18 +3,33 @@ import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { requireDashboardAdmin } from "@/lib/dashboardAdminAuth";
+import { getDashboardAccessFromToken } from "@/lib/dashboardModuleAuth";
 import { getSystemSettings } from "@/lib/systemSettings";
 import AccountType from "@/models/AccountType";
 import Role from "@/models/Role";
 import User from "@/models/User";
 
 export async function GET(request) {
-  const authorizationError = await requireDashboardAdmin(request);
-  if (authorizationError) return authorizationError;
+  const access = await getDashboardAccessFromToken(
+    request.cookies.get("token")?.value
+  );
+  if (access.error === "unauthenticated") {
+    return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+  }
+  if (!access.isAdmin && !access.modules.includes("user-management")) {
+    return NextResponse.json(
+      { message: "User Management access required." },
+      { status: 403 }
+    );
+  }
 
   try {
     await connectDB();
-    const users = await User.find({}).select("-password");
+    const users = access.isAdmin
+      ? await User.find({}).select("-password")
+      : await User.find({})
+          .select("name email role active avatarUrl createdAt")
+          .lean();
     return NextResponse.json(users);
   } catch (error) {
     console.error("User list error:", error);

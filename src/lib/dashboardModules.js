@@ -1,5 +1,27 @@
 export const DASHBOARD_MODULES = [
   {
+    id: "dashboard",
+    label: "Dashboard",
+    sortOrder: 0,
+    navigation: {
+      label: "Dashboard",
+      icon: "LayoutDashboard",
+      sortOrder: 0,
+      items: [{ label: "Overview", href: "/dashboard" }],
+    },
+  },
+  {
+    id: "user-management",
+    label: "User Management",
+    sortOrder: 5,
+    navigation: {
+      label: "User Management",
+      icon: "Users",
+      sortOrder: 5,
+      items: [{ label: "All Users", href: "/dashboard/manage-users" }],
+    },
+  },
+  {
     id: "projects",
     label: "Projects",
     sortOrder: 10,

@@ -1,7 +1,10 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { useDashboardTranslation } from "@/app/dashboard/DashboardSettingsContext";
+import {
+  useDashboardAccess,
+  useDashboardTranslation,
+} from "@/app/dashboard/DashboardSettingsContext";
 
 function normalizeUser(user, roles, accountTypes) {
   const roleIds = (user.roleIds || []).map(String);
@@ -34,6 +37,8 @@ function normalizeUser(user, roles, accountTypes) {
 }
 
 export default function ManageUsersPage() {
+  const access = useDashboardAccess();
+  const isAdmin = access.isAdmin;
   const { locale, t } = useDashboardTranslation();
   const [users, setUsers] = useState([]);
   const [roles, setRoles] = useState([]);
@@ -92,59 +97,76 @@ export default function ManageUsersPage() {
   useEffect(() => {
     let active = true;
     const loadManagementData = async () => {
+      setIsLoading(true);
       try {
-        const accountTypesResponse = await fetch("/api/auth/account-types", {
+        const usersResponse = await fetch("/api/auth/users", {
           cache: "no-store",
           credentials: "include",
         });
-        const accountTypesResult = await accountTypesResponse.json();
-        if (
-          !accountTypesResponse.ok ||
-          !Array.isArray(accountTypesResult.data)
-        ) {
-          throw new Error(
-            accountTypesResult.error || "Unable to load account types."
-          );
-        }
-
-        const [usersResponse, rolesResponse, modulesResponse] = await Promise.all([
-          fetch("/api/auth/users", { cache: "no-store", credentials: "include" }),
-          fetch("/api/auth/roles", { cache: "no-store", credentials: "include" }),
-          fetch("/api/auth/dashboard-modules", {
-            cache: "no-store",
-            credentials: "include",
-          }),
-        ]);
-        const [usersResult, rolesResult, modulesResult] = await Promise.all([
-          usersResponse.json(),
-          rolesResponse.json(),
-          modulesResponse.json(),
-        ]);
-
+        const usersResult = await usersResponse.json();
         if (!usersResponse.ok || !Array.isArray(usersResult)) {
           throw new Error(usersResult.message || "Unable to load users.");
         }
-        if (!rolesResponse.ok || !Array.isArray(rolesResult.data)) {
-          throw new Error(rolesResult.error || "Unable to load custom roles.");
-        }
-        if (!modulesResponse.ok || !Array.isArray(modulesResult.data)) {
-          throw new Error(modulesResult.error || "Unable to load dashboard modules.");
+
+        let loadedRoles = [];
+        let loadedAccountTypes = [];
+        let loadedModules = [];
+        if (isAdmin) {
+          const accountTypesResponse = await fetch("/api/auth/account-types", {
+            cache: "no-store",
+            credentials: "include",
+          });
+          const accountTypesResult = await accountTypesResponse.json();
+          if (
+            !accountTypesResponse.ok ||
+            !Array.isArray(accountTypesResult.data)
+          ) {
+            throw new Error(
+              accountTypesResult.error || "Unable to load account types."
+            );
+          }
+
+          const [rolesResponse, modulesResponse] = await Promise.all([
+            fetch("/api/auth/roles", {
+              cache: "no-store",
+              credentials: "include",
+            }),
+            fetch("/api/auth/dashboard-modules", {
+              cache: "no-store",
+              credentials: "include",
+            }),
+          ]);
+          const [rolesResult, modulesResult] = await Promise.all([
+            rolesResponse.json(),
+            modulesResponse.json(),
+          ]);
+          if (!rolesResponse.ok || !Array.isArray(rolesResult.data)) {
+            throw new Error(rolesResult.error || "Unable to load custom roles.");
+          }
+          if (!modulesResponse.ok || !Array.isArray(modulesResult.data)) {
+            throw new Error(
+              modulesResult.error || "Unable to load dashboard modules."
+            );
+          }
+
+          loadedRoles = rolesResult.data.filter((role) => role.active !== false);
+          loadedAccountTypes = accountTypesResult.data.filter(
+            (accountType) =>
+              accountType.active !== false &&
+              accountType.dashboardRole?.active !== false
+          );
+          loadedModules = modulesResult.data;
         }
 
         if (!active) return;
-        const activeAccountTypes = accountTypesResult.data.filter(
-          (accountType) =>
-            accountType.active !== false &&
-            accountType.dashboardRole?.active !== false
-        );
         setUsers(
           usersResult.map((user) =>
-            normalizeUser(user, rolesResult.data, accountTypesResult.data)
+            normalizeUser(user, loadedRoles, loadedAccountTypes)
           )
         );
-        setRoles(rolesResult.data.filter((role) => role.active !== false));
-        setAccountTypes(activeAccountTypes);
-        setModules(modulesResult.data);
+        setRoles(loadedRoles);
+        setAccountTypes(loadedAccountTypes);
+        setModules(loadedModules);
         setPageError("");
       } catch (error) {
         console.error("Failed to load user and role data:", error);
@@ -161,7 +183,7 @@ export default function ManageUsersPage() {
     return () => {
       active = false;
     };
-  }, [refreshVersion]);
+  }, [refreshVersion, isAdmin]);
 
   const handleRefresh = () => {
     setIsRefreshing(true);
@@ -350,7 +372,11 @@ export default function ManageUsersPage() {
               {t("User Directory")}
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-              {t("Manage user identities, access roles, and account statuses.")}
+              {t(
+                isAdmin
+                  ? "Manage user identities, access roles, and account statuses."
+                  : "Browse the organization user directory."
+              )}
             </p>
           </div>
 
@@ -376,25 +402,27 @@ export default function ManageUsersPage() {
               </svg>
             </button>
 
-            <button
-              onClick={handleOpenCreateModal}
-              className="inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700 text-white font-semibold text-sm px-4 py-2.5 rounded-xl shadow-md active:scale-[0.98] transition-all flex-1 sm:flex-none"
-            >
-              <svg
-                className="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                viewBox="0 0 24 24"
+            {isAdmin && (
+              <button
+                onClick={handleOpenCreateModal}
+                className="inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700 text-white font-semibold text-sm px-4 py-2.5 rounded-xl shadow-md active:scale-[0.98] transition-all flex-1 sm:flex-none"
               >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M19 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM4 19.235v-.11a6.375 6.375 0 0112.75 0v.109A12.318 12.318 0 0110.374 21c-2.331 0-4.512-.645-6.374-1.766z"
-                />
-              </svg>
-              <span>{t("Add New User")}</span>
-            </button>
+                <svg
+                  className="w-5 h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M19 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 0 016.75 0zM4 19.235v-.11a6.375 6.375 0 0112.75 0v.109A12.318 12.318 0 0110.374 21c-2.331 0-4.512-.645-6.374-1.766z"
+                  />
+                </svg>
+                <span>{t("Add New User")}</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -521,7 +549,9 @@ export default function ManageUsersPage() {
                       )}
                     </div>
                   </th>
-                  <th className="py-4 px-6 text-right">{t("Actions")}</th>
+                  {isAdmin && (
+                    <th className="py-4 px-6 text-right">{t("Actions")}</th>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70 text-sm">
@@ -538,7 +568,9 @@ export default function ManageUsersPage() {
                       <td className="py-4 px-6"><div className="h-6 w-16 bg-slate-200 dark:bg-slate-800 rounded-full" /></td>
                       <td className="py-4 px-6"><div className="h-5 w-14 bg-slate-200 dark:bg-slate-800 rounded-full" /></td>
                       <td className="py-4 px-6"><div className="h-4 w-20 bg-slate-200 dark:bg-slate-800 rounded" /></td>
-                      <td className="py-4 px-6"><div className="h-8 w-16 ml-auto bg-slate-200 dark:bg-slate-800 rounded-lg" /></td>
+                      {isAdmin && (
+                        <td className="py-4 px-6"><div className="h-8 w-16 ml-auto bg-slate-200 dark:bg-slate-800 rounded-lg" /></td>
+                      )}
                     </tr>
                   ))
                 ) : paginatedUsers.length > 0 ? (
@@ -601,7 +633,8 @@ export default function ManageUsersPage() {
                       <td className="py-4 px-6 text-slate-500 dark:text-slate-400 text-xs">
                         {formatDate(user.createdAt)}
                       </td>
-                      <td className="py-4 px-6 text-right">
+                      {isAdmin && (
+                        <td className="py-4 px-6 text-right">
                         <div className="flex items-center justify-end gap-1">
                           <button
                             onClick={() => handleOpenEditModal(user)}
@@ -622,12 +655,16 @@ export default function ManageUsersPage() {
                             </svg>
                           </button>
                         </div>
-                      </td>
+                        </td>
+                      )}
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan="5" className="text-center py-12 text-slate-400 text-sm">
+                    <td
+                      colSpan={isAdmin ? 5 : 4}
+                      className="text-center py-12 text-slate-400 text-sm"
+                    >
                       {t("No matching user records found.")}
                     </td>
                   </tr>
@@ -692,7 +729,8 @@ export default function ManageUsersPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1">
+                  {isAdmin && (
+                    <div className="flex items-center gap-1">
                     <button
                       onClick={() => handleOpenEditModal(user)}
                       className="p-2 rounded-xl text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-all"
@@ -709,7 +747,8 @@ export default function ManageUsersPage() {
                         <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                       </svg>
                     </button>
-                  </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex items-center justify-between text-xs border-t border-slate-100 dark:border-slate-800/60 pt-3">
@@ -760,7 +799,7 @@ export default function ManageUsersPage() {
       </div>
 
       {/* --- ADD / EDIT USER MODAL --- */}
-      {isModalOpen && (
+      {isAdmin && isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
           <div className="w-full max-w-lg max-h-[90vh] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden transform transition-all">
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800">

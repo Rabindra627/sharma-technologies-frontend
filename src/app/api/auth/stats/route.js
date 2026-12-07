@@ -1,5 +1,5 @@
 import { getDashboardActivities } from "@/lib/dashboardActivity";
-import { requireDashboardAdmin } from "@/lib/dashboardAdminAuth";
+import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 import {
   buildDashboardBudgetBuckets,
   getDashboardDateRange,
@@ -11,12 +11,18 @@ import Contact from "@/models/Contact";
 import Project from "@/models/Project";
 import User from "@/models/User";
 
+const ACTIVITY_MODULES = {
+  client: "clients",
+  project: "projects",
+  inquiry: "inquiries",
+  user: "user-management",
+  blog: "blogs",
+};
+
 export async function GET(request) {
   try {
-    const authorizationError = await requireDashboardAdmin(request);
-    if (authorizationError) {
-      return authorizationError;
-    }
+    const access = await requireDashboardModule(request, "dashboard");
+    if (access.response) return access.response;
 
     const period = new URL(request.url).searchParams.get("period") || "today";
     const settings = await getSystemSettings();
@@ -87,6 +93,11 @@ export async function GET(request) {
       getDashboardActivities(dateRange.from, dateRange.to),
     ]);
 
+    const visibleActivities = access.isAdmin
+      ? activities
+      : activities.filter((activity) =>
+          access.modules.includes(ACTIVITY_MODULES[activity.type])
+        );
     const budget = buildDashboardBudgetBuckets(
       period,
       dateRange,
@@ -114,7 +125,7 @@ export async function GET(request) {
         name: row._id || "Other",
         total: row.total,
       })),
-      activities,
+      activities: visibleActivities,
     });
   } catch (error) {
     console.error("Dashboard analytics error:", error);
