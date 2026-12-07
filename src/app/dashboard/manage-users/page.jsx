@@ -57,6 +57,16 @@ export default function ManageUsersPage() {
     roleIds: [],
     active: true,
   });
+  const assignedDashboardRoles = roles.filter((role) =>
+    formData.roleIds.includes(String(role._id))
+  );
+  const allowedModuleIds =
+    formData.role === "ADMIN"
+      ? modules.map((module) => module.id)
+      : [...new Set(assignedDashboardRoles.flatMap((role) => role.modules || []))];
+  const allowedModules = modules.filter((module) =>
+    allowedModuleIds.includes(module.id)
+  );
 
   useEffect(() => {
     let active = true;
@@ -776,10 +786,14 @@ export default function ManageUsersPage() {
 
               <div className="grid grid-cols-2 gap-4 items-center">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
-                    {t("Role")}
+                  <label
+                    htmlFor="user-account-type"
+                    className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1"
+                  >
+                    {t("Account type")}
                   </label>
                   <select
+                    id="user-account-type"
                     name="role"
                     value={formData.role}
                     onChange={handleInputChange}
@@ -806,55 +820,91 @@ export default function ManageUsersPage() {
                 </div>
               </div>
 
+              <div className="space-y-3 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+                <div>
+                  <label
+                    htmlFor="user-dashboard-role"
+                    className="mb-1 block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+                  >
+                    {t("Dashboard roles")}
+                  </label>
+                  <select
+                    id="user-dashboard-role"
+                    value=""
+                    disabled={isLoading || roles.length === 0}
+                    onChange={(event) => {
+                      if (event.target.value) {
+                        toggleAssignedRole(event.target.value);
+                      }
+                    }}
+                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-slate-800 dark:bg-slate-950 disabled:opacity-60"
+                  >
+                    <option value="">
+                      {isLoading ? t("Loading roles...") : t("Select a role")}
+                    </option>
+                    {roles
+                      .filter(
+                        (role) =>
+                          !formData.roleIds.includes(String(role._id))
+                      )
+                      .map((role) => (
+                        <option key={role._id} value={String(role._id)}>
+                          {role.name}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+
+                {assignedDashboardRoles.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {assignedDashboardRoles.map((role) => (
+                      <span
+                        key={role._id}
+                        className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200"
+                      >
+                        {role.name}
+                        <button
+                          type="button"
+                          onClick={() => toggleAssignedRole(String(role._id))}
+                          aria-label={`${t("Remove")} ${role.name}`}
+                          className="text-blue-600 hover:text-rose-600 dark:text-blue-300"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">
+                    {t("No dashboard roles assigned.")}
+                  </p>
+                )}
+              </div>
+
               <fieldset className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
                 <legend className="px-1 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  {t("Dashboard roles")}
+                  {t("Dashboard access")}
                 </legend>
                 <p className="mb-3 text-xs leading-5 text-slate-500 dark:text-slate-400">
-                  {t("Select custom roles to combine their dashboard module access.")}
+                  {formData.role === "ADMIN"
+                    ? t("Administrators have full access to every active dashboard module.")
+                    : t("Access is combined from the selected roles.")}
                 </p>
-                {isLoading ? (
-                  <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500 dark:bg-slate-950">
-                    {t("Loading roles...")}
-                  </p>
-                ) : roles.length === 0 ? (
-                  <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500 dark:bg-slate-950">
-                    {t("No custom roles are available. Create a role in Roles & Permissions first.")}
-                  </p>
-                ) : (
-                  <div className="grid max-h-48 gap-2 overflow-y-auto sm:grid-cols-2">
-                    {roles.map((role) => {
-                      const roleModules = (role.modules || []).map((moduleId) => {
-                        const dashboardModule = modules.find(
-                          (item) => item.id === moduleId
-                        );
-                        return t(dashboardModule?.label || moduleId);
-                      });
-                      return (
-                        <label
-                          key={role._id}
-                          className="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-200 p-2.5 transition hover:border-blue-300 hover:bg-blue-50/50 dark:border-slate-800 dark:hover:bg-blue-950/20"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={formData.roleIds.includes(String(role._id))}
-                            onChange={() => toggleAssignedRole(String(role._id))}
-                            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-                          />
-                          <span className="min-w-0">
-                            <span className="block text-sm font-semibold text-slate-800 dark:text-slate-100">
-                              {role.name}
-                            </span>
-                            <span className="mt-0.5 block text-[11px] leading-4 text-slate-500 dark:text-slate-400">
-                              {roleModules.length
-                                ? roleModules.join(", ")
-                                : t("No dashboard modules")}
-                            </span>
-                          </span>
-                        </label>
-                      );
-                    })}
+                {allowedModules.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {allowedModules.map((module) => (
+                      <span
+                        key={module.id}
+                        className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                      >
+                        {t(module.label)}
+                      </span>
+                    ))}
                   </div>
+                ) : (
+                  <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500 dark:bg-slate-950">
+                    {t("No dashboard modules")}
+                  </p>
                 )}
               </fieldset>
 
