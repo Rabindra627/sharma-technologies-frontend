@@ -1,8 +1,10 @@
 import bcrypt from "bcryptjs";
+import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { requireDashboardAdmin } from "@/lib/dashboardAdminAuth";
 import { getSystemSettings } from "@/lib/systemSettings";
+import Role from "@/models/Role";
 import User from "@/models/User";
 
 export async function GET(request) {
@@ -34,6 +36,7 @@ export async function POST(request) {
   const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
   const password = typeof body?.password === "string" ? body.password : "";
   const role = body?.role || "USER";
+  const requestedRoleIds = body?.roleIds === undefined ? [] : body.roleIds;
 
   if (
     name.length < 2 ||
@@ -56,9 +59,26 @@ export async function POST(request) {
       { status: 400 }
     );
   }
+  if (
+    !Array.isArray(requestedRoleIds) ||
+    requestedRoleIds.some((roleId) => !mongoose.isValidObjectId(roleId))
+  ) {
+    return NextResponse.json({ message: "Invalid role assignments." }, { status: 400 });
+  }
+  const roleIds = [...new Set(requestedRoleIds.map(String))];
 
   try {
     await connectDB();
+    const assignedRoles = roleIds.length
+      ? await Role.find({ _id: { $in: roleIds }, active: true }).select("_id")
+      : [];
+    if (assignedRoles.length !== roleIds.length) {
+      return NextResponse.json(
+        { message: "One or more selected roles are unavailable." },
+        { status: 400 }
+      );
+    }
+
     const existingUser = await User.findOne({ email });
     if (existingUser) {
       return NextResponse.json(
@@ -83,6 +103,7 @@ export async function POST(request) {
       email,
       password,
       role,
+      roleIds,
       active: typeof body.active === "boolean" ? body.active : true,
       avatarUrl: typeof body.avatarUrl === "string" ? body.avatarUrl : undefined,
     });

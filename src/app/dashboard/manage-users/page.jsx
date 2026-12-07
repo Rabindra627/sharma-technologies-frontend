@@ -3,45 +3,36 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useDashboardTranslation } from "@/app/dashboard/DashboardSettingsContext";
 
-// Updated mock data matching Mongoose schema fields
-const INITIAL_USERS = [
-  {
-    _id: "65e9f1a2b8c1d23456789011",
-    name: "Olivia Vance",
-    email: "olivia@company.com",
-    role: "ADMIN",
-    active: true,
-    createdAt: "2026-01-12T00:00:00.000Z",
+function normalizeUser(user, roles) {
+  const roleIds = (user.roleIds || []).map(String);
+  return {
+    ...user,
+    _id: user._id || user.id,
+    name: user.name || "Unknown User",
+    email: user.email || "",
+    role: user.role || "USER",
+    roleIds,
+    customRoles: roles.filter((role) => roleIds.includes(String(role._id))),
+    active: typeof user.active === "boolean" ? user.active : true,
+    createdAt: user.createdAt || new Date().toISOString(),
     avatarUrl:
-      "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150",
-  },
-  {
-    _id: "65e9f1a2b8c1d23456789012",
-    name: "Marcus Chen",
-    email: "marcus.c@company.com",
-    role: "USER",
-    active: true,
-    createdAt: "2026-02-28T00:00:00.000Z",
-    avatarUrl:
-      "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150",
-  },
-  {
-    _id: "65e9f1a2b8c1d23456789013",
-    name: "Elena Rostova",
-    email: "elena.r@company.com",
-    role: "USER",
-    active: false,
-    createdAt: "2026-03-05T00:00:00.000Z",
-    avatarUrl:
-      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150",
-  },
-];
+      user.avatarUrl ||
+      user.avatar ||
+      "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
+  };
+}
 
 export default function ManageUsersPage() {
   const { locale, t } = useDashboardTranslation();
-  const [users, setUsers] = useState(INITIAL_USERS);
+  const [users, setUsers] = useState([]);
+  const [roles, setRoles] = useState([]);
+  const [modules, setModules] = useState([]);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const [pageError, setPageError] = useState("");
+  const [formError, setFormError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
 
   // Modal & Edit States
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -63,52 +54,64 @@ export default function ManageUsersPage() {
     password: "",
     avatarUrl: "",
     role: "USER",
+    roleIds: [],
     active: true,
   });
 
-  // Fetch API Users and normalize schema
   useEffect(() => {
-    const getUsers = async () => {
-      setIsLoading(true);
+    let active = true;
+    const loadManagementData = async () => {
       try {
-        const res = await fetch("/api/auth/users");
-        const data = await res.json();
-        const rawUsers = data.users || data;
+        const [usersResponse, rolesResponse, modulesResponse] = await Promise.all([
+          fetch("/api/auth/users", { cache: "no-store", credentials: "include" }),
+          fetch("/api/auth/roles", { cache: "no-store", credentials: "include" }),
+          fetch("/api/auth/dashboard-modules", {
+            cache: "no-store",
+            credentials: "include",
+          }),
+        ]);
+        const [usersResult, rolesResult, modulesResult] = await Promise.all([
+          usersResponse.json(),
+          rolesResponse.json(),
+          modulesResponse.json(),
+        ]);
 
-        if (Array.isArray(rawUsers)) {
-          const normalized = rawUsers.map((u) => ({
-            _id: u._id || u.id,
-            name: u.name || "Unknown User",
-            email: u.email || "",
-            role: u.role || "USER",
-            active: typeof u.active === "boolean" ? u.active : true,
-            createdAt: u.createdAt || new Date().toISOString(),
-            avatarUrl:
-              u.avatarUrl ||
-              u.avatar ||
-              "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150",
-          }));
-          setUsers(normalized);
+        if (!usersResponse.ok || !Array.isArray(usersResult)) {
+          throw new Error(usersResult.message || "Unable to load users.");
         }
+        if (!rolesResponse.ok || !Array.isArray(rolesResult.data)) {
+          throw new Error(rolesResult.error || "Unable to load custom roles.");
+        }
+        if (!modulesResponse.ok || !Array.isArray(modulesResult.data)) {
+          throw new Error(modulesResult.error || "Unable to load dashboard modules.");
+        }
+
+        if (!active) return;
+        setUsers(usersResult.map((user) => normalizeUser(user, rolesResult.data)));
+        setRoles(rolesResult.data.filter((role) => role.active !== false));
+        setModules(modulesResult.data);
+        setPageError("");
       } catch (error) {
-        console.error("Failed to fetch users:", error);
+        console.error("Failed to load user and role data:", error);
+        if (active) setPageError(error.message || "Unable to load user management data.");
       } finally {
-        setIsLoading(false);
+        if (active) {
+          setIsLoading(false);
+          setIsRefreshing(false);
+        }
       }
     };
 
-    getUsers();
-  }, []);
+    loadManagementData();
+    return () => {
+      active = false;
+    };
+  }, [refreshVersion]);
 
-  // Refresh Trigger
   const handleRefresh = () => {
     setIsRefreshing(true);
     setIsLoading(true);
-    setTimeout(() => {
-      setIsRefreshing(false);
-      setIsLoading(false);
-      setUsers(INITIAL_USERS);
-    }, 800);
+    setRefreshVersion((version) => version + 1);
   };
 
   // Input Handler
@@ -117,6 +120,15 @@ export default function ManageUsersPage() {
     setFormData((prev) => ({
       ...prev,
       [name]: type === "checkbox" ? checked : value,
+    }));
+  };
+
+  const toggleAssignedRole = (roleId) => {
+    setFormData((current) => ({
+      ...current,
+      roleIds: current.roleIds.includes(roleId)
+        ? current.roleIds.filter((id) => id !== roleId)
+        : [...current.roleIds, roleId],
     }));
   };
 
@@ -129,8 +141,10 @@ export default function ManageUsersPage() {
       password: "",
       avatarUrl: "",
       role: "USER",
+      roleIds: [],
       active: true,
     });
+    setFormError("");
     setIsModalOpen(true);
   };
 
@@ -142,14 +156,17 @@ export default function ManageUsersPage() {
       password: "",
       avatarUrl: user.avatarUrl || "",
       role: user.role,
+      roleIds: (user.roleIds || []).map(String),
       active: user.active,
     });
+    setFormError("");
     setIsModalOpen(true);
   };
 
-  // Submit Handler (Create & Update)
   const handleFormSubmit = async (e) => {
     e.preventDefault();
+    setFormError("");
+    setIsSaving(true);
     try {
       if (editingUser) {
         const res = await fetch(`/api/auth/users/${editingUser._id}`, {
@@ -158,9 +175,13 @@ export default function ManageUsersPage() {
           body: JSON.stringify(formData),
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.message);
+        if (!res.ok) throw new Error(data.message || "Unable to update user.");
 
-        setUsers(users.map((u) => (u._id === editingUser._id ? data : u)));
+        setUsers((current) =>
+          current.map((user) =>
+            user._id === editingUser._id ? normalizeUser(data, roles) : user
+          )
+        );
       } else {
         const res = await fetch("/api/auth/users", {
           method: "POST",
@@ -168,13 +189,17 @@ export default function ManageUsersPage() {
           body: JSON.stringify(formData),
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.message);
+        if (!res.ok) throw new Error(data.message || "Unable to create user.");
 
-        setUsers([data, ...users]);
+        setUsers((current) => [normalizeUser(data, roles), ...current]);
       }
+      window.dispatchEvent(new Event("dashboard-access-updated"));
       setIsModalOpen(false);
     } catch (err) {
-      console.error(err.message);
+      console.error("User profile save failed:", err);
+      setFormError(err.message || "Unable to save user profile.");
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -310,6 +335,15 @@ export default function ManageUsersPage() {
             </button>
           </div>
         </div>
+
+        {pageError && (
+          <p
+            role="alert"
+            className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300"
+          >
+            {pageError}
+          </p>
+        )}
 
         {/* --- DATATABLE CONTROLS / FILTERS BAR --- */}
         <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row items-center justify-between gap-3">
@@ -467,11 +501,25 @@ export default function ManageUsersPage() {
                         </div>
                       </td>
                       <td className="py-4 px-6">
-                        <span
-                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getRoleStyle(user.role)}`}
-                        >
-                          {user.role}
-                        </span>
+                        <div className="space-y-1">
+                          <span
+                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getRoleStyle(user.role)}`}
+                          >
+                            {user.role}
+                          </span>
+                          {user.customRoles?.length > 0 && (
+                            <div className="flex flex-wrap gap-1">
+                              {user.customRoles.map((role) => (
+                                <span
+                                  key={role._id}
+                                  className="inline-flex rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-300"
+                                >
+                                  {role.name}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                       </td>
                       <td className="py-4 px-6">
                         <span
@@ -603,6 +651,18 @@ export default function ManageUsersPage() {
                     <span className={`inline-flex items-center px-2 py-0.5 rounded-full font-semibold border ${getRoleStyle(user.role)}`}>
                       {user.role}
                     </span>
+                    {user.customRoles?.length > 0 && (
+                      <div className="mt-1 flex flex-wrap gap-1">
+                        {user.customRoles.map((role) => (
+                          <span
+                            key={role._id}
+                            className="rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-700 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-300"
+                          >
+                            {role.name}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   <div className="text-right">
@@ -630,7 +690,7 @@ export default function ManageUsersPage() {
       {/* --- ADD / EDIT USER MODAL --- */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden transform transition-all">
+          <div className="w-full max-w-lg max-h-[90vh] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden transform transition-all">
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800">
               <h3 className="text-lg font-bold">
                 {t(editingUser ? "Edit User Profile" : "Create New User")}
@@ -645,7 +705,15 @@ export default function ManageUsersPage() {
               </button>
             </div>
 
-            <form onSubmit={handleFormSubmit} className="p-6 space-y-4">
+            <form onSubmit={handleFormSubmit} className="max-h-[calc(90vh-65px)] overflow-y-auto p-6 space-y-4">
+              {formError && (
+                <p
+                  role="alert"
+                  className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-300"
+                >
+                  {formError}
+                </p>
+              )}
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
                   {t("Full Name")}
@@ -738,6 +806,58 @@ export default function ManageUsersPage() {
                 </div>
               </div>
 
+              <fieldset className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+                <legend className="px-1 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  {t("Dashboard roles")}
+                </legend>
+                <p className="mb-3 text-xs leading-5 text-slate-500 dark:text-slate-400">
+                  {t("Select custom roles to combine their dashboard module access.")}
+                </p>
+                {isLoading ? (
+                  <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500 dark:bg-slate-950">
+                    {t("Loading roles...")}
+                  </p>
+                ) : roles.length === 0 ? (
+                  <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500 dark:bg-slate-950">
+                    {t("No custom roles are available. Create a role in Roles & Permissions first.")}
+                  </p>
+                ) : (
+                  <div className="grid max-h-48 gap-2 overflow-y-auto sm:grid-cols-2">
+                    {roles.map((role) => {
+                      const roleModules = (role.modules || []).map((moduleId) => {
+                        const dashboardModule = modules.find(
+                          (item) => item.id === moduleId
+                        );
+                        return t(dashboardModule?.label || moduleId);
+                      });
+                      return (
+                        <label
+                          key={role._id}
+                          className="flex cursor-pointer items-start gap-2 rounded-lg border border-slate-200 p-2.5 transition hover:border-blue-300 hover:bg-blue-50/50 dark:border-slate-800 dark:hover:bg-blue-950/20"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={formData.roleIds.includes(String(role._id))}
+                            onChange={() => toggleAssignedRole(String(role._id))}
+                            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                          />
+                          <span className="min-w-0">
+                            <span className="block text-sm font-semibold text-slate-800 dark:text-slate-100">
+                              {role.name}
+                            </span>
+                            <span className="mt-0.5 block text-[11px] leading-4 text-slate-500 dark:text-slate-400">
+                              {roleModules.length
+                                ? roleModules.join(", ")
+                                : t("No dashboard modules")}
+                            </span>
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
+              </fieldset>
+
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
                 <button
                   type="button"
@@ -748,9 +868,10 @@ export default function ManageUsersPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-md active:scale-95 transition-all"
+                  disabled={isSaving || isLoading}
+                  className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-md active:scale-95 transition-all disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {t(editingUser ? "Save Changes" : "Create User")}
+                  {t(isSaving ? "Saving..." : editingUser ? "Save Changes" : "Create User")}
                 </button>
               </div>
             </form>
