@@ -456,6 +456,9 @@ export default function SettingsPage() {
                       (bannerPreviewUrl || settingsState.profileBannerUrl)
                         ? {
                             backgroundImage: `linear-gradient(90deg, rgba(15, 23, 42, .42), rgba(15, 23, 42, .08)), url("${bannerPreviewUrl || settingsState.profileBannerUrl}")`,
+                            backgroundSize: "cover",
+                            backgroundPosition: "center center",
+                            backgroundRepeat: "no-repeat",
                           }
                         : undefined
                     }
