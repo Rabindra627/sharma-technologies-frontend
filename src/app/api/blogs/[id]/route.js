@@ -8,11 +8,15 @@ import {
   uploadBlogImage,
 } from "@/lib/blogImageUpload";
 import { findPublishedBlog } from "@/lib/blogLookup";
+import { requireBlogUser } from "@/lib/blogInteractionAuth";
 import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 import Blog from "@/models/Blog";
 
-export async function GET(_request, { params }) {
+export async function GET(request, { params }) {
   try {
+    const { error: authError } = await requireBlogUser(request);
+    if (authError) return authError;
+
     await connectDB();
     const { id } = await params;
     const blog = await findPublishedBlog(id);

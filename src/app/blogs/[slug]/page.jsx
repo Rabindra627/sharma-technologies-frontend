@@ -13,22 +13,42 @@ export default function BlogDetails({ params }) {
   const [blog, setBlog] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [loginRequired, setLoginRequired] = useState(false);
 
   const resolvedParams = use(params);
   const slug = resolvedParams?.slug;
 
   useEffect(() => {
-    const controller = new AbortController();
+    let activeController = null;
 
     async function fetchBlog() {
+      if (activeController) activeController.abort();
+      const controller = new AbortController();
+      activeController = controller;
       setLoading(true);
       setLoadError("");
+      setLoginRequired(false);
+
       try {
         const response = await fetch(`/api/blogs/${encodeURIComponent(slug)}`, {
           cache: "no-store",
+          credentials: "include",
           signal: controller.signal,
         });
         const result = await response.json();
+
+        if (response.status === 401) {
+          setLoginRequired(true);
+          window.dispatchEvent(new Event("sharma:request-login"));
+          return;
+        }
+
+        if (response.status === 403) {
+          throw new Error(
+            "Please use an active user account to read blog articles."
+          );
+        }
+
         if (!response.ok || !result.success || !result.data) {
           throw new Error(result.error || "This article could not be found.");
         }
@@ -44,8 +64,17 @@ export default function BlogDetails({ params }) {
       }
     }
 
+    function handleLoginComplete(event) {
+      if (event.detail?.role === "USER") void fetchBlog();
+    }
+
+    window.addEventListener("sharma:login-complete", handleLoginComplete);
     if (slug) fetchBlog();
-    return () => controller.abort();
+
+    return () => {
+      window.removeEventListener("sharma:login-complete", handleLoginComplete);
+      if (activeController) activeController.abort();
+    };
   }, [slug]);
 
   if (loading) {
@@ -55,6 +84,38 @@ export default function BlogDetails({ params }) {
         <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex items-center justify-center">
           <p className="text-slate-600 dark:text-slate-400 font-medium">{t("Loading article details...")}</p>
         </div>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (loginRequired) {
+    return (
+      <div className="public-site">
+        <Navbar />
+        <main className="flex min-h-[60vh] flex-col items-center justify-center bg-slate-50 px-5 text-center dark:bg-slate-900">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+            {t("Login required")}
+          </h1>
+          <p className="mt-2 max-w-lg text-sm text-slate-600 dark:text-slate-300">
+            {t("Please log in to read this article.")}
+          </p>
+          <button
+            type="button"
+            onClick={() =>
+              window.dispatchEvent(new Event("sharma:request-login"))
+            }
+            className="mt-6 rounded-xl bg-blue-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-800"
+          >
+            {t("Login to read this article")}
+          </button>
+          <Link
+            href="/blogs"
+            className="mt-4 text-sm font-semibold text-blue-700 hover:text-blue-800"
+          >
+            {t("Browse all articles")}
+          </Link>
+        </main>
         <Footer />
       </div>
     );
