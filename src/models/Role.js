@@ -1,5 +1,4 @@
 import mongoose from "mongoose";
-import { DASHBOARD_MODULE_IDS } from "@/lib/dashboardModules";
 
 const RoleSchema = new mongoose.Schema(
   {
@@ -25,7 +24,7 @@ const RoleSchema = new mongoose.Schema(
       default: "",
     },
     modules: {
-      type: [{ type: String, enum: DASHBOARD_MODULE_IDS }],
+      type: [{ type: String, trim: true, lowercase: true }],
       default: [],
     },
     active: {

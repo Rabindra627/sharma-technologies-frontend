@@ -27,13 +27,12 @@ export async function PATCH(request, { params }) {
       { status: 400 }
     );
   }
-  const { data, error } = validateRolePayload(body);
-  if (error) {
-    return NextResponse.json({ success: false, error }, { status: 400 });
-  }
-
   try {
     await connectDB();
+    const { data, error } = await validateRolePayload(body);
+    if (error) {
+      return NextResponse.json({ success: false, error }, { status: 400 });
+    }
     const role = await Role.findByIdAndUpdate(id, data, {
       new: true,
       runValidators: true,

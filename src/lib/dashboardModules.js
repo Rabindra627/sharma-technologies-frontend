@@ -1,9 +1,68 @@
 export const DASHBOARD_MODULES = [
-  { id: "projects", label: "Projects" },
-  { id: "inquiries", label: "Inquiries" },
-  { id: "careers", label: "Careers" },
-  { id: "clients", label: "Clients" },
-  { id: "blogs", label: "Blogs" },
+  {
+    id: "projects",
+    label: "Projects",
+    sortOrder: 10,
+    navigation: {
+      label: "Projects Management",
+      icon: "FolderKanban",
+      sortOrder: 30,
+      items: [
+        { label: "Active Projects", href: "/dashboard/projects" },
+        { label: "Archived", href: "/dashboard/projects/archived" },
+      ],
+    },
+  },
+  {
+    id: "inquiries",
+    label: "Inquiries",
+    sortOrder: 20,
+    navigation: {
+      label: "Inquiries Management",
+      icon: "Mail",
+      sortOrder: 10,
+      items: [{ label: "Active Enquiry", href: "/dashboard/inquiries" }],
+    },
+  },
+  {
+    id: "careers",
+    label: "Careers",
+    sortOrder: 30,
+    navigation: {
+      label: "Careers Management",
+      icon: "Briefcase",
+      sortOrder: 20,
+      items: [
+        { label: "Job posts", href: "/dashboard/careers/jobs" },
+        { label: "Applications", href: "/dashboard/careers" },
+      ],
+    },
+  },
+  {
+    id: "clients",
+    label: "Clients",
+    sortOrder: 40,
+    navigation: {
+      label: "Clients Management",
+      icon: "Briefcase",
+      sortOrder: 40,
+      items: [{ label: "All Clients", href: "/dashboard/clients" }],
+    },
+  },
+  {
+    id: "blogs",
+    label: "Blogs",
+    sortOrder: 50,
+    navigation: {
+      label: "Blogs Management",
+      icon: "SquarePen",
+      sortOrder: 50,
+      items: [
+        { label: "All Blogs", href: "/dashboard/blogs" },
+        { label: "Comment moderation", href: "/dashboard/blogs/comments" },
+      ],
+    },
+  },
 ];
 
 export const DASHBOARD_MODULE_IDS = DASHBOARD_MODULES.map((module) => module.id);

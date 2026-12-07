@@ -17,6 +17,19 @@ export async function GET(request) {
       return response;
     }
 
+    const moduleNavigation = access.availableModules
+      .filter(
+        (module) =>
+          access.isAdmin || access.modules.includes(module.id)
+      )
+      .map((module) => ({
+        id: module.id,
+        label: module.navigation.label,
+        icon: module.navigation.icon,
+        sortOrder: module.navigation.sortOrder,
+        items: module.navigation.items,
+      }));
+
     return NextResponse.json({
       user: {
         id: access.user._id,
@@ -26,6 +39,7 @@ export async function GET(request) {
         role: access.user.role,
         isAdmin: access.isAdmin,
         modules: access.modules,
+        moduleNavigation,
       },
     });
   } catch (error) {

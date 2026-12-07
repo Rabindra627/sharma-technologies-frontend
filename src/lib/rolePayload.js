@@ -1,6 +1,6 @@
-import { DASHBOARD_MODULE_IDS } from "@/lib/dashboardModules";
+import { getActiveDashboardModules } from "@/lib/dashboardModuleCatalog";
 
-export function validateRolePayload(body) {
+export async function validateRolePayload(body) {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return { error: "Role details are required." };
   }
@@ -18,9 +18,14 @@ export function validateRolePayload(body) {
   if (description.length > 500) {
     return { error: "Responsibility description cannot exceed 500 characters." };
   }
+  const activeModuleIds = new Set(
+    (await getActiveDashboardModules()).map((module) => module.id)
+  );
   if (
     !Array.isArray(modules) ||
-    modules.some((module) => !DASHBOARD_MODULE_IDS.includes(module))
+    modules.some(
+      (module) => typeof module !== "string" || !activeModuleIds.has(module)
+    )
   ) {
     return { error: "Choose valid dashboard modules for this role." };
   }

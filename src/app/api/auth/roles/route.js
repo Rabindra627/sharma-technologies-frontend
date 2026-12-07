@@ -58,13 +58,12 @@ export async function POST(request) {
     );
   }
 
-  const { data, error } = validateRolePayload(body);
-  if (error) {
-    return NextResponse.json({ success: false, error }, { status: 400 });
-  }
-
   try {
     await connectDB();
+    const { data, error } = await validateRolePayload(body);
+    if (error) {
+      return NextResponse.json({ success: false, error }, { status: 400 });
+    }
     const role = await Role.create(data);
     return NextResponse.json(
       { success: true, data: { ...role.toObject(), assignedCount: 0 } },

@@ -21,6 +21,13 @@ import {
   Circle
 } from "lucide-react";
 
+const MODULE_ICONS = {
+  FolderKanban,
+  Mail,
+  Briefcase,
+  SquarePen,
+};
+
 export default function Sidebar({
   collapsed,
   setCollapsed,
@@ -46,7 +53,7 @@ export default function Sidebar({
     }));
   };
 
-  const menu = [
+  const adminMenu = [
     { 
       name: "Dashboard", 
       link: "/dashboard", 
@@ -62,52 +69,23 @@ export default function Sidebar({
         { name: "Roles & Permissions", link: "/dashboard/manage-users/roles", adminOnly: true },
       ]
     },
-    { 
-      name: "Inquiries Management",       
-      icon: Mail,
-      hasSubmenu : true,
-      subItems : [
-        {name : "Active Enquiry", link: "/dashboard/inquiries", module: "inquiries"}
-      ] 
-    },
-    {
-      name: "Careers Management",
-      icon: Briefcase,
-      hasSubmenu: true,
-      subItems: [
-        { name: "Job posts", link: "/dashboard/careers/jobs", module: "careers" },
-        { name: "Applications", link: "/dashboard/careers", module: "careers" },
-      ],
-    },
-    { 
-      name: "Projects Management", 
-      icon: FolderKanban,
-      hasSubmenu: true,
-      subItems: [
-        { name: "Active Projects", link: "/dashboard/projects", module: "projects" },
-        { name: "Archived", link: "/dashboard/projects/archived", module: "projects" },
-      ]
-    },
-    { 
-      name: "Clients Management",       
-      icon: Briefcase ,
-      hasSubmenu : true,
-      subItems: [
-        {name: 'All Clients', link: "/dashboard/clients", module: "clients"}
-      ]
-    },
-    { 
-      name: "Blogs Management",       
-      icon: SquarePen ,
-      hasSubmenu : true,
-      subItems: [
-        {name: "All Blogs", link: "/dashboard/blogs", module: "blogs"},
-        {name: "Comment moderation", link: "/dashboard/blogs/comments", module: "blogs"},
-      ]
-    },
   ];
 
-  const visibleMenu = menu
+  const moduleMenu = (access.moduleNavigation || [])
+    .slice()
+    .sort((left, right) => left.sortOrder - right.sortOrder)
+    .map((module) => ({
+      name: module.label,
+      icon: MODULE_ICONS[module.icon] || FolderKanban,
+      hasSubmenu: true,
+      subItems: module.items.map((item) => ({
+        name: item.label,
+        link: item.href,
+        module: module.id,
+      })),
+    }));
+
+  const visibleMenu = [...adminMenu, ...moduleMenu]
     .map((item) => {
       if (item.adminOnly && !access.isAdmin) return null;
       if (!item.hasSubmenu) return item;

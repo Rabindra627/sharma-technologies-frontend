@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { LockKeyhole, Plus, Save, ShieldCheck, Trash2, Users } from "lucide-react";
 import toast from "react-hot-toast";
-import { DASHBOARD_MODULES } from "@/lib/dashboardModules";
 import { useDashboardTranslation } from "@/app/dashboard/DashboardSettingsContext";
 
 const EMPTY_ROLE = { name: "", description: "", modules: [] };
@@ -17,18 +16,30 @@ async function readJson(response, fallback) {
 }
 
 async function fetchRoleManagementData() {
-  const [roleResponse, userResponse] = await Promise.all([
+  const [roleResponse, userResponse, moduleResponse] = await Promise.all([
     fetch("/api/auth/roles", { cache: "no-store", credentials: "include" }),
     fetch("/api/auth/users", { cache: "no-store", credentials: "include" }),
+    fetch("/api/auth/dashboard-modules", {
+      cache: "no-store",
+      credentials: "include",
+    }),
   ]);
-  const [roleResult, userResult] = await Promise.all([
+  const [roleResult, userResult, moduleResult] = await Promise.all([
     readJson(roleResponse, "Unable to load roles."),
     userResponse.json(),
+    readJson(moduleResponse, "Unable to load dashboard modules."),
   ]);
   if (!userResponse.ok || !Array.isArray(userResult)) {
     throw new Error(userResult.message || "Unable to load users.");
   }
-  return { roles: roleResult.data, users: userResult };
+  if (!Array.isArray(roleResult.data) || !Array.isArray(moduleResult.data)) {
+    throw new Error("Unable to load role and module configuration.");
+  }
+  return {
+    roles: roleResult.data,
+    users: userResult,
+    modules: moduleResult.data,
+  };
 }
 
 function createAssignmentDrafts(users) {
@@ -43,6 +54,7 @@ function createAssignmentDrafts(users) {
 export default function RolesPermissionsDashboard() {
   const { t } = useDashboardTranslation();
   const [roles, setRoles] = useState([]);
+  const [modules, setModules] = useState([]);
   const [users, setUsers] = useState([]);
   const [assignmentDrafts, setAssignmentDrafts] = useState({});
   const [selectedRoleId, setSelectedRoleId] = useState("");
@@ -64,11 +76,16 @@ export default function RolesPermissionsDashboard() {
 
   const loadData = useCallback(async () => {
     try {
-      const { roles: loadedRoles, users: loadedUsers } =
+      const {
+        roles: loadedRoles,
+        users: loadedUsers,
+        modules: loadedModules,
+      } =
         await fetchRoleManagementData();
       setError("");
       setRoles(loadedRoles);
       setUsers(loadedUsers);
+      setModules(loadedModules);
       setAssignmentDrafts(createAssignmentDrafts(loadedUsers));
     } catch (loadError) {
       console.error("Failed to load roles and users:", loadError);
@@ -81,13 +98,20 @@ export default function RolesPermissionsDashboard() {
   useEffect(() => {
     let active = true;
     fetchRoleManagementData()
-      .then(({ roles: loadedRoles, users: loadedUsers }) => {
-        if (!active) return;
-        setError("");
-        setRoles(loadedRoles);
-        setUsers(loadedUsers);
-        setAssignmentDrafts(createAssignmentDrafts(loadedUsers));
-      })
+      .then(
+        ({
+          roles: loadedRoles,
+          users: loadedUsers,
+          modules: loadedModules,
+        }) => {
+          if (!active) return;
+          setError("");
+          setRoles(loadedRoles);
+          setUsers(loadedUsers);
+          setModules(loadedModules);
+          setAssignmentDrafts(createAssignmentDrafts(loadedUsers));
+        }
+      )
       .catch((loadError) => {
         console.error("Failed to load roles and users:", loadError);
         if (active) {
@@ -145,6 +169,7 @@ export default function RolesPermissionsDashboard() {
       toast.success(t(isCreatingRole ? "Role created." : "Role updated."));
       setIsCreatingRole(false);
       setSelectedRoleId(result.data._id);
+      window.dispatchEvent(new Event("dashboard-access-updated"));
       await loadData();
     } catch (saveError) {
       setError(saveError.message || "Unable to save role.");
@@ -195,6 +220,7 @@ export default function RolesPermissionsDashboard() {
       });
       await readJson(response, "Unable to update user roles.");
       toast.success(t("User roles saved."));
+      window.dispatchEvent(new Event("dashboard-access-updated"));
     } catch (saveError) {
       setError(saveError.message || "Unable to update user roles.");
     } finally {
@@ -333,7 +359,7 @@ export default function RolesPermissionsDashboard() {
                   {t("Dashboard module access")}
                 </legend>
                 <div className="grid gap-2 sm:grid-cols-2">
-                  {DASHBOARD_MODULES.map((module) => (
+                  {modules.map((module) => (
                     <label
                       key={module.id}
                       className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2.5 text-sm dark:border-slate-800"

@@ -1,6 +1,7 @@
 import { jwtVerify } from "jose";
 import { connectDB } from "@/lib/mongodb";
 import { DASHBOARD_MODULE_IDS } from "@/lib/dashboardModules";
+import { getActiveDashboardModules } from "@/lib/dashboardModuleCatalog";
 import Role from "@/models/Role";
 import User from "@/models/User";
 
@@ -34,11 +35,13 @@ export async function getDashboardAccessFromToken(token) {
         .select("modules")
         .lean()
     : [];
+  const availableModules = await getActiveDashboardModules();
+  const activeModuleIds = new Set(availableModules.map((module) => module.id));
   const modules = [...new Set(roles.flatMap((role) => role.modules))].filter(
-    (module) => DASHBOARD_MODULE_IDS.includes(module)
+    (module) => activeModuleIds.has(module)
   );
 
-  return { user, isAdmin, modules };
+  return { user, isAdmin, modules, availableModules };
 }
 
 export async function requireDashboardModule(request, module) {

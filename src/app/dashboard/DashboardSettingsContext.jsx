@@ -68,9 +68,11 @@ export function DashboardSettingsProvider({ children }) {
     }
 
     loadAccess();
+    window.addEventListener("dashboard-access-updated", loadAccess);
     return () => {
       active = false;
       controller.abort();
+      window.removeEventListener("dashboard-access-updated", loadAccess);
     };
   }, []);
 
