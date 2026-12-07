@@ -62,7 +62,7 @@ export default function BlogsIndexPage() {
   const totalPages = pagination.totalPages || 0;
 
   return (
-    <>
+    <div className="public-site">
       <Navbar />
       <main className="min-h-screen bg-slate-50 text-slate-900">
         <section className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-blue-950 to-indigo-900 px-5 pb-16 pt-32 text-white sm:px-8 sm:pb-20">
@@ -188,6 +188,6 @@ export default function BlogsIndexPage() {
         </section>
       </main>
       <Footer />
-    </>
+    </div>
   );
 }

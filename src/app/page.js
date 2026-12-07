@@ -13,21 +13,19 @@ import PartnerSection from "@/components/PartnerSection";
 
 
 export default function Home(){
-
-return(
-<>
-<Navbar/>
-<Hero/>
-<Services/>
-<Portfolio/>
-<OurTeamPage/>
-<TechTrack/>
-<BlogsSection/>
-<StatsSection/>
-<PartnerSection/>
-<Contact/>
-<Footer/>
-</>
-
-)
+  return (
+    <div className="public-site">
+      <Navbar />
+      <Hero />
+      <Services />
+      <Portfolio />
+      <OurTeamPage />
+      <TechTrack />
+      <BlogsSection />
+      <StatsSection />
+      <PartnerSection />
+      <Contact />
+      <Footer />
+    </div>
+  );
 }

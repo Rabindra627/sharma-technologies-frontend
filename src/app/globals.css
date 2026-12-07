@@ -3,7 +3,7 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #171717;  
+  --foreground: #171717;
 }
 
 @theme inline {
@@ -20,35 +20,70 @@
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
-
-::-webkit-scrollbar {
-  width: 6px;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
-}
-
-body {
-  background: #f8fafc;
-}
-
-body {
-  background: #f8fafc;
-}
-
-* {
+html {
   scroll-behavior: smooth;
+}
+
+body {
+  background: #f8fafc;
+  color: var(--foreground);
+  font-family:
+    var(--font-geist-sans),
+    "Noto Sans Devanagari",
+    "Nirmala UI",
+    "Segoe UI",
+    Arial,
+    sans-serif;
+}
+
+.public-site {
+  font-family:
+    var(--font-geist-sans),
+    "Noto Sans Devanagari",
+    "Nirmala UI",
+    "Segoe UI",
+    Arial,
+    sans-serif;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.public-site h1 {
+  font-size: clamp(2.25rem, 4.5vw, 3.75rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.public-site h2:not(.text-lg) {
+  font-size: clamp(1.875rem, 3.2vw, 2.75rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.public-site h2.text-lg {
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.public-site h3:not(.text-sm):not(.text-base) {
+  font-size: clamp(1.25rem, 2vw, 1.5rem);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.public-site h4 {
+  line-height: 1.4;
+}
+
+.public-site p {
+  text-wrap: pretty;
+}
+
+.public-site .public-prose {
+  max-width: 70ch;
 }
 
 ::-webkit-scrollbar {
@@ -57,29 +92,15 @@ body {
 
 ::-webkit-scrollbar-thumb {
   background: #cbd5e1;
-  border-radius: 20px;
+  border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
 
-/* premium looks */
-body {
-  background: #f8fafc;
-}
-
 .dashboard-card {
   backdrop-filter: blur(12px);
-}
-
-::-webkit-scrollbar {
-  width: 6px;
-}
-
-::-webkit-scrollbar-thumb {
-  border-radius: 999px;
-  background: #cbd5e1;
 }
 
 @keyframes blog-status-backdrop-enter {
@@ -111,6 +132,10 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
   .blog-status-confirmation-backdrop,
   .blog-status-confirmation-panel {
     animation-duration: 1ms;

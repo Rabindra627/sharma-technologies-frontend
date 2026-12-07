@@ -50,19 +50,19 @@ export default function BlogDetails({ params }) {
 
   if (loading) {
     return (
-      <>
+      <div className="public-site">
         <Navbar />
         <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex items-center justify-center">
           <p className="text-slate-600 dark:text-slate-400 font-medium">{t("Loading article details...")}</p>
         </div>
         <Footer />
-      </>
+      </div>
     );
   }
 
   if (loadError || !blog || !slug) {
     return (
-      <>
+      <div className="public-site">
         <Navbar />
         <main className="flex min-h-[60vh] flex-col items-center justify-center bg-slate-50 px-5 text-center dark:bg-slate-900">
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
@@ -79,7 +79,7 @@ export default function BlogDetails({ params }) {
           </Link>
         </main>
         <Footer />
-      </>
+      </div>
     );
   }
 
@@ -102,7 +102,7 @@ export default function BlogDetails({ params }) {
   };
   
   return (
-    <>
+    <div className="public-site">
       <Navbar />
       
       <main className="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-900">
@@ -186,7 +186,7 @@ export default function BlogDetails({ params }) {
                   {t("Article Overview")}
                 </h2>
 
-                <div className="space-y-6">
+                <div className="public-prose space-y-6">
                   {blog.content
                     ?.split("\n")
                     .filter((p) => p.trim())
@@ -256,6 +256,6 @@ export default function BlogDetails({ params }) {
         </section>
       </main>
       <Footer />
-    </>
+    </div>
   );
 }

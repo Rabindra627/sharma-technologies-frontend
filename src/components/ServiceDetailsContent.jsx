@@ -30,7 +30,7 @@ export default function ServiceDetailsContent({ service }) {
   const IconComponent = serviceIcons[service.icon];
 
   return (
-    <>
+    <div className="public-site">
       <Navbar />
       <main className="min-h-screen bg-slate-50/60 text-slate-800">
         <section className="relative overflow-hidden bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 px-4 pb-20 pt-28 text-white sm:px-6 sm:pb-24 lg:px-8 lg:pb-32">
@@ -74,7 +74,7 @@ export default function ServiceDetailsContent({ service }) {
                 <h2 className="mb-4 flex items-center gap-2 text-lg font-bold text-slate-900">
                   <Compass size={18} className="text-blue-600" /> {t("Service Overview")}
                 </h2>
-                <p className="text-justify text-sm leading-relaxed text-slate-600 sm:text-base">
+                <p className="max-w-prose text-left text-base leading-7 text-slate-600">
                   {t(service.longDescription)}
                 </p>
               </div>
@@ -150,6 +150,6 @@ export default function ServiceDetailsContent({ service }) {
         </section>
       </main>
       <Footer />
-    </>
+    </div>
   );
 }

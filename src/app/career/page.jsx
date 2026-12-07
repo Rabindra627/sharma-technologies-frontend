@@ -10,10 +10,10 @@ export const metadata = {
 
 export default function CareerPage() {
   return (
-    <>
+    <div className="public-site">
       <Navbar />
       <CareerPageContent />
       <Footer />
-    </>
+    </div>
   );
 }
