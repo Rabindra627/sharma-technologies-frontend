@@ -41,20 +41,38 @@ function ChartMessage({ children }) {
   );
 }
 
-function formatActivityTime(value, timeZone) {
+function formatActivityTime(value, locale, timeZone) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
     return "";
   }
 
-  return `Today · ${date.toLocaleTimeString(undefined, {
+  return date.toLocaleString(locale, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
     hour: "numeric",
     minute: "2-digit",
     timeZone,
-  })}`;
+  });
 }
 
-export default function AnalyticsPage({ data, loading, error }) {
+function formatBudgetBucketLabel(key, granularity, locale) {
+  if (!key) return "";
+  const date = new Date(
+    `${key}${granularity === "month" ? "-01" : ""}T12:00:00Z`
+  );
+  if (Number.isNaN(date.getTime())) return key;
+
+  return date.toLocaleDateString(locale, {
+    month: "short",
+    day: granularity === "day" ? "numeric" : undefined,
+    year: granularity === "month" ? "2-digit" : undefined,
+    timeZone: "UTC",
+  });
+}
+
+export default function AnalyticsPage({ data, period, loading, error }) {
   const settings = useDashboardSettings();
   const { locale, t } = useDashboardTranslation();
   const amountFormatter = useMemo(
@@ -76,12 +94,19 @@ export default function AnalyticsPage({ data, loading, error }) {
       }),
     [settings.currency, locale]
   );
-  const projectBudgetByMonth = data?.projectBudgetByMonth || [];
+  const projectBudgetByPeriod = data?.projectBudgetByPeriod || [];
+  const budgetGranularity = data?.budgetGranularity || "day";
   const projectsByCategory = data?.projectsByCategory || [];
   const activities = data?.activities || [];
-  const hasBudgetData = projectBudgetByMonth.some(
+  const hasBudgetData = projectBudgetByPeriod.some(
     (item) => Number(item.budget) > 0
   );
+  const activityTitle =
+    period === "today" ? t("Today's Activity") : t("Activity in selected period");
+  const emptyActivityText =
+    period === "today"
+      ? t("No activity recorded today.")
+      : t("No activity recorded in this period.");
 
   return (
     <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
@@ -96,7 +121,7 @@ export default function AnalyticsPage({ data, loading, error }) {
             {t("Project Budget Trend")}
           </h2>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            {t("Monthly budget of projects created in the last six months")}
+            {t("Project budgets for the selected date range")}
           </p>
         </div>
 
@@ -108,12 +133,15 @@ export default function AnalyticsPage({ data, loading, error }) {
           ) : hasBudgetData ? (
             <ResponsiveContainer width="100%" height="100%">
               <LineChart
-                data={projectBudgetByMonth}
+                data={projectBudgetByPeriod}
                 margin={{ top: 8, right: 12, left: 4, bottom: 0 }}
               >
                 <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" />
                 <XAxis
-                  dataKey="month"
+                  dataKey="key"
+                  tickFormatter={(value) =>
+                    formatBudgetBucketLabel(value, budgetGranularity, locale)
+                  }
                   tickLine={false}
                   axisLine={false}
                   tick={{ fontSize: 12 }}
@@ -146,7 +174,7 @@ export default function AnalyticsPage({ data, loading, error }) {
             </ResponsiveContainer>
           ) : (
             <ChartMessage>
-              {t("No project budgets recorded in the last six months.")}
+              {t("No project budgets recorded in this period.")}
             </ChartMessage>
           )}
         </div>
@@ -160,7 +188,7 @@ export default function AnalyticsPage({ data, loading, error }) {
       >
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-            {t("Today's Activity")}
+            {activityTitle}
           </h2>
           {!loading && !error && activities.length > 0 && (
             <span className="shrink-0 rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
@@ -180,7 +208,7 @@ export default function AnalyticsPage({ data, loading, error }) {
             </p>
           ) : activities.length === 0 ? (
             <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">
-              {t("No activity recorded today.")}
+              {emptyActivityText}
             </p>
           ) : (
             activities.map((activity) => {
@@ -202,7 +230,11 @@ export default function AnalyticsPage({ data, loading, error }) {
                       {activity.description}
                     </p>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {formatActivityTime(activity.createdAt, settings.timeZone)}
+                      {formatActivityTime(
+                        activity.createdAt,
+                        locale,
+                        settings.timeZone
+                      )}
                     </p>
                   </div>
                 </div>

@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 
 export default function DashboardCards({ stats, loading }) {
-  const { t } = useDashboardTranslation();
+  const { locale, t } = useDashboardTranslation();
   const cards = [
     {
       title: "Users",
@@ -66,7 +66,7 @@ export default function DashboardCards({ stats, loading }) {
                 <p className="mt-1 text-2xl font-bold leading-tight text-slate-900 dark:text-slate-100">
                   {loading
                     ? "—"
-                    : Number(card.count || 0).toLocaleString()}
+                    : Number(card.count || 0).toLocaleString(locale)}
                 </p>
               </div>
               <div
