@@ -48,6 +48,7 @@ export async function GET(request) {
         { fullName: expression },
         { email: expression },
         { areaOfInterest: expression },
+        { jobTitle: expression },
       ];
     }
 

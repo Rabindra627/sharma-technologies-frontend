@@ -75,6 +75,7 @@ export default function Sidebar({
       icon: Briefcase,
       hasSubmenu: true,
       subItems: [
+        { name: "Job posts", link: "/dashboard/careers/jobs", module: "careers" },
         { name: "Applications", link: "/dashboard/careers", module: "careers" },
       ],
     },

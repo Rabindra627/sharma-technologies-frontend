@@ -339,6 +339,11 @@ export default function CareerApplicationsPage() {
                       <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700">
                         {application.areaOfInterest}
                       </span>
+                      {application.jobTitle && (
+                        <span className="rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700">
+                          {application.jobTitle}
+                        </span>
+                      )}
                     </div>
 
                     <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600">

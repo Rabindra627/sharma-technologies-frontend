@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import {
   FaArrowRight,
@@ -19,6 +19,7 @@ const initialForm = {
   fullName: "",
   email: "",
   phone: "",
+  jobPostId: "",
   areaOfInterest: "",
   portfolioUrl: "",
   linkedinUrl: "",
@@ -27,6 +28,19 @@ const initialForm = {
 
 const MAX_RESUME_SIZE = 4 * 1024 * 1024;
 const MAX_RESUME_SIZE_LABEL = "4 MB";
+const EMPLOYMENT_TYPE_LABELS = {
+  full_time: "Full time",
+  part_time: "Part time",
+  contract: "Contract",
+  internship: "Internship",
+  freelance: "Freelance",
+  temporary: "Temporary",
+};
+const WORK_MODE_LABELS = {
+  onsite: "On-site",
+  hybrid: "Hybrid",
+  remote: "Remote",
+};
 
 const inputClassName =
   "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition duration-200 placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10";
@@ -58,8 +72,39 @@ export default function CareerPageContent() {
   const [resumeFile, setResumeFile] = useState(null);
   const [privacyConsent, setPrivacyConsent] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [jobPosts, setJobPosts] = useState([]);
+  const [isLoadingJobs, setIsLoadingJobs] = useState(true);
+  const [jobsError, setJobsError] = useState("");
   const resumeInputRef = useRef(null);
   const shouldReduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadJobPosts() {
+      try {
+        const response = await fetch("/api/career/jobs", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const result = await response.json();
+        if (!response.ok || !Array.isArray(result.data)) {
+          throw new Error(result.error || "Unable to load current openings.");
+        }
+        setJobPosts(result.data);
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          console.error("Current job openings request failed:", error);
+          setJobsError(error.message || "Unable to load current openings.");
+        }
+      } finally {
+        if (!controller.signal.aborted) setIsLoadingJobs(false);
+      }
+    }
+
+    loadJobPosts();
+    return () => controller.abort();
+  }, []);
 
   const revealProps = (delay = 0) => ({
     initial: shouldReduceMotion ? false : { opacity: 0, y: 20 },
@@ -73,6 +118,13 @@ export default function CareerPageContent() {
   const handleChange = (event) => {
     const { name, value } = event.target;
     setForm((current) => ({ ...current, [name]: value }));
+  };
+
+  const chooseJob = (job) => {
+    setForm((current) => ({ ...current, jobPostId: job._id }));
+    document
+      .getElementById("application")
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const handleResumeChange = (event) => {
@@ -193,6 +245,119 @@ export default function CareerPageContent() {
       </section>
 
       <section
+        aria-labelledby="current-openings-heading"
+        className="mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-12"
+      >
+        <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-blue-700">
+              {t("Join our team")}
+            </p>
+            <h2
+              id="current-openings-heading"
+              className="mt-2 text-3xl font-black tracking-tight text-slate-950"
+            >
+              {t("Current job openings")}
+            </h2>
+          </div>
+          <p className="max-w-xl text-sm leading-6 text-slate-600">
+            {t("Explore active roles and apply directly, or send a general application below.")}
+          </p>
+        </div>
+
+        {jobsError ? (
+          <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+            {t(jobsError)}
+          </p>
+        ) : isLoadingJobs ? (
+          <p className="rounded-2xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
+            {t("Loading current openings...")}
+          </p>
+        ) : jobPosts.length === 0 ? (
+          <p className="rounded-2xl border border-slate-200 bg-white p-6 text-sm leading-6 text-slate-600">
+            {t("There are no active openings right now. You can still submit a general application.")}
+          </p>
+        ) : (
+          <div className="grid gap-5 lg:grid-cols-2">
+            {jobPosts.map((job) => (
+              <article
+                key={job._id}
+                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-200 hover:shadow-lg sm:p-6"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h3 className="text-xl font-bold text-slate-950">{job.title}</h3>
+                    {job.department && (
+                      <p className="mt-1 text-sm font-medium text-slate-500">
+                        {job.department}
+                      </p>
+                    )}
+                  </div>
+                  <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
+                    {t(EMPLOYMENT_TYPE_LABELS[job.employmentType] || job.employmentType)}
+                  </span>
+                </div>
+
+                <div className="mt-4 flex flex-wrap gap-2 text-xs font-medium text-slate-600">
+                  <span className="rounded-lg bg-slate-100 px-2.5 py-1.5">
+                    {job.location}
+                  </span>
+                  <span className="rounded-lg bg-slate-100 px-2.5 py-1.5">
+                    {t(WORK_MODE_LABELS[job.workMode] || job.workMode)}
+                  </span>
+                  {job.experienceLevel && (
+                    <span className="rounded-lg bg-slate-100 px-2.5 py-1.5">
+                      {job.experienceLevel}
+                    </span>
+                  )}
+                  {job.salaryRange && (
+                    <span className="rounded-lg bg-slate-100 px-2.5 py-1.5">
+                      {job.salaryRange}
+                    </span>
+                  )}
+                </div>
+
+                <p className="mt-4 text-sm font-medium leading-6 text-slate-700">
+                  {job.summary}
+                </p>
+                <p className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600">
+                  {job.description}
+                </p>
+                {job.responsibilities && (
+                  <div className="mt-4">
+                    <h4 className="text-sm font-bold text-slate-800">
+                      {t("Responsibilities")}
+                    </h4>
+                    <p className="mt-1 whitespace-pre-line text-sm leading-6 text-slate-600">
+                      {job.responsibilities}
+                    </p>
+                  </div>
+                )}
+                {job.requirements && (
+                  <div className="mt-4">
+                    <h4 className="text-sm font-bold text-slate-800">
+                      {t("Requirements")}
+                    </h4>
+                    <p className="mt-1 whitespace-pre-line text-sm leading-6 text-slate-600">
+                      {job.requirements}
+                    </p>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => chooseJob(job)}
+                  className="mt-5 inline-flex min-h-10 items-center justify-center rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-800"
+                >
+                  {t("Apply for this job")}
+                </button>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section
         aria-label={t("What it's like to work with us")}
         className="mx-auto grid max-w-7xl gap-5 px-5 py-16 sm:px-8 md:grid-cols-3 lg:px-12 lg:py-20"
       >
@@ -299,6 +464,29 @@ export default function CareerPageContent() {
                     className={inputClassName}
                     placeholder="+977 ..."
                   />
+                </div>
+                <div>
+                  <label
+                    htmlFor="career-job-post"
+                    className="mb-2 block text-sm font-semibold text-slate-700"
+                  >
+                    {t("Position of interest")}{" "}
+                    <span className="font-normal text-slate-400">{t("(optional)")}</span>
+                  </label>
+                  <select
+                    id="career-job-post"
+                    name="jobPostId"
+                    value={form.jobPostId}
+                    onChange={handleChange}
+                    className={inputClassName}
+                  >
+                    <option value="">{t("General application")}</option>
+                    {jobPosts.map((job) => (
+                      <option key={job._id} value={job._id}>
+                        {job.title}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <label

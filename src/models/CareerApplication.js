@@ -59,6 +59,17 @@ const CareerApplicationSchema = new mongoose.Schema(
       required: true,
       enum: CAREER_AREAS,
     },
+    jobPost: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "JobPost",
+      default: null,
+    },
+    jobTitle: {
+      type: String,
+      trim: true,
+      maxlength: 120,
+      default: "",
+    },
     portfolioUrl: {
       type: String,
       trim: true,

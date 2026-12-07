@@ -1,8 +1,10 @@
 import { Buffer } from "node:buffer";
+import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { CAREER_AREAS } from "@/lib/career";
 import CareerApplication from "@/models/CareerApplication";
+import JobPost from "@/models/JobPost";
 
 const MAX_RESUME_BYTES = 4 * 1024 * 1024;
 const MAX_BODY_BYTES = MAX_RESUME_BYTES + 64 * 1024;
@@ -72,6 +74,7 @@ export async function POST(request) {
     "email",
     "phone",
     "areaOfInterest",
+    "jobPostId",
     "portfolioUrl",
     "linkedinUrl",
     "message",
@@ -94,6 +97,7 @@ export async function POST(request) {
     .toLowerCase();
   const phone = String(formData.get("phone") || "").trim();
   const areaOfInterest = String(formData.get("areaOfInterest") || "").trim();
+  const jobPostId = String(formData.get("jobPostId") || "").trim();
   const portfolioUrl = String(formData.get("portfolioUrl") || "").trim();
   const linkedinUrl = String(formData.get("linkedinUrl") || "").trim();
   const message = String(formData.get("message") || "").trim();
@@ -111,6 +115,9 @@ export async function POST(request) {
   }
   if (!CAREER_AREAS.includes(areaOfInterest)) {
     return badRequest("Choose a valid area of interest.");
+  }
+  if (jobPostId && !mongoose.isValidObjectId(jobPostId)) {
+    return badRequest("Choose a valid job opening.");
   }
   if (
     portfolioUrl.length > 2048 ||
@@ -170,11 +177,22 @@ export async function POST(request) {
 
   try {
     await connectDB();
+    const jobPost = jobPostId
+      ? await JobPost.findOne({ _id: jobPostId, status: "active" })
+          .select("title")
+          .lean()
+      : null;
+    if (jobPostId && !jobPost) {
+      return badRequest("This job opening is no longer accepting applications.");
+    }
+
     await CareerApplication.create({
       fullName,
       email,
       phone,
       areaOfInterest,
+      jobPost: jobPost?._id || null,
+      jobTitle: jobPost?.title || "",
       portfolioUrl,
       linkedinUrl,
       message,
