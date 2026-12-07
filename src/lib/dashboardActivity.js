@@ -1,4 +1,5 @@
 import Blog from "@/models/Blog";
+import CareerApplication from "@/models/CareerApplication";
 import Client from "@/models/Client";
 import Contact from "@/models/Contact";
 import Project from "@/models/Project";
@@ -7,6 +8,7 @@ import User from "@/models/User";
 const ACTIVITY_SOURCES = [
   {
     Model: Client,
+    module: "clients",
     type: "client",
     createdTitle: "New client added",
     updatedTitle: "Client updated",
@@ -16,6 +18,7 @@ const ACTIVITY_SOURCES = [
   },
   {
     Model: Project,
+    module: "projects",
     type: "project",
     createdTitle: "Project created",
     updatedTitle: "Project updated",
@@ -25,6 +28,7 @@ const ACTIVITY_SOURCES = [
   },
   {
     Model: Contact,
+    module: "inquiries",
     type: "inquiry",
     createdTitle: "New inquiry received",
     updatedTitle: "Inquiry updated",
@@ -35,6 +39,7 @@ const ACTIVITY_SOURCES = [
   },
   {
     Model: User,
+    module: "user-management",
     type: "user",
     createdTitle: "New user registered",
     updatedTitle: "User updated",
@@ -44,6 +49,7 @@ const ACTIVITY_SOURCES = [
   },
   {
     Model: Blog,
+    module: "blogs",
     type: "blog",
     createdTitle: "Blog published",
     updatedTitle: "Blog updated",
@@ -51,16 +57,51 @@ const ACTIVITY_SOURCES = [
     description: (record) => record.title || "Blog post",
     href: "/dashboard/blogs",
   },
+  {
+    Model: CareerApplication,
+    module: "careers",
+    type: "career",
+    createdTitle: "New career application",
+    updatedTitle: "Career application updated",
+    select: "fullName jobTitle",
+    description: (record) =>
+      [record.fullName, record.jobTitle].filter(Boolean).join(" · ") ||
+      "Career application",
+    href: "/dashboard/careers",
+  },
 ];
 
-export async function getDashboardActivities(from, to) {
+export async function getDashboardActivities(from, to, access = null) {
   const dateRange = { $gte: from, $lt: to };
-  const query = {
+  const dateQuery = {
     $or: [{ createdAt: dateRange }, { updatedAt: dateRange }],
   };
+  const sources = ACTIVITY_SOURCES.filter(
+    (source) =>
+      !access ||
+      access.isAdmin ||
+      access.modules.includes(source.module)
+  );
 
   const sourceActivities = await Promise.all(
-    ACTIVITY_SOURCES.map(async (source) => {
+    sources.map(async (source) => {
+      let accessFilter = {};
+      if (access && !access.isAdmin) {
+        if (source.module === "projects") {
+          accessFilter = {
+            $or: [
+              { assignedUserIds: access.user._id },
+              { managerUserId: access.user._id },
+            ],
+          };
+        } else if (source.module !== "user-management") {
+          accessFilter = { assignedUserIds: access.user._id };
+        }
+      }
+
+      const query = Object.keys(accessFilter).length
+        ? { $and: [dateQuery, accessFilter] }
+        : dateQuery;
       const records = await source.Model.find(query)
         .select(`_id createdAt updatedAt ${source.select}`)
         .sort({ updatedAt: -1, createdAt: -1 })

@@ -190,6 +190,7 @@ export default function DashboardOverview() {
       >
         <DashboardCards
           stats={data?.totals}
+          modules={data?.modules || []}
           loading={loading || Boolean(error)}
         />
         <AnalyticsPage

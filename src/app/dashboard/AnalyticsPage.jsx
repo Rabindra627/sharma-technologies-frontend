@@ -8,6 +8,7 @@ import {
 } from "@/app/dashboard/DashboardSettingsContext";
 import {
   FileText,
+  Briefcase,
   FolderKanban,
   Mail,
   UserPlus,
@@ -27,6 +28,7 @@ import {
 
 const activityIcons = {
   blog: FileText,
+  career: Briefcase,
   client: Users,
   inquiry: Mail,
   project: FolderKanban,
@@ -98,6 +100,7 @@ export default function AnalyticsPage({ data, period, loading, error }) {
   const budgetGranularity = data?.budgetGranularity || "day";
   const projectsByCategory = data?.projectsByCategory || [];
   const activities = data?.activities || [];
+  const canViewProjects = data?.modules?.includes("projects") || false;
   const hasBudgetData = projectBudgetByPeriod.some(
     (item) => Number(item.budget) > 0
   );
@@ -110,6 +113,7 @@ export default function AnalyticsPage({ data, period, loading, error }) {
 
   return (
     <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
+      {canViewProjects && (
       <motion.section
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -179,6 +183,7 @@ export default function AnalyticsPage({ data, period, loading, error }) {
           )}
         </div>
       </motion.section>
+      )}
 
       <motion.section
         initial={{ opacity: 0, y: 8 }}
@@ -244,6 +249,7 @@ export default function AnalyticsPage({ data, period, loading, error }) {
         </div>
       </motion.section>
 
+      {canViewProjects && (
       <motion.section
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -293,6 +299,7 @@ export default function AnalyticsPage({ data, period, loading, error }) {
           )}
         </div>
       </motion.section>
+      )}
     </div>
   );
 }

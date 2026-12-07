@@ -10,44 +10,57 @@ import {
   Users,
 } from "lucide-react";
 
-export default function DashboardCards({ stats, loading }) {
+export default function DashboardCards({ stats, modules = [], loading }) {
   const { locale, t } = useDashboardTranslation();
   const cards = [
     {
       title: "Users",
+      module: "user-management",
       count: stats?.totalUsers,
       icon: Users,
       color: "from-violet-500 to-purple-600",
     },
     {
       title: "Inquiries",
+      module: "inquiries",
       count: stats?.totalEnquiries,
       icon: Mail,
       color: "from-cyan-500 to-blue-600",
     },
     {
       title: "Projects",
+      module: "projects",
       count: stats?.totalProjects,
       icon: FolderKanban,
       color: "from-orange-500 to-red-500",
     },
     {
       title: "Clients",
+      module: "clients",
       count: stats?.totalClients,
       icon: Briefcase,
       color: "from-emerald-500 to-green-600",
     },
     {
       title: "Blogs",
+      module: "blogs",
       count: stats?.totalBlogs,
       icon: SquarePen,
       color: "from-amber-500 to-green-600",
     },
+    {
+      title: "Career Applications",
+      module: "careers",
+      count: stats?.totalCareerApplications,
+      icon: Briefcase,
+      color: "from-sky-500 to-cyan-600",
+    },
   ];
+  const visibleCards = cards.filter((card) => modules.includes(card.module));
 
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-      {cards.map((card, index) => {
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      {visibleCards.map((card, index) => {
         const Icon = card.icon;
 
         return (
