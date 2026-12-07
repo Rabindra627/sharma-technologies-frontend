@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { requireDashboardAdmin } from "@/lib/dashboardAdminAuth";
 import { getDashboardAccessFromToken } from "@/lib/dashboardModuleAuth";
+import { SYSTEM_ROLES } from "@/lib/systemRoles";
 import { getSystemSettings } from "@/lib/systemSettings";
 import AccountType from "@/models/AccountType";
 import Role from "@/models/Role";
@@ -67,7 +68,7 @@ export async function POST(request) {
       { status: 400 }
     );
   }
-  if (!["USER", "ADMIN"].includes(role)) {
+  if (!SYSTEM_ROLES.includes(role)) {
     return NextResponse.json({ message: "Invalid user role." }, { status: 400 });
   }
   if (password.length < 6 || Buffer.byteLength(password, "utf8") > 72) {

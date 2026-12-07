@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
+import { SYSTEM_ROLES } from "@/lib/systemRoles";
 
 const UserSchema = new mongoose.Schema(
   {
@@ -98,7 +99,7 @@ const UserSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ["USER", "ADMIN"],
+      enum: SYSTEM_ROLES,
       default: "USER", // default role
     },
     roleIds: {

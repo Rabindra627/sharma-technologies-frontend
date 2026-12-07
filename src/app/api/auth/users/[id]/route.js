@@ -5,6 +5,7 @@ import User from "@/models/User";
 import { connectDB } from "@/lib/mongodb";
 import { requireDashboardAdmin } from "@/lib/dashboardAdminAuth";
 import { getSystemSettings } from "@/lib/systemSettings";
+import { SYSTEM_ROLES } from "@/lib/systemRoles";
 import AccountType from "@/models/AccountType";
 import Role from "@/models/Role";
 
@@ -41,7 +42,7 @@ export async function PUT(request, { params }) {
       updateFields.email = body.email.trim().toLowerCase();
     }
     if (body.role !== undefined) {
-      if (!["USER", "ADMIN"].includes(body.role)) {
+      if (!SYSTEM_ROLES.includes(body.role)) {
         return NextResponse.json({ message: "Invalid user role." }, { status: 400 });
       }
       if (body.role === "ADMIN" && existingUser.role !== "ADMIN") {

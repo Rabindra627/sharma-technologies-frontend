@@ -5,6 +5,7 @@ import {
   useDashboardAccess,
   useDashboardTranslation,
 } from "@/app/dashboard/DashboardSettingsContext";
+import { SYSTEM_ROLES } from "@/lib/systemRoles";
 
 function normalizeUser(user, roles, accountTypes) {
   const roleIds = (user.roleIds || []).map(String);
@@ -467,8 +468,11 @@ export default function ManageUsersPage() {
               className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 dark:bg-slate-950 dark:border-slate-800 text-xs font-medium focus:outline-none focus:border-blue-500 cursor-pointer"
             >
               <option value="ALL">{t("All Roles")}</option>
-              <option value="ADMIN">{t("Admin")}</option>
-              <option value="USER">{t("User")}</option>
+              {SYSTEM_ROLES.map((role) => (
+                <option key={role} value={role}>
+                  {t(role)}
+                </option>
+              ))}
             </select>
 
             <select
@@ -900,9 +904,15 @@ export default function ManageUsersPage() {
                     onChange={handleInputChange}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white dark:bg-slate-950 text-sm focus:outline-none focus:border-blue-500 dark:border-slate-800"
                   >
-                    <option value="USER">USER</option>
-                    <option value="ADMIN">ADMIN</option>
+                    {SYSTEM_ROLES.map((role) => (
+                      <option key={role} value={role}>
+                        {t(role)}
+                      </option>
+                    ))}
                   </select>
+                  <p className="mt-1 text-[11px] leading-4 text-slate-500 dark:text-slate-400">
+                    {t("Only ADMIN has full system access; other privileges use assigned dashboard access.")}
+                  </p>
                 </div>
 
                 <div className="pt-5">
