@@ -36,7 +36,10 @@ async function ensureInitialAccountTypes() {
           name,
           key,
           description: `Dashboard permissions for the ${name} account type.`,
-          modules: [],
+          modules:
+            name === "HR"
+              ? ["employee-management", "payroll-attendance"]
+              : [],
         });
       } catch (error) {
         if (error?.code !== 11000) throw error;

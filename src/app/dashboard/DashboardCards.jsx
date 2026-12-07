@@ -4,10 +4,12 @@ import { motion } from "framer-motion";
 import { useDashboardTranslation } from "@/app/dashboard/DashboardSettingsContext";
 import {
   Briefcase,
+  CalendarCheck2,
   FolderKanban,
   Mail,
   SquarePen,
   Users,
+  WalletCards,
 } from "lucide-react";
 
 export default function DashboardCards({ stats, modules = [], loading }) {
@@ -54,6 +56,27 @@ export default function DashboardCards({ stats, modules = [], loading }) {
       count: stats?.totalCareerApplications,
       icon: Briefcase,
       color: "from-sky-500 to-cyan-600",
+    },
+    {
+      title: "Employees",
+      module: "employee-management",
+      count: stats?.totalEmployees,
+      icon: Users,
+      color: "from-indigo-500 to-violet-600",
+    },
+    {
+      title: "Attendance Records",
+      module: "payroll-attendance",
+      count: stats?.totalAttendanceRecords,
+      icon: CalendarCheck2,
+      color: "from-teal-500 to-emerald-600",
+    },
+    {
+      title: "Payroll Records",
+      module: "payroll-attendance",
+      count: stats?.totalPayrollRecords,
+      icon: WalletCards,
+      color: "from-rose-500 to-pink-600",
     },
   ];
   const visibleCards = cards.filter((card) => modules.includes(card.module));

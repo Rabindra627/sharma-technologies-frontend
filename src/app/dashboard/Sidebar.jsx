@@ -17,6 +17,7 @@ import {
   FolderKanban,
   SquarePen,
   Briefcase,
+  WalletCards,
   ChevronDown,
   Circle
 } from "lucide-react";
@@ -26,6 +27,7 @@ const MODULE_ICONS = {
   Mail,
   Briefcase,
   SquarePen,
+  WalletCards,
 };
 
 export default function Sidebar({

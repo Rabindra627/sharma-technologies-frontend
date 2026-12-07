@@ -1,0 +1,136 @@
+import { NextResponse } from "next/server";
+import mongoose from "mongoose";
+import { connectDB } from "@/lib/mongodb";
+import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
+import Employee from "@/models/Employee";
+import PayrollRecord from "@/models/PayrollRecord";
+
+const PAY_PERIOD_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+function parseAmount(value) {
+  const amount = typeof value === "number" || typeof value === "string"
+    ? Number(value)
+    : Number.NaN;
+  if (!Number.isFinite(amount) || amount < 0 || amount > 1_000_000_000) {
+    return null;
+  }
+  return Math.round(amount * 100) / 100;
+}
+
+export async function GET(request) {
+  try {
+    const access = await requireDashboardModule(request, "payroll-attendance");
+    if (access.response) return access.response;
+
+    const { searchParams } = new URL(request.url);
+    const payPeriod = searchParams.get("period");
+    const employeeId = searchParams.get("employeeId");
+    if (payPeriod && !PAY_PERIOD_PATTERN.test(payPeriod)) {
+      return NextResponse.json(
+        { success: false, error: "Choose a valid payroll period." },
+        { status: 400 }
+      );
+    }
+    if (employeeId && !mongoose.Types.ObjectId.isValid(employeeId)) {
+      return NextResponse.json(
+        { success: false, error: "Choose a valid employee." },
+        { status: 400 }
+      );
+    }
+
+    await connectDB();
+    const filter = {
+      ...(payPeriod ? { payPeriod } : {}),
+      ...(employeeId ? { employeeId } : {}),
+    };
+    const payroll = await PayrollRecord.find(filter)
+      .populate("employeeId", "employeeCode fullName department")
+      .sort({ payPeriod: -1, createdAt: -1 })
+      .lean();
+    return NextResponse.json({ success: true, data: payroll });
+  } catch (error) {
+    console.error("Failed to load payroll records:", error);
+    return NextResponse.json(
+      { success: false, error: "Failed to load payroll records." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(request) {
+  try {
+    const access = await requireDashboardModule(request, "payroll-attendance");
+    if (access.response) return access.response;
+
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { success: false, error: "Request body must be valid JSON." },
+        { status: 400 }
+      );
+    }
+    if (
+      !body ||
+      typeof body !== "object" ||
+      Array.isArray(body) ||
+      !mongoose.Types.ObjectId.isValid(body.employeeId) ||
+      typeof body.payPeriod !== "string" ||
+      !PAY_PERIOD_PATTERN.test(body.payPeriod)
+    ) {
+      return NextResponse.json(
+        { success: false, error: "Enter a valid employee and payroll period." },
+        { status: 400 }
+      );
+    }
+    const grossAmount = parseAmount(body.grossAmount);
+    const deductions = parseAmount(body.deductions ?? 0);
+    if (grossAmount === null || deductions === null) {
+      return NextResponse.json(
+        { success: false, error: "Payroll amounts must be valid non-negative numbers." },
+        { status: 400 }
+      );
+    }
+    const netAmount = Math.round((grossAmount - deductions) * 100) / 100;
+    if (netAmount < 0) {
+      return NextResponse.json(
+        { success: false, error: "Deductions cannot exceed gross pay." },
+        { status: 400 }
+      );
+    }
+
+    await connectDB();
+    const employee = await Employee.findById(body.employeeId).select("_id");
+    if (!employee) {
+      return NextResponse.json(
+        { success: false, error: "Employee not found." },
+        { status: 404 }
+      );
+    }
+    const payroll = await PayrollRecord.create({
+      employeeId: employee._id,
+      payPeriod: body.payPeriod,
+      grossAmount,
+      deductions,
+      netAmount,
+    });
+    await payroll.populate("employeeId", "employeeCode fullName department");
+    return NextResponse.json(
+      { success: true, data: payroll, message: "Payroll record created." },
+      { status: 201 }
+    );
+  } catch (error) {
+    if (error?.code === 11000) {
+      return NextResponse.json(
+        { success: false, error: "A payroll record already exists for this employee and period." },
+        { status: 409 }
+      );
+    }
+    console.error("Failed to create payroll record:", error);
+    return NextResponse.json(
+      { success: false, error: "Failed to create payroll record." },
+      { status: 500 }
+    );
+  }
+}

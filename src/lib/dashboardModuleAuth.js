@@ -25,6 +25,7 @@ export async function getDashboardAccessFromToken(token) {
   }
 
   await connectDB();
+  const availableModules = await getActiveDashboardModules();
   const user = await User.findById(payload.userId)
     .select("name email phone role active roleIds accountTypeId")
     .lean();
@@ -39,9 +40,16 @@ export async function getDashboardAccessFromToken(token) {
         .select("dashboardRoleId")
         .lean()
     : null;
+  const systemRole =
+    user.role === "HR"
+      ? await Role.findOne({ key: "hr", active: { $ne: false } })
+          .select("_id")
+          .lean()
+      : null;
   const assignedRoleIds = [
     ...(user.roleIds || []).map(String),
     ...(accountType?.dashboardRoleId ? [String(accountType.dashboardRoleId)] : []),
+    ...(systemRole?._id ? [String(systemRole._id)] : []),
   ];
   const roles = assignedRoleIds.length
     ? await Role.find({
@@ -51,7 +59,6 @@ export async function getDashboardAccessFromToken(token) {
         .select("modules")
         .lean()
     : [];
-  const availableModules = await getActiveDashboardModules();
   const activeModuleIds = new Set(availableModules.map((module) => module.id));
   const modules = [...new Set(roles.flatMap((role) => role.modules))].filter(
     (module) => activeModuleIds.has(module)

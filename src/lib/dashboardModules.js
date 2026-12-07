@@ -61,6 +61,30 @@ export const DASHBOARD_MODULES = [
     },
   },
   {
+    id: "employee-management",
+    label: "Employee Management",
+    sortOrder: 35,
+    navigation: {
+      label: "Employee Management",
+      icon: "Users",
+      sortOrder: 25,
+      items: [{ label: "Employees", href: "/dashboard/employees" }],
+    },
+  },
+  {
+    id: "payroll-attendance",
+    label: "Payroll & Attendance Management",
+    sortOrder: 36,
+    navigation: {
+      label: "Payroll & Attendance",
+      icon: "WalletCards",
+      sortOrder: 26,
+      items: [
+        { label: "Payroll & Attendance", href: "/dashboard/payroll-attendance" },
+      ],
+    },
+  },
+  {
     id: "clients",
     label: "Clients",
     sortOrder: 40,

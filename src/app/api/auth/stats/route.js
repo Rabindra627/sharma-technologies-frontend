@@ -5,12 +5,36 @@ import {
   getDashboardDateRange,
 } from "@/lib/dashboardDateRanges";
 import { getSystemSettings } from "@/lib/systemSettings";
+import AttendanceRecord from "@/models/AttendanceRecord";
 import Blog from "@/models/Blog";
 import CareerApplication from "@/models/CareerApplication";
 import Client from "@/models/Client";
 import Contact from "@/models/Contact";
+import Employee from "@/models/Employee";
+import PayrollRecord from "@/models/PayrollRecord";
 import Project from "@/models/Project";
 import User from "@/models/User";
+
+function dateKey(date, timeZone) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+function monthKey(date, timeZone) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${values.year}-${values.month}`;
+}
 
 function countTrendPipeline(from, to, filter, format, timeZone) {
   return [
@@ -91,6 +115,9 @@ export async function GET(request) {
       totalCareerApplications,
       totalBlogs,
       totalClients,
+      totalEmployees,
+      totalAttendanceRecords,
+      totalPayrollRecords,
       budgetRows,
       projectCategoryRows,
       userRegistrationsRows,
@@ -120,6 +147,28 @@ export async function GET(request) {
         : null,
       canAccess("clients")
         ? Client.countDocuments({ ...createdAtRange, ...clientFilter })
+        : null,
+      canAccess("employee-management")
+        ? Employee.countDocuments({ status: { $ne: "inactive" } })
+        : null,
+      canAccess("payroll-attendance")
+        ? AttendanceRecord.countDocuments({
+            date: {
+              $gte: dateKey(dateRange.from, dateRange.timeZone),
+              $lt: dateKey(dateRange.to, dateRange.timeZone),
+            },
+          })
+        : null,
+      canAccess("payroll-attendance")
+        ? PayrollRecord.countDocuments({
+            payPeriod: {
+              $gte: monthKey(dateRange.from, dateRange.timeZone),
+              $lte: monthKey(
+                new Date(dateRange.to.getTime() - 1),
+                dateRange.timeZone
+              ),
+            },
+          })
         : null,
       canAccess("projects")
         ? Project.aggregate([
@@ -258,6 +307,13 @@ export async function GET(request) {
     }
     if (canAccess("clients")) totals.totalClients = totalClients;
     if (canAccess("blogs")) totals.totalBlogs = totalBlogs;
+    if (canAccess("employee-management")) {
+      totals.totalEmployees = totalEmployees;
+    }
+    if (canAccess("payroll-attendance")) {
+      totals.totalAttendanceRecords = totalAttendanceRecords;
+      totals.totalPayrollRecords = totalPayrollRecords;
+    }
 
     return Response.json({
       period,
