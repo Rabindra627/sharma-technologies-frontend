@@ -21,7 +21,7 @@ export default function Navbar() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const router = useRouter();
-  const { language, t } = usePublicTranslation();
+  const { language, setVisitorLanguage, t } = usePublicTranslation();
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -32,6 +32,10 @@ export default function Navbar() {
   });
 
   const [errors, setErrors] = useState({});
+
+  const handleLanguageChange = (event) => {
+    setVisitorLanguage(event.target.value);
+  };
 
   const handleChange = (e) => {
     setForm((prev) => ({
@@ -331,15 +335,16 @@ export default function Navbar() {
 
             <li>
               <select
-                aria-label={t("Current site language")}
+                aria-label={t("Select site language")}
                 value={language}
-                disabled
-                className={`cursor-default rounded-full border bg-transparent px-3 py-2 text-xs font-semibold outline-none disabled:opacity-100 ${
+                onChange={handleLanguageChange}
+                className={`cursor-pointer rounded-full border bg-transparent px-3 py-2 text-xs font-semibold outline-none ${
                   scrolled
                     ? "border-slate-200 text-slate-700"
                     : "border-white/30 text-white"
                 }`}
               >
+                <option value="default">{t("Use site default")}</option>
                 <option className="text-slate-900" value="en">English</option>
                 <option className="text-slate-900" value="ne">नेपाली</option>
                 <option className="text-slate-900" value="hi">हिन्दी</option>
@@ -486,14 +491,15 @@ export default function Navbar() {
               <div className="pt-4 border-t border-slate-100">
                 <label className="mb-4 block">
                   <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    {t("Current site language")}
+                    {t("Site language")}
                   </span>
                   <select
-                    aria-label={t("Current site language")}
+                    aria-label={t("Select site language")}
                     value={language}
-                    disabled
+                    onChange={handleLanguageChange}
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-700"
                   >
+                    <option value="default">{t("Use site default")}</option>
                     <option value="en">English</option>
                     <option value="ne">नेपाली</option>
                     <option value="hi">हिन्दी</option>
