@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { useDashboardTranslation } from "@/app/dashboard/DashboardSettingsContext";
 import {
   Briefcase,
   FolderKanban,
@@ -10,6 +11,7 @@ import {
 } from "lucide-react";
 
 export default function DashboardCards({ stats, loading }) {
+  const { t } = useDashboardTranslation();
   const cards = [
     {
       title: "Users",
@@ -59,7 +61,7 @@ export default function DashboardCards({ stats, loading }) {
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="truncate text-sm text-slate-500 dark:text-slate-400">
-                  {card.title}
+                  {t(card.title)}
                 </p>
                 <p className="mt-1 text-2xl font-bold leading-tight text-slate-900 dark:text-slate-100">
                   {loading

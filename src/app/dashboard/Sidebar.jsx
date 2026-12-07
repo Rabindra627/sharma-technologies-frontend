@@ -7,6 +7,7 @@ import toast from 'react-hot-toast';
 import {
   useDashboardAccess,
   useDashboardSettings,
+  useDashboardTranslation,
 } from "@/app/dashboard/DashboardSettingsContext";
 import {
   LayoutDashboard,
@@ -30,6 +31,7 @@ export default function Sidebar({
   const pathname = usePathname();
   const settings = useDashboardSettings();
   const access = useDashboardAccess();
+  const { t } = useDashboardTranslation();
   
   // Track open states for submenus
   const [openSubmenus, setOpenSubmenus] = useState({});
@@ -222,7 +224,7 @@ export default function Sidebar({
                         ${collapsed ? "opacity-0 translate-x-[-10px] pointer-events-none" : "opacity-100 translate-x-0"}
                       `}
                     >
-                      {item.name}
+                      {t(item.name)}
                     </span>
 
                     {/* Chevron Indicator */}
@@ -265,7 +267,7 @@ export default function Sidebar({
                               size={5} 
                               className={isChildActive ? "fill-slate-800 stroke-slate-800" : "fill-slate-300 stroke-slate-300"} 
                             />
-                            <span className="whitespace-nowrap">{sub.name}</span>
+                            <span className="whitespace-nowrap">{t(sub.name)}</span>
                           </Link>
                         );
                       })}
@@ -314,7 +316,7 @@ export default function Sidebar({
                     ${collapsed ? "opacity-0 translate-x-[-10px] pointer-events-none" : "opacity-100 translate-x-0"}
                   `}
                 >
-                  {item.name}
+                  {t(item.name)}
                 </span>
               </Link>
             );

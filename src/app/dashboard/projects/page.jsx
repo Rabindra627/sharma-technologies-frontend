@@ -2,7 +2,10 @@
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import toast from "react-hot-toast";
-import { useDashboardAccess } from "@/app/dashboard/DashboardSettingsContext";
+import {
+  useDashboardAccess,
+  useDashboardTranslation,
+} from "@/app/dashboard/DashboardSettingsContext";
 import UserAssignmentPicker from "@/app/dashboard/UserAssignmentPicker";
 import useDashboardUsers from "@/app/dashboard/useDashboardUsers";
 
@@ -52,6 +55,7 @@ function formatProjectDate(value) {
 
 export default function ProjectsTablePage() {
   const { isAdmin } = useDashboardAccess();
+  const { t } = useDashboardTranslation();
   const { users: dashboardUsers, error: usersError } = useDashboardUsers();
   const [projects, setProjects] = useState([]);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -138,7 +142,7 @@ export default function ProjectsTablePage() {
       const records = await loadProjectRecords();
       setProjects(records);
       setLoadError("");
-      toast.success("Registry synced successfully");
+      toast.success(t("Registry synced successfully"));
     } catch (error) {
       console.error("Failed to refresh projects:", error);
       toast.error(error.message);
@@ -331,8 +335,8 @@ export default function ProjectsTablePage() {
         {/* Header Block & Action Toolbar */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Project Registry</h1>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Track, manage, and configure active software deployments.</p>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">{t("Project Registry")}</h1>
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">{t("Track, manage, and configure active software deployments.")}</p>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto justify-end">
@@ -340,7 +344,7 @@ export default function ProjectsTablePage() {
               onClick={handleRefresh}
               disabled={isRefreshing}
               className="inline-flex items-center justify-center p-2.5 rounded-xl border border-slate-200 bg-white shadow-sm hover:bg-slate-50 active:scale-95 transition-all text-slate-600 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 disabled:opacity-50"
-              title="Refresh Data"
+              title={t("Refresh Data")}
             >
               <svg className={`w-5 h-5 ${isRefreshing ? "animate-spin text-blue-500" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
@@ -354,7 +358,7 @@ export default function ProjectsTablePage() {
               <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
               </svg>
-              <span>Add New Project</span>
+              <span>{t("Add New Project")}</span>
             </button>
           </div>
         </div>
@@ -372,7 +376,7 @@ export default function ProjectsTablePage() {
               type="text"
               value={searchQuery}
               onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
-              placeholder="Search projects, client, ID..."
+              placeholder={t("Search projects, client, ID...")}
               className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 bg-slate-50/50 dark:bg-slate-950 dark:border-slate-800 text-sm focus:outline-none focus:border-blue-500 transition-colors"
             />
           </div>
@@ -384,7 +388,7 @@ export default function ProjectsTablePage() {
               onChange={(e) => { setCategoryFilter(e.target.value); setCurrentPage(1); }}
               className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 dark:bg-slate-950 dark:border-slate-800 text-xs font-medium focus:outline-none focus:border-blue-500 cursor-pointer"
             >
-              <option value="All">All Categories</option>
+              <option value="All">{t("All Categories")}</option>
               <option value="Frontend">Frontend</option>
               <option value="Full Stack">Full Stack</option>
               <option value="Mobile">Mobile</option>
@@ -396,11 +400,11 @@ export default function ProjectsTablePage() {
               onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
               className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 dark:bg-slate-950 dark:border-slate-800 text-xs font-medium focus:outline-none focus:border-blue-500 cursor-pointer"
             >
-              <option value="All">All Statuses</option>
-              <option value="ACTIVE">Active</option>
-              <option value="IN PROGRESS">In Progress</option>
-              <option value="REVIEW">Review</option>
-              <option value="COMPLETED">Completed</option>
+              <option value="All">{t("All Statuses")}</option>
+              <option value="ACTIVE">{t("Active")}</option>
+              <option value="IN PROGRESS">{t("In Progress")}</option>
+              <option value="REVIEW">{t("Review")}</option>
+              <option value="COMPLETED">{t("Completed")}</option>
             </select>
 
             {(searchQuery || categoryFilter !== "All" || statusFilter !== "All") && (
@@ -422,35 +426,35 @@ export default function ProjectsTablePage() {
                 <tr className="bg-slate-50/70 dark:bg-slate-800/40 border-b border-slate-200 dark:border-slate-800 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   <th onClick={() => handleSort("projectId")} className="py-4 px-6 cursor-pointer hover:text-blue-600 select-none">
                     <div className="flex items-center gap-1.5">
-                      <span>Project ID</span>
+                      <span>{t("Project ID")}</span>
                       {sortField === "projectId" && <span className="text-blue-500">{sortOrder === "asc" ? "↑" : "↓"}</span>}
                     </div>
                   </th>
                   <th onClick={() => handleSort("name")} className="py-4 px-6 cursor-pointer hover:text-blue-600 select-none">
                     <div className="flex items-center gap-1.5">
-                      <span>Project Details</span>
+                      <span>{t("Project Details")}</span>
                       {sortField === "name" && <span className="text-blue-500">{sortOrder === "asc" ? "↑" : "↓"}</span>}
                     </div>
                   </th>
                   <th onClick={() => handleSort("client")} className="py-4 px-6 cursor-pointer hover:text-blue-600 select-none">
                     <div className="flex items-center gap-1.5">
-                      <span>Client Partner</span>
+                      <span>{t("Client Partner")}</span>
                       {sortField === "client" && <span className="text-blue-500">{sortOrder === "asc" ? "↑" : "↓"}</span>}
                     </div>
                   </th>
                   <th onClick={() => handleSort("budget")} className="py-4 px-6 cursor-pointer hover:text-blue-600 select-none">
                     <div className="flex items-center gap-1.5">
-                      <span>Budget Allocation</span>
+                      <span>{t("Budget Allocation")}</span>
                       {sortField === "budget" && <span className="text-blue-500">{sortOrder === "asc" ? "↑" : "↓"}</span>}
                     </div>
                   </th>
                   <th onClick={() => handleSort("status")} className="py-4 px-6 cursor-pointer hover:text-blue-600 select-none">
                     <div className="flex items-center gap-1.5">
-                      <span>Status Indicator</span>
+                      <span>{t("Status Indicator")}</span>
                       {sortField === "status" && <span className="text-blue-500">{sortOrder === "asc" ? "↑" : "↓"}</span>}
                     </div>
                   </th>
-                  <th className="py-4 px-6 text-right">Actions</th>
+                  <th className="py-4 px-6 text-right">{t("Actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-150 dark:divide-slate-800 text-sm">
@@ -643,11 +647,11 @@ export default function ProjectsTablePage() {
 
                   <div className="grid grid-cols-2 gap-3 text-xs border-t border-slate-100 dark:border-slate-800/60 pt-3">
                     <div>
-                      <span className="text-slate-400 block mb-0.5 font-medium">Client Partner</span>
+                      <span className="text-slate-400 block mb-0.5 font-medium">{t("Client Partner")}</span>
                       <span className="text-slate-700 dark:text-slate-200 font-medium">{project.client || "Internal project"}</span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block mb-0.5 font-medium">Budget</span>
+                      <span className="text-slate-400 block mb-0.5 font-medium">{t("Budget")}</span>
                       <span className="text-slate-900 dark:text-slate-50 font-bold text-sm">{project.budget}</span>
                     </div>
                     <div>
@@ -720,7 +724,7 @@ export default function ProjectsTablePage() {
 
             <form onSubmit={handleFormSubmit} className="p-6 space-y-4">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Project Name</label>
+                <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">{t("Project Name")}</label>
                 <input
                   type="text"
                   name="name"
@@ -733,15 +737,15 @@ export default function ProjectsTablePage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Project Type</label>
+                <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">{t("Project Type")}</label>
                 <select
                   name="projectType"
                   value={formData.projectType}
                   onChange={handleInputChange}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white dark:bg-slate-950 text-sm focus:outline-none focus:border-blue-500 dark:border-slate-800"
                 >
-                  <option value="client-facing">Client-facing</option>
-                  <option value="internal">Internal</option>
+                  <option value="client-facing">{t("Client-facing")}</option>
+                  <option value="internal">{t("Internal")}</option>
                 </select>
               </div>
 
@@ -779,7 +783,7 @@ export default function ProjectsTablePage() {
 
               {formData.projectType === "client-facing" && (
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Client Partner</label>
+                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">{t("Client Partner")}</label>
                   <input
                     type="text"
                     name="client"
@@ -793,7 +797,7 @@ export default function ProjectsTablePage() {
               )}
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Team Name</label>
+                <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">{t("Team Name")}</label>
                 <input
                   type="text"
                   name="teamName"
@@ -826,7 +830,7 @@ export default function ProjectsTablePage() {
                       }}
                       className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
                     >
-                      <option value="">Unassigned</option>
+                      <option value="">{t("Unassigned")}</option>
                       {dashboardUsers.map((user) => (
                         <option key={user._id} value={String(user._id)}>
                           {user.name} · {user.email}
@@ -854,7 +858,7 @@ export default function ProjectsTablePage() {
               )}
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Budget Allocation</label>
+                <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">{t("Budget Allocation")}</label>
                 <input
                   type="number"
                   name="budget"
@@ -905,7 +909,7 @@ export default function ProjectsTablePage() {
           >
             <header className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-400">Project details</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-400">{t("Project details")}</p>
                 <h2 id="project-details-title" className="text-lg font-bold text-slate-900 dark:text-slate-50">
                   {viewingProject.name}
                 </h2>
@@ -921,41 +925,41 @@ export default function ProjectsTablePage() {
             </header>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-6 text-sm">
               <div>
-                <p className="text-xs font-semibold text-slate-400">Project ID</p>
+                <p className="text-xs font-semibold text-slate-400">{t("Project ID")}</p>
                 <p className="mt-1 font-mono text-slate-800 dark:text-slate-100">{viewingProject.projectId}</p>
               </div>
               <div>
-                <p className="text-xs font-semibold text-slate-400">Status</p>
+                <p className="text-xs font-semibold text-slate-400">{t("Status")}</p>
                 <p className="mt-1 text-slate-800 dark:text-slate-100">{viewingProject.status}</p>
               </div>
               <div>
-                <p className="text-xs font-semibold text-slate-400">Category</p>
+                <p className="text-xs font-semibold text-slate-400">{t("Category")}</p>
                 <p className="mt-1 text-slate-800 dark:text-slate-100">{viewingProject.category}</p>
               </div>
               <div>
-                <p className="text-xs font-semibold text-slate-400">Project type</p>
+                <p className="text-xs font-semibold text-slate-400">{t("Project type")}</p>
                 <p className="mt-1 text-slate-800 dark:text-slate-100">
                   {viewingProject.projectType === "internal" ? "Internal" : "Client-facing"}
                 </p>
               </div>
               <div>
-                <p className="text-xs font-semibold text-slate-400">Client partner</p>
+                <p className="text-xs font-semibold text-slate-400">{t("Client partner")}</p>
                 <p className="mt-1 text-slate-800 dark:text-slate-100">{viewingProject.client || "Internal project"}</p>
               </div>
               <div>
-                <p className="text-xs font-semibold text-slate-400">Team</p>
+                <p className="text-xs font-semibold text-slate-400">{t("Team")}</p>
                 <p className="mt-1 text-slate-800 dark:text-slate-100">
                   {viewingProject.teamName || "No team"} · {viewingProject.assignedUserIds.length} members
                 </p>
               </div>
               <div>
-                <p className="text-xs font-semibold text-slate-400">Project manager</p>
+                <p className="text-xs font-semibold text-slate-400">{t("Project manager")}</p>
                 <p className="mt-1 text-slate-800 dark:text-slate-100">
                   {viewingProject.managerUserId ? "Assigned" : "Unassigned"}
                 </p>
               </div>
               <div>
-                <p className="text-xs font-semibold text-slate-400">Budget allocation</p>
+                <p className="text-xs font-semibold text-slate-400">{t("Budget allocation")}</p>
                 <p className="mt-1 font-semibold text-slate-900 dark:text-slate-50">{viewingProject.budget}</p>
               </div>
               <div>

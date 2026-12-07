@@ -1,6 +1,10 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
+import {
+  getDashboardLocale,
+  translateDashboardText,
+} from "@/lib/dashboardTranslations";
 
 const DashboardSettingsContext = createContext(null);
 const DashboardAccessContext = createContext(null);
@@ -8,6 +12,7 @@ const DashboardAccessContext = createContext(null);
 export const initialDashboardSettings = {
   siteName: "Sharma Technologies",
   profileBannerUrl: "",
+  language: "en",
   theme: "system",
   publicRegistration: true,
   currency: "USD",
@@ -26,7 +31,13 @@ function isDarkTheme(theme) {
 
 function applyDashboardSettings(settings) {
   document.documentElement.classList.toggle("dark", isDarkTheme(settings.theme));
-  document.title = `${settings.siteName || "Sharma Technologies"} | Dashboard`;
+  document.documentElement.lang = ["en", "ne", "hi"].includes(settings.language)
+    ? settings.language
+    : "en";
+  document.title = `${settings.siteName || "Sharma Technologies"} | ${translateDashboardText(
+    settings.language || "en",
+    "Dashboard"
+  )}`;
 }
 
 export function DashboardSettingsProvider({ children }) {
@@ -83,6 +94,9 @@ export function DashboardSettingsProvider({ children }) {
             ...current,
             siteName: result.siteName || "Sharma Technologies",
             profileBannerUrl: result.profileBannerUrl || "",
+            language: ["en", "ne", "hi"].includes(result.language)
+              ? result.language
+              : "en",
           }));
         }
       } catch (error) {
@@ -119,7 +133,14 @@ export function DashboardSettingsProvider({ children }) {
         if (!response.ok) {
           throw new Error(result.error || "Unable to load dashboard settings.");
         }
-        if (active) setSettings(result.settings);
+        if (active) {
+          setSettings({
+            ...result.settings,
+            language: ["en", "ne", "hi"].includes(result.settings.language)
+              ? result.settings.language
+              : "en",
+          });
+        }
       } catch (error) {
         if (error.name !== "AbortError") {
           console.error("Dashboard settings load failed:", error);
@@ -170,4 +191,15 @@ export function useDashboardSettings() {
 export function useDashboardAccess() {
   const access = useContext(DashboardAccessContext);
   return access || { isAdmin: false, modules: [] };
+}
+
+export function useDashboardTranslation() {
+  const settings = useDashboardSettings();
+  const language = settings.language || "en";
+
+  return {
+    language,
+    locale: getDashboardLocale(language),
+    t: (text) => translateDashboardText(language, text),
+  };
 }

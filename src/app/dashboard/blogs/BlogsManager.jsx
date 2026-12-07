@@ -2,7 +2,10 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import toast from "react-hot-toast";
-import { useDashboardAccess } from "@/app/dashboard/DashboardSettingsContext";
+import {
+  useDashboardAccess,
+  useDashboardTranslation,
+} from "@/app/dashboard/DashboardSettingsContext";
 import UserAssignmentPicker from "@/app/dashboard/UserAssignmentPicker";
 import useDashboardUsers from "@/app/dashboard/useDashboardUsers";
 
@@ -84,6 +87,7 @@ function SortIcon({ active, dir }) {
 
 export default function BlogsManager() {
   const { isAdmin } = useDashboardAccess();
+  const { t } = useDashboardTranslation();
   const { users: dashboardUsers, error: usersError } = useDashboardUsers();
   const [blogs, setBlogs] = useState([]);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -559,7 +563,7 @@ export default function BlogsManager() {
               <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
               </svg>
-              <span>New Blog</span>
+              <span>{t("New Blog")}</span>
             </button>
           </div>
         </div>
@@ -579,7 +583,7 @@ export default function BlogsManager() {
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search by title, category, or author..."
+                placeholder={t("Search by title, category, or author...")}
                 className="w-full pl-10 pr-9 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50/50 dark:bg-slate-950 dark:border-slate-800 focus:outline-none focus:border-blue-500 transition-colors"
               />
               {searchTerm && (
@@ -624,7 +628,7 @@ export default function BlogsManager() {
                 <div>
                   <label className={labelCls}>Status</label>
                   <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={`${filterCls} cursor-pointer`}>
-                    <option value="ALL">All Status</option>
+                    <option value="ALL">{t("All Status")}</option>
                     <option value="ACTIVE">Active</option>
                     <option value="SUSPENDED">Suspended</option>
                   </select>
@@ -633,7 +637,7 @@ export default function BlogsManager() {
                 <div>
                   <label className={labelCls}>Category</label>
                   <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className={`${filterCls} cursor-pointer`}>
-                    <option value="ALL">All Categories</option>
+                    <option value="ALL">{t("All Categories")}</option>
                     {categoryOptions.map((c) => (
                       <option key={c} value={c}>{c}</option>
                     ))}
@@ -643,7 +647,7 @@ export default function BlogsManager() {
                 <div>
                   <label className={labelCls}>Author</label>
                   <select value={authorFilter} onChange={(e) => setAuthorFilter(e.target.value)} className={`${filterCls} cursor-pointer`}>
-                    <option value="ALL">All Authors</option>
+                    <option value="ALL">{t("All Authors")}</option>
                     {authorOptions.map((a) => (
                       <option key={a} value={a}>{a}</option>
                     ))}
@@ -651,7 +655,7 @@ export default function BlogsManager() {
                 </div>
 
                 <div>
-                  <label className={labelCls}>Sort by</label>
+                  <label className={labelCls}>{t("Sort by")}</label>
                   <div className="flex gap-2">
                     <select
                       value={sortConfig.key}
@@ -661,17 +665,17 @@ export default function BlogsManager() {
                       className={`${filterCls} cursor-pointer`}
                     >
                       {SORT_OPTIONS.map((o) => (
-                        <option key={o.key} value={o.key}>{o.label}</option>
+                        <option key={o.key} value={o.key}>{t(o.label)}</option>
                       ))}
                     </select>
                     <button
                       type="button"
                       onClick={() => setSortConfig((p) => ({ ...p, dir: p.dir === "asc" ? "desc" : "asc" }))}
                       className="shrink-0 px-3 rounded-xl border border-slate-200 bg-slate-50/50 text-sm font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
-                      title={sortConfig.dir === "asc" ? "Ascending" : "Descending"}
-                      aria-label="Toggle sort direction"
+                      title={t(sortConfig.dir === "asc" ? "Ascending" : "Descending")}
+                      aria-label={t("Toggle sort direction")}
                     >
-                      {sortConfig.dir === "asc" ? "↑ Asc" : "↓ Desc"}
+                      {sortConfig.dir === "asc" ? `↑ ${t("Asc")}` : `↓ ${t("Desc")}`}
                     </button>
                   </div>
                 </div>
@@ -679,11 +683,11 @@ export default function BlogsManager() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
                 <div>
-                  <label className={labelCls}>Created from</label>
+                  <label className={labelCls}>{t("Created from")}</label>
                   <input type="date" value={dateFrom} max={dateTo || undefined} onChange={(e) => setDateFrom(e.target.value)} className={filterCls} />
                 </div>
                 <div>
-                  <label className={labelCls}>Created to</label>
+                  <label className={labelCls}>{t("Created to")}</label>
                   <input type="date" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} className={filterCls} />
                 </div>
                 <div className="sm:col-span-2 flex sm:justify-end">
@@ -720,14 +724,14 @@ export default function BlogsManager() {
             <thead>
               <tr className="bg-slate-50/80 dark:bg-slate-800/40 border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
                 <SortTh label="Title" sortKey="title" />
-                <th className="py-3.5 px-4 lg:px-5 w-56 hidden xl:table-cell font-bold uppercase tracking-wider">Description</th>
+                <th className="py-3.5 px-4 lg:px-5 w-56 hidden xl:table-cell font-bold uppercase tracking-wider">{t("Description")}</th>
                 <SortTh label="Author" sortKey="author" className="w-36 lg:w-40" />
                 <SortTh label="Category" sortKey="category" className="w-36 hidden lg:table-cell" />
                 <SortTh label="Status" sortKey="status" className="w-32" />
-                <th className="py-3.5 px-4 lg:px-5 w-48 hidden 2xl:table-cell font-bold uppercase tracking-wider">Content</th>
+                <th className="py-3.5 px-4 lg:px-5 w-48 hidden 2xl:table-cell font-bold uppercase tracking-wider">{t("Content")}</th>
                 <SortTh label="Date" sortKey="createdAt" className="w-32" />
                 <th className="py-3.5 px-3 w-14 text-right">
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">{t("Actions")}</span>
                 </th>
               </tr>
             </thead>
@@ -752,7 +756,7 @@ export default function BlogsManager() {
                     onKeyDown={(event) => handleBlogRowKeyDown(event, blog)}
                     tabIndex={0}
                     aria-label={`View details for ${blog.title}`}
-                    title="Click to view full blog details"
+                    title={t("Click to view full blog details")}
                     className="cursor-pointer hover:bg-slate-50/60 focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:bg-slate-800/30 transition-colors"
                   >
                     <td className="py-3.5 px-4 lg:px-5">
@@ -825,7 +829,7 @@ export default function BlogsManager() {
                 onKeyDown={(event) => handleBlogRowKeyDown(event, blog)}
                 tabIndex={0}
                 aria-label={`View details for ${blog.title}`}
-                title="Click to view full blog details"
+                title={t("Click to view full blog details")}
                 className="cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-500 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 space-y-3 shadow-sm min-w-0"
               >
                 <div className="flex items-start justify-between gap-2">
@@ -1043,7 +1047,7 @@ export default function BlogsManager() {
                   {statusConfirmationBlog.title}
                 </p>
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-                  <span className="text-slate-500 dark:text-slate-400">Status change:</span>
+                  <span className="text-slate-500 dark:text-slate-400">{t("Status change:")}</span>
                   <span className="rounded-full bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
                     {statusConfirmationBlog.suspended ? "Suspended" : "Active"}
                   </span>
@@ -1194,7 +1198,7 @@ export default function BlogsManager() {
           <div className="w-full sm:max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] sm:max-h-[90vh]">
             <div className="flex items-center justify-between px-5 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 shrink-0">
               <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-50">
-                {editingBlog ? "Edit Blog Publication" : "Create New Blog"}
+                {t(editingBlog ? "Edit Blog Publication" : "Create New Blog")}
               </h3>
               <button
                 onClick={handleCloseModal}
@@ -1210,13 +1214,13 @@ export default function BlogsManager() {
             <form onSubmit={handleFormSubmit} className="flex flex-col min-h-0">
               <div className="p-5 sm:p-6 space-y-4 overflow-y-auto">
                 <div>
-                  <label className={labelCls}>Title</label>
+                  <label className={labelCls}>{t("Title")}</label>
                   <input type="text" name="title" value={formData.title} onChange={handleInputChange} placeholder="e.g. Smart Technology Advancements" className={inputCls} required />
                 </div>
 
                 <div>
-                  <label className={labelCls}>Description</label>
-                  <textarea name="description" value={formData.description} onChange={handleInputChange} placeholder="Brief summary..." rows={2} className={inputCls} required />
+                  <label className={labelCls}>{t("Description")}</label>
+                  <textarea name="description" value={formData.description} onChange={handleInputChange} placeholder={t("Brief summary...")} rows={2} className={inputCls} required />
                 </div>
 
                 <div>
@@ -1230,35 +1234,35 @@ export default function BlogsManager() {
                     required={!editingBlog}
                   />
                   {editingBlog && (
-                    <p className="mt-1 text-xs text-slate-400">Leave empty to keep your existing banner image.</p>
+                    <p className="mt-1 text-xs text-slate-400">{t("Leave empty to keep your existing banner image.")}</p>
                   )}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
-                    <label className={labelCls}>Author</label>
+                    <label className={labelCls}>{t("Author")}</label>
                     <input type="text" name="author" value={formData.author} onChange={handleInputChange} className={inputCls} required />
                   </div>
                   <div>
-                    <label className={labelCls}>Category</label>
+                    <label className={labelCls}>{t("Category")}</label>
                     <input type="text" name="category" value={formData.category} onChange={handleInputChange} placeholder="e.g. Technology" className={inputCls} required />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
-                    <label className={labelCls}>Read Time</label>
+                    <label className={labelCls}>{t("Read Time")}</label>
                     <input type="text" name="readTime" value={formData.readTime} onChange={handleInputChange} placeholder="e.g. 5 min read" className={inputCls} required />
                   </div>
                   <div>
-                    <label className={labelCls}>Slug</label>
+                    <label className={labelCls}>{t("Slug")}</label>
                     <input type="text" name="slug" value={formData.slug} onChange={handleInputChange} placeholder="e.g. unique-slug" className={inputCls} required />
                   </div>
                 </div>
 
                 <div>
-                  <label className={labelCls}>Content</label>
-                  <textarea name="content" value={formData.content} onChange={handleInputChange} rows={4} placeholder="Write or paste your full markdown/text content here..." className={inputCls} required />
+                  <label className={labelCls}>{t("Content")}</label>
+                  <textarea name="content" value={formData.content} onChange={handleInputChange} rows={4} placeholder={t("Write or paste your full markdown/text content here...")} className={inputCls} required />
                 </div>
 
                 {isAdmin && (

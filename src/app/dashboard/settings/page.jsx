@@ -14,9 +14,13 @@ import {
   ImagePlus,
   Trash2
 } from "lucide-react";
-import { initialDashboardSettings } from "@/app/dashboard/DashboardSettingsContext";
+import {
+  initialDashboardSettings,
+  useDashboardTranslation,
+} from "@/app/dashboard/DashboardSettingsContext";
 
 export default function SettingsPage() {
+  const { t } = useDashboardTranslation();
   const [activeSection, setActiveSection] = useState("general");
   const [isUpdating, setIsUpdating] = useState(false);
   const [themeSetting, setThemeSetting] = useState("system");
@@ -354,10 +358,10 @@ export default function SettingsPage() {
     }
   };
   const navigationItems = [
-    { id: "general", label: "Preferences", icon: Sliders },
-    { id: "localization", label: "Region & Localization", icon: Globe },
-    { id: "security", label: "Authentication & Security", icon: Lock },
-    { id: "billing", label: "Subscription & Billing", icon: CreditCard },
+    { id: "general", label: t("Preferences"), icon: Sliders },
+    { id: "localization", label: t("Region & Localization"), icon: Globe },
+    { id: "security", label: t("Authentication & Security"), icon: Lock },
+    { id: "billing", label: t("Subscription & Billing"), icon: CreditCard },
   ];
 
   return (
@@ -365,7 +369,7 @@ export default function SettingsPage() {
       <div className="w-full space-y-3">
         {isLoading && (
           <p role="status" className="rounded-xl bg-white px-4 py-3 text-sm text-slate-500 shadow-sm">
-            Loading saved system settings...
+            {t("Loading saved system settings...")}
           </p>
         )}
         {message && (
@@ -385,9 +389,9 @@ export default function SettingsPage() {
         <div className="pb-4 border-b border-slate-200 dark:border-slate-800">
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight flex items-center gap-2">
             <Settings className="w-5 sm:w-6 h-5 sm:h-6 text-purple-600 dark:text-purple-400" />
-            <span>System Configurations</span>
+            <span>{t("System Configurations")}</span>
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Configure layout engines, regional properties, global security filters, and billing pipelines.</p>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">{t("Configure layout engines, regional properties, global security filters, and billing pipelines.")}</p>
         </div>
 
         {/* --- SPLIT LAYOUT CONTAINER --- */}
@@ -424,12 +428,12 @@ export default function SettingsPage() {
             {activeSection === "general" && (
               <form onSubmit={(event) => handleSaveChanges(event, "general")} className="space-y-6 animate-fadeIn">
                 <div className="border-b border-slate-100 dark:border-slate-800 pb-3">
-                  <h3 className="text-base font-bold">Preferences</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Personalize dashboard visual treatments and core instance meta titles.</p>
+                  <h3 className="text-base font-bold">{t("Preferences")}</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{t("Personalize dashboard visual treatments and core instance meta titles.")}</p>
                 </div>
 
                 <div className="space-y-2">
-                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Workspace Master Title</label>
+                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">{t("Workspace Master Title")}</label>
                   <input
                     type="text"
                     name="siteName"
@@ -443,14 +447,14 @@ export default function SettingsPage() {
 
                 <section className="max-w-2xl space-y-3 rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
                   <div>
-                    <h4 className="text-sm font-bold">Shared profile banner</h4>
+                    <h4 className="text-sm font-bold">{t("Shared profile banner")}</h4>
                     <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                      This company banner appears in every dashboard user’s profile header. Use a wide image with the Sharma Technologies logo.
+                      {t("This company banner appears in every dashboard user’s profile header. Use a wide image with the Sharma Technologies logo.")}
                     </p>
                   </div>
                   <div
                     role="img"
-                    aria-label="Preview of the shared company profile banner"
+                    aria-label={t("Preview of the shared company profile banner")}
                     className="flex h-28 items-center rounded-xl bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 bg-cover bg-center px-4"
                     style={
                       (bannerPreviewUrl || settingsState.profileBannerUrl)
@@ -487,7 +491,7 @@ export default function SettingsPage() {
                       ) : (
                         <ImagePlus size={14} />
                       )}
-                      Upload banner
+                      {t("Upload banner")}
                     </button>
                     {settingsState.profileBannerUrl && (
                       <button
@@ -497,23 +501,23 @@ export default function SettingsPage() {
                         className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800"
                       >
                         <Trash2 size={14} />
-                        Use default
+                        {t("Use default")}
                       </button>
                     )}
                   </div>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    JPG, PNG, or WebP up to 5 MB. Admin-only upload.
+                    {t("JPG, PNG, or WebP up to 5 MB. Admin-only upload.")}
                   </p>
                 </section>
 
                 {/* Theme Mode Selector Matrix */}
                 <div className="space-y-3">
-                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Interface Theme Engine</label>
+                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">{t("Interface Theme Engine")}</label>
                   <div className="grid grid-cols-3 gap-2.5 max-w-md">
                     {[
-                      { id: "light", label: "Light", icon: Sun },
-                      { id: "dark", label: "Dark", icon: Moon },
-                      { id: "system", label: "System", icon: Laptop },
+                      { id: "light", label: t("Light"), icon: Sun },
+                      { id: "dark", label: t("Dark"), icon: Moon },
+                      { id: "system", label: t("System"), icon: Laptop },
                     ].map((t) => {
                       const ThemeIcon = t.icon;
                       return (
@@ -541,14 +545,14 @@ export default function SettingsPage() {
                 <div className="space-y-4 pt-2">
                   <div className="flex items-center justify-between p-3.5 bg-slate-50/50 dark:bg-slate-950/20 rounded-xl border border-slate-100 dark:border-slate-800/60 max-w-xl">
                     <div>
-                      <span className="text-sm font-semibold block">Public Open Registration Workspace</span>
-                      <span className="text-xs text-slate-400">Allow third-party users outside your tenant cluster to register account keys.</span>
+                      <span className="text-sm font-semibold block">{t("Public Open Registration Workspace")}</span>
+                      <span className="text-xs text-slate-400">{t("Allow third-party users outside your tenant cluster to register account keys.")}</span>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleToggle("publicRegistration")}
                       disabled={isLoading || isUpdating}
-                      aria-label="Toggle public user registration"
+                      aria-label={t("Toggle public user registration")}
                       aria-pressed={settingsState.publicRegistration}
                       className={`w-11 h-6 rounded-full transition-colors relative outline-none shrink-0 ${settingsState.publicRegistration ? "bg-purple-600" : "bg-slate-200 dark:bg-slate-800"}`}
                     >
@@ -564,7 +568,7 @@ export default function SettingsPage() {
                     disabled={isUpdating || isLoading}
                     className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-purple-600 hover:bg-purple-700 rounded-xl shadow-md active:scale-95 disabled:opacity-50 transition-all min-w-[140px]"
                   >
-                    {isUpdating ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <><span>Commit Parameters</span><Check size={16} /></>}
+                    {isUpdating ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <><span>{t("Commit Parameters")}</span><Check size={16} /></>}
                   </button>
                 </div>
               </form>
@@ -574,13 +578,13 @@ export default function SettingsPage() {
             {activeSection === "localization" && (
               <form onSubmit={(event) => handleSaveChanges(event, "localization")} className="space-y-6 animate-fadeIn">
                 <div className="border-b border-slate-100 dark:border-slate-800 pb-3">
-                  <h3 className="text-base font-bold">Region & Localization</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Adjust standard telemetry timestamps and fiscal formatting properties.</p>
+                  <h3 className="text-base font-bold">{t("Region & Localization")}</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{t("Adjust standard telemetry timestamps and fiscal formatting properties.")}</p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-xl">
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">System Base Currency</label>
+                    <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">{t("System Base Currency")}</label>
                     <select
                       name="currency"
                       value={settingsState.currency}
@@ -596,7 +600,7 @@ export default function SettingsPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Telemetry Timezone Offset</label>
+                    <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">{t("Telemetry Timezone Offset")}</label>
                     <select
                       name="timeZone"
                       value={settingsState.timeZone}
@@ -614,7 +618,7 @@ export default function SettingsPage() {
 
                 <div className="flex justify-end pt-4 border-t border-slate-100 dark:border-slate-800">
                   <button type="submit" disabled={isUpdating || isLoading} className="px-5 py-2.5 text-sm font-semibold text-white bg-purple-600 hover:bg-purple-700 rounded-xl shadow-md transition-all">
-                    {isUpdating ? "Saving..." : "Save Localization Settings"}
+                    {t(isUpdating ? "Saving..." : "Save Localization Settings")}
                   </button>
                 </div>
               </form>
@@ -624,13 +628,13 @@ export default function SettingsPage() {
             {activeSection === "security" && (
               <form onSubmit={(event) => handleSaveChanges(event, "security")} className="space-y-6 animate-fadeIn">
                 <div className="border-b border-slate-100 dark:border-slate-800 pb-3">
-                  <h3 className="text-base font-bold">Authentication & Security Filters</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Enforce enterprise node rulesets and session fallback configurations.</p>
+                  <h3 className="text-base font-bold">{t("Authentication & Security Filters")}</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{t("Enforce enterprise node rulesets and session fallback configurations.")}</p>
                 </div>
 
                 <div className="space-y-4 max-w-xl">
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Maximum Session Inactivity TTL (Minutes)</label>
+                    <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">{t("Maximum Session Inactivity TTL (Minutes)")}</label>
                     <input
                       type="number"
                       name="sessionTimeoutMinutes"
@@ -646,14 +650,14 @@ export default function SettingsPage() {
 
                   <div className="flex items-center justify-between p-3.5 bg-slate-50/50 dark:bg-slate-950/20 rounded-xl border border-slate-100 dark:border-slate-800/60">
                     <div>
-                      <span className="text-sm font-semibold block">Mandate Multi-Factor Authentication (MFA)</span>
-                      <span className="text-xs text-slate-400">Require all administrative roles to secure their profile with an MFA device handshake.</span>
+                      <span className="text-sm font-semibold block">{t("Mandate Multi-Factor Authentication (MFA)")}</span>
+                      <span className="text-xs text-slate-400">{t("Require all administrative roles to secure their profile with an MFA device handshake.")}</span>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleToggle("twoFactorEnforced")}
                       disabled={isLoading || isUpdating}
-                      aria-label="Toggle mandatory multi-factor authentication"
+                      aria-label={t("Toggle mandatory multi-factor authentication")}
                       aria-pressed={settingsState.twoFactorEnforced}
                       className={`w-11 h-6 rounded-full transition-colors relative outline-none shrink-0 ${settingsState.twoFactorEnforced ? "bg-purple-600" : "bg-slate-200 dark:bg-slate-800"}`}
                     >
@@ -665,7 +669,7 @@ export default function SettingsPage() {
                 <div className="max-w-xl rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <h4 className="text-sm font-bold">Authenticator enrollment</h4>
+                      <h4 className="text-sm font-bold">{t("Authenticator enrollment")}</h4>
                       <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                         {mfaEnabled
                           ? "An authenticator app is connected to your administrator account."
@@ -709,8 +713,8 @@ export default function SettingsPage() {
                           maxLength={6}
                           value={mfaCode}
                           onChange={(event) => setMfaCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                          aria-label="Authenticator verification code"
-                          placeholder="6-digit code"
+                          aria-label={t("Authenticator verification code")}
+                          placeholder={t("6-digit code")}
                           className="w-36 rounded-xl border border-slate-200 bg-transparent px-3 py-2 text-sm tracking-widest dark:border-slate-800"
                         />
                         <button
@@ -719,7 +723,7 @@ export default function SettingsPage() {
                           disabled={isMfaUpdating || mfaCode.length !== 6}
                           className="rounded-xl bg-purple-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
                         >
-                          {isMfaUpdating ? "Verifying..." : "Verify and enable"}
+                          {t(isMfaUpdating ? "Verifying..." : "Verify and enable")}
                         </button>
                       </div>
                     </div>
@@ -728,7 +732,7 @@ export default function SettingsPage() {
 
                 <div className="flex justify-end pt-4 border-t border-slate-100 dark:border-slate-800">
                   <button type="submit" disabled={isUpdating || isLoading} className="px-5 py-2.5 text-sm font-semibold text-white bg-purple-600 hover:bg-purple-700 rounded-xl shadow-md transition-all">
-                    {isUpdating ? "Deploying..." : "Enforce Security Architecture"}
+                    {t(isUpdating ? "Deploying..." : "Enforce Security Architecture")}
                   </button>
                 </div>
               </form>
@@ -743,18 +747,18 @@ export default function SettingsPage() {
               >
                 {isBillingLoading && (
                   <p role="status" className="text-sm text-slate-500">
-                    Loading Stripe subscription and invoices...
+                    {t("Loading Stripe subscription and invoices...")}
                   </p>
                 )}
                 <div className="border-b border-slate-100 dark:border-slate-800 pb-3">
-                  <h3 className="text-base font-bold">Subscription & Billing</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Review infrastructure licensing metrics, invoices, and routing addresses.</p>
+                  <h3 className="text-base font-bold">{t("Subscription & Billing")}</h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{t("Review infrastructure licensing metrics, invoices, and routing addresses.")}</p>
                 </div>
 
                 {/* Pricing Tier Card */}
                 <div className="p-4 rounded-2xl border border-purple-100 bg-gradient-to-br from-purple-500/5 to-indigo-500/5 dark:border-purple-900/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 max-w-xl">
                   <div>
-                    <span className="text-xs font-bold text-purple-600 dark:text-purple-400 tracking-wider uppercase">Stripe subscription</span>
+                    <span className="text-xs font-bold text-purple-600 dark:text-purple-400 tracking-wider uppercase">{t("Stripe subscription")}</span>
                     <h4 className="mt-1 font-bold">
                       {billingData.subscription?.planName || "No active subscription"}
                     </h4>
@@ -777,7 +781,7 @@ export default function SettingsPage() {
                 </div>
 
                 <div className="space-y-2 max-w-xl">
-                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Invoicing Contact E-mail</label>
+                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">{t("Invoicing Contact E-mail")}</label>
                   <input
                     type="email"
                     name="billingEmail"
@@ -797,7 +801,7 @@ export default function SettingsPage() {
                       disabled={isUpdating}
                       className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold hover:bg-slate-50 disabled:opacity-50 dark:border-slate-800 dark:hover:bg-slate-800"
                     >
-                      Manage Stripe subscription
+                      {t("Manage Stripe subscription")}
                     </button>
                   ) : (
                     <button
@@ -806,7 +810,7 @@ export default function SettingsPage() {
                       disabled={isUpdating || !billingData.configured}
                       className="rounded-xl bg-purple-600 px-4 py-2 text-xs font-bold text-white hover:bg-purple-700 disabled:opacity-50"
                     >
-                      Start subscription with Stripe
+                      {t("Start subscription with Stripe")}
                     </button>
                   )}
                   <button
@@ -815,14 +819,14 @@ export default function SettingsPage() {
                     disabled={isUpdating || isLoading}
                     className="rounded-xl bg-purple-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
                   >
-                    Save billing contact
+                    {t("Save billing contact")}
                   </button>
                 </div>
 
                 {billingData.invoices?.length > 0 && (
                   <div className="max-w-xl space-y-2">
                     <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500">
-                      Recent invoices
+                      {t("Recent invoices")}
                     </h4>
                     {billingData.invoices.map((invoice) => (
                       <div

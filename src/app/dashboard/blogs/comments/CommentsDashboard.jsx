@@ -12,6 +12,7 @@ import {
   Search,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { useDashboardTranslation } from "@/app/dashboard/DashboardSettingsContext";
 
 const EMPTY_COUNTS = { total: 0, visible: 0, hidden: 0 };
 
@@ -25,6 +26,7 @@ function formatDate(value) {
 }
 
 export default function CommentsDashboard() {
+  const { t } = useDashboardTranslation();
   const [comments, setComments] = useState([]);
   const [counts, setCounts] = useState(EMPTY_COUNTS);
   const [pagination, setPagination] = useState({
@@ -119,13 +121,13 @@ export default function CommentsDashboard() {
       <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 dark:border-slate-800 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-700 dark:text-blue-400">
-            Blog management
+            {t("Blogs Management")}
           </p>
           <h1 className="mt-1 text-2xl font-black tracking-tight sm:text-3xl">
-            Comment moderation
+            {t("Comment moderation")}
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Review comments and control which ones appear publicly.
+            {t("Review comments and control which ones appear publicly.")}
           </p>
         </div>
         <button
@@ -135,7 +137,7 @@ export default function CommentsDashboard() {
           className="inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 sm:self-auto"
         >
           <RefreshCw size={15} className={isLoading ? "animate-spin" : ""} />
-          Refresh
+          {t("Refresh")}
         </button>
       </header>
 
@@ -150,7 +152,7 @@ export default function CommentsDashboard() {
             className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
           >
             <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
-              {label}
+              {t(label)}
             </p>
             <p className="mt-1 text-2xl font-bold">{count}</p>
           </div>
@@ -161,7 +163,7 @@ export default function CommentsDashboard() {
         <div className="flex flex-col gap-3 border-b border-slate-100 p-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
           <form onSubmit={applySearch} className="flex min-w-0 flex-1 gap-2">
             <label htmlFor="comment-search" className="sr-only">
-              Search comment text
+              {t("Search comment text")}
             </label>
             <div className="relative min-w-0 flex-1">
               <Search
@@ -174,7 +176,7 @@ export default function CommentsDashboard() {
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
                 maxLength={100}
-                placeholder="Search comment text..."
+                placeholder={t("Search comment text...")}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm outline-none transition focus:border-blue-400 focus:ring-4 focus:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-950"
               />
             </div>
@@ -182,12 +184,12 @@ export default function CommentsDashboard() {
               type="submit"
               className="rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-800"
             >
-              Search
+              {t("Search")}
             </button>
           </form>
 
           <label className="flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-300">
-            Status
+            {t("Status")}
             <select
               value={status}
               onChange={(event) => {
@@ -210,14 +212,14 @@ export default function CommentsDashboard() {
         ) : isLoading ? (
           <div className="flex items-center justify-center gap-3 p-12 text-sm text-slate-500">
             <RefreshCw size={16} className="animate-spin" />
-            Loading comments...
+            {t("Loading comments...")}
           </div>
         ) : comments.length === 0 ? (
           <div className="flex flex-col items-center px-5 py-14 text-center">
             <MessageSquare size={28} aria-hidden="true" className="text-slate-300" />
-            <p className="mt-3 font-semibold">No comments found</p>
+            <p className="mt-3 font-semibold">{t("No comments found")}</p>
             <p className="mt-1 text-sm text-slate-500">
-              Try a different status or search term.
+              {t("Try a different status or search term.")}
             </p>
           </div>
         ) : (
@@ -244,7 +246,7 @@ export default function CommentsDashboard() {
                               : "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"
                           }`}
                         >
-                          {isHidden ? "Hidden" : "Visible"}
+                          {t(isHidden ? "Hidden" : "Visible")}
                         </span>
                       </div>
                       <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700 dark:text-slate-300">
@@ -261,10 +263,10 @@ export default function CommentsDashboard() {
                             rel="noreferrer"
                             className="max-w-full truncate font-medium text-blue-700 hover:underline dark:text-blue-400"
                           >
-                            {comment.blog.title || "View article"}
+                            {comment.blog.title || t("View article")}
                           </Link>
                         ) : (
-                          <span>Article unavailable</span>
+                          <span>{t("Article unavailable")}</span>
                         )}
                       </div>
                     </div>
@@ -280,10 +282,10 @@ export default function CommentsDashboard() {
                     >
                       {isHidden ? <Eye size={15} /> : <EyeOff size={15} />}
                       {updatingId === comment._id
-                        ? "Updating..."
+                        ? t("Updating...")
                         : isHidden
-                          ? "Make visible"
-                          : "Hide comment"}
+                          ? t("Make visible")
+                          : t("Hide comment")}
                     </button>
                   </div>
                 </li>
@@ -295,14 +297,14 @@ export default function CommentsDashboard() {
         {!loadError && pagination.total > 0 && (
           <div className="flex flex-col gap-3 border-t border-slate-100 px-4 py-3 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-slate-500">
-              Page {pagination.page} of {totalPages} · {pagination.total} comments
+              {t("Page")} {pagination.page} {t("of")} {totalPages} · {pagination.total} {t("comments")}
             </p>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setPage((current) => Math.max(1, current - 1))}
                 disabled={page <= 1 || isLoading}
-                aria-label="Previous page"
+                aria-label={t("Previous page")}
                 className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 disabled:opacity-40 dark:border-slate-700 dark:text-slate-300"
               >
                 <ChevronLeft size={17} />
@@ -311,7 +313,7 @@ export default function CommentsDashboard() {
                 type="button"
                 onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
                 disabled={page >= totalPages || isLoading}
-                aria-label="Next page"
+                aria-label={t("Next page")}
                 className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 text-slate-600 disabled:opacity-40 dark:border-slate-700 dark:text-slate-300"
               >
                 <ChevronRight size={17} />

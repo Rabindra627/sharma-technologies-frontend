@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import { useDashboardTranslation } from "@/app/dashboard/DashboardSettingsContext";
 
 // Updated mock data matching Mongoose schema fields
 const INITIAL_USERS = [
@@ -37,6 +38,7 @@ const INITIAL_USERS = [
 ];
 
 export default function ManageUsersPage() {
+  const { locale, t } = useDashboardTranslation();
   const [users, setUsers] = useState(INITIAL_USERS);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -243,7 +245,7 @@ export default function ManageUsersPage() {
 
   const formatDate = (isoString) => {
     if (!isoString) return "N/A";
-    return new Date(isoString).toLocaleDateString("en-US", {
+    return new Date(isoString).toLocaleDateString(locale, {
       month: "short",
       day: "2-digit",
       year: "numeric",
@@ -258,10 +260,10 @@ export default function ManageUsersPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
           <div>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
-              User Directory
+              {t("User Directory")}
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-              Manage user identities, access roles, and account statuses.
+              {t("Manage user identities, access roles, and account statuses.")}
             </p>
           </div>
 
@@ -270,7 +272,7 @@ export default function ManageUsersPage() {
               onClick={handleRefresh}
               disabled={isRefreshing}
               className="inline-flex items-center justify-center p-2.5 rounded-xl border border-slate-200 bg-white shadow-sm hover:bg-slate-50 active:scale-95 transition-all text-slate-600 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 disabled:opacity-50"
-              title="Refresh Directory"
+              title={t("Refresh Directory")}
             >
               <svg
                 className={`w-5 h-5 ${isRefreshing ? "animate-spin text-blue-500" : ""}`}
@@ -304,7 +306,7 @@ export default function ManageUsersPage() {
                   d="M19 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM4 19.235v-.11a6.375 6.375 0 0112.75 0v.109A12.318 12.318 0 0110.374 21c-2.331 0-4.512-.645-6.374-1.766z"
                 />
               </svg>
-              <span>Add New User</span>
+              <span>{t("Add New User")}</span>
             </button>
           </div>
         </div>
@@ -325,7 +327,7 @@ export default function ManageUsersPage() {
                 setSearchQuery(e.target.value);
                 setCurrentPage(1);
               }}
-              placeholder="Search by name or email..."
+              placeholder={t("Search by name or email...")}
               className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 bg-slate-50/50 dark:bg-slate-950 dark:border-slate-800 text-sm focus:outline-none focus:border-blue-500 transition-colors"
             />
           </div>
@@ -340,9 +342,9 @@ export default function ManageUsersPage() {
               }}
               className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 dark:bg-slate-950 dark:border-slate-800 text-xs font-medium focus:outline-none focus:border-blue-500 cursor-pointer"
             >
-              <option value="ALL">All Roles</option>
-              <option value="ADMIN">Admin</option>
-              <option value="USER">User</option>
+              <option value="ALL">{t("All Roles")}</option>
+              <option value="ADMIN">{t("Admin")}</option>
+              <option value="USER">{t("User")}</option>
             </select>
 
             <select
@@ -353,9 +355,9 @@ export default function ManageUsersPage() {
               }}
               className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 dark:bg-slate-950 dark:border-slate-800 text-xs font-medium focus:outline-none focus:border-blue-500 cursor-pointer"
             >
-              <option value="ALL">All Statuses</option>
-              <option value="ACTIVE">Active Only</option>
-              <option value="DISABLED">Disabled Only</option>
+              <option value="ALL">{t("All Statuses")}</option>
+              <option value="ACTIVE">{t("Active Only")}</option>
+              <option value="DISABLED">{t("Disabled Only")}</option>
             </select>
 
             {(searchQuery || roleFilter !== "ALL" || statusFilter !== "ALL") && (
@@ -367,7 +369,7 @@ export default function ManageUsersPage() {
                 }}
                 className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline px-2 py-1 whitespace-nowrap"
               >
-                Reset Filters
+                {t("Reset Filters")}
               </button>
             )}
           </div>
@@ -384,7 +386,7 @@ export default function ManageUsersPage() {
                     className="py-4 px-6 cursor-pointer hover:text-blue-600 transition-colors select-none"
                   >
                     <div className="flex items-center gap-1.5">
-                      <span>User Profile</span>
+                      <span>{t("User Profile")}</span>
                       {sortField === "name" && (
                         <span className="text-blue-500">{sortOrder === "asc" ? "↑" : "↓"}</span>
                       )}
@@ -395,7 +397,7 @@ export default function ManageUsersPage() {
                     className="py-4 px-6 cursor-pointer hover:text-blue-600 transition-colors select-none"
                   >
                     <div className="flex items-center gap-1.5">
-                      <span>Role</span>
+                      <span>{t("Role")}</span>
                       {sortField === "role" && (
                         <span className="text-blue-500">{sortOrder === "asc" ? "↑" : "↓"}</span>
                       )}
@@ -406,7 +408,7 @@ export default function ManageUsersPage() {
                     className="py-4 px-6 cursor-pointer hover:text-blue-600 transition-colors select-none"
                   >
                     <div className="flex items-center gap-1.5">
-                      <span>Status</span>
+                      <span>{t("Status")}</span>
                       {sortField === "active" && (
                         <span className="text-blue-500">{sortOrder === "asc" ? "↑" : "↓"}</span>
                       )}
@@ -417,13 +419,13 @@ export default function ManageUsersPage() {
                     className="py-4 px-6 cursor-pointer hover:text-blue-600 transition-colors select-none"
                   >
                     <div className="flex items-center gap-1.5">
-                      <span>Joined Date</span>
+                      <span>{t("Joined Date")}</span>
                       {sortField === "createdAt" && (
                         <span className="text-blue-500">{sortOrder === "asc" ? "↑" : "↓"}</span>
                       )}
                     </div>
                   </th>
-                  <th className="py-4 px-6 text-right">Actions</th>
+                  <th className="py-4 px-6 text-right">{t("Actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70 text-sm">
@@ -478,7 +480,7 @@ export default function ManageUsersPage() {
                           <span
                             className={`w-1.5 h-1.5 rounded-full ${user.active ? "bg-emerald-500 animate-pulse" : "bg-slate-400"}`}
                           />
-                          {user.active ? "Active" : "Disabled"}
+                          {t(user.active ? "Active" : "Disabled")}
                         </span>
                       </td>
                       <td className="py-4 px-6 text-slate-500 dark:text-slate-400 text-xs">
@@ -489,7 +491,7 @@ export default function ManageUsersPage() {
                           <button
                             onClick={() => handleOpenEditModal(user)}
                             className="p-2 rounded-xl text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-all active:scale-90"
-                            title="Edit User"
+                            title={t("Edit User")}
                           >
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
@@ -498,7 +500,7 @@ export default function ManageUsersPage() {
                           <button
                             onClick={() => handleDeleteUser(user._id)}
                             className="p-2 rounded-xl text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-all active:scale-90"
-                            title="Delete User"
+                            title={t("Delete User")}
                           >
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -511,7 +513,7 @@ export default function ManageUsersPage() {
                 ) : (
                   <tr>
                     <td colSpan="5" className="text-center py-12 text-slate-400 text-sm">
-                      No matching user records found.
+                      {t("No matching user records found.")}
                     </td>
                   </tr>
                 )}
@@ -523,9 +525,9 @@ export default function ManageUsersPage() {
           {!isLoading && filteredAndSortedUsers.length > 0 && (
             <div className="flex items-center justify-between px-6 py-3.5 bg-slate-50/50 dark:bg-slate-900/50 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500">
               <div>
-                Showing <span className="font-semibold">{(currentPage - 1) * pageSize + 1}</span> to{" "}
-                <span className="font-semibold">{Math.min(currentPage * pageSize, filteredAndSortedUsers.length)}</span> of{" "}
-                <span className="font-semibold">{filteredAndSortedUsers.length}</span> results
+                {t("Showing")} <span className="font-semibold">{(currentPage - 1) * pageSize + 1}</span> {t("to")}{" "}
+                <span className="font-semibold">{Math.min(currentPage * pageSize, filteredAndSortedUsers.length)}</span> {t("of")}{" "}
+                <span className="font-semibold">{filteredAndSortedUsers.length}</span> {t("results")}
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -533,17 +535,17 @@ export default function ManageUsersPage() {
                   disabled={currentPage === 1}
                   className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 disabled:opacity-40 hover:bg-slate-50 transition-colors"
                 >
-                  Previous
+                  {t("Previous")}
                 </button>
                 <span className="font-medium px-1">
-                  Page {currentPage} of {totalPages}
+                  {t("Page")} {currentPage} {t("of")} {totalPages}
                 </span>
                 <button
                   onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
                   disabled={currentPage === totalPages}
                   className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 disabled:opacity-40 hover:bg-slate-50 transition-colors"
                 >
-                  Next
+                  {t("Next")}
                 </button>
               </div>
             </div>
@@ -597,7 +599,7 @@ export default function ManageUsersPage() {
 
                 <div className="flex items-center justify-between text-xs border-t border-slate-100 dark:border-slate-800/60 pt-3">
                   <div>
-                    <span className="text-slate-400 dark:text-slate-500 block mb-1 font-medium">Role</span>
+                    <span className="text-slate-400 dark:text-slate-500 block mb-1 font-medium">{t("Role")}</span>
                     <span className={`inline-flex items-center px-2 py-0.5 rounded-full font-semibold border ${getRoleStyle(user.role)}`}>
                       {user.role}
                     </span>
@@ -607,19 +609,19 @@ export default function ManageUsersPage() {
                     <span className="text-slate-400 dark:text-slate-500 block mb-1 font-medium">Status</span>
                     <span className={`inline-flex items-center gap-1.5 font-medium ${user.active ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400 dark:text-slate-500"}`}>
                       <span className={`w-1.5 h-1.5 rounded-full ${user.active ? "bg-emerald-500" : "bg-slate-400"}`} />
-                      {user.active ? "Active" : "Disabled"}
+                      {t(user.active ? "Active" : "Disabled")}
                     </span>
                   </div>
                 </div>
 
                 <div className="text-xxs text-slate-400 dark:text-slate-500 font-mono text-left pt-1">
-                  Joined: {formatDate(user.createdAt)}
+                  {t("Joined")}: {formatDate(user.createdAt)}
                 </div>
               </div>
             ))
           ) : !isLoading ? (
             <div className="text-center py-12 text-slate-400 text-sm bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
-              No matching profiles found.
+              {t("No matching profiles found.")}
             </div>
           ) : null}
         </div>
@@ -631,7 +633,7 @@ export default function ManageUsersPage() {
           <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden transform transition-all">
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800">
               <h3 className="text-lg font-bold">
-                {editingUser ? "Edit User Profile" : "Create New User"}
+                {t(editingUser ? "Edit User Profile" : "Create New User")}
               </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
@@ -646,14 +648,14 @@ export default function ManageUsersPage() {
             <form onSubmit={handleFormSubmit} className="p-6 space-y-4">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
-                  Full Name
+                  {t("Full Name")}
                 </label>
                 <input
                   type="text"
                   name="name"
                   value={formData.name}
                   onChange={handleInputChange}
-                  placeholder="e.g. Sarah Connor"
+                  placeholder={t("e.g. Sarah Connor")}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-transparent text-sm focus:outline-none focus:border-blue-500 dark:border-slate-800 dark:bg-slate-950"
                   required
                 />
@@ -661,7 +663,7 @@ export default function ManageUsersPage() {
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
-                  Email Address
+                  {t("Email Address")}
                 </label>
                 <input
                   type="email"
@@ -676,7 +678,7 @@ export default function ManageUsersPage() {
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
-                  Password {editingUser && "(Leave blank to keep current)"}
+                  {t("Password")} {editingUser && t("(Leave blank to keep current)")}
                 </label>
                 <input
                   type="password"
@@ -692,7 +694,7 @@ export default function ManageUsersPage() {
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
-                  Avatar URL
+                  {t("Avatar URL")}
                 </label>
                 <input
                   type="url"
@@ -707,7 +709,7 @@ export default function ManageUsersPage() {
               <div className="grid grid-cols-2 gap-4 items-center">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
-                    Role
+                    {t("Role")}
                   </label>
                   <select
                     name="role"
@@ -730,7 +732,7 @@ export default function ManageUsersPage() {
                       className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 dark:border-slate-800"
                     />
                     <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                      Account Active
+                      {t("Account Active")}
                     </span>
                   </label>
                 </div>
@@ -742,13 +744,13 @@ export default function ManageUsersPage() {
                   onClick={() => setIsModalOpen(false)}
                   className="px-4 py-2 text-sm font-semibold rounded-xl border border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800 transition-colors"
                 >
-                  Cancel
+                  {t("Cancel")}
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-md active:scale-95 transition-all"
                 >
-                  {editingUser ? "Save Changes" : "Create User"}
+                  {t(editingUser ? "Save Changes" : "Create User")}
                 </button>
               </div>
             </form>

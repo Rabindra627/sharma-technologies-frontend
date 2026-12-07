@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import AnalyticsPage from "@/app/dashboard/AnalyticsPage";
 import DashboardCards from "@/app/dashboard/DashboardCards";
+import { useDashboardTranslation } from "@/app/dashboard/DashboardSettingsContext";
 
 export default function Dashboard() {
+  const { t } = useDashboardTranslation();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -62,10 +64,10 @@ export default function Dashboard() {
     <div className="space-y-3">
       <header>
         <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-          Dashboard
+          {t("Dashboard")}
         </h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          Business overview
+          {t("Business overview")}
         </p>
       </header>
 

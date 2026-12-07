@@ -18,7 +18,10 @@ import {
   Users,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import { useDashboardAccess } from "@/app/dashboard/DashboardSettingsContext";
+import {
+  useDashboardAccess,
+  useDashboardTranslation,
+} from "@/app/dashboard/DashboardSettingsContext";
 import RecordAssignmentEditor from "@/app/dashboard/RecordAssignmentEditor";
 import useDashboardUsers from "@/app/dashboard/useDashboardUsers";
 
@@ -53,11 +56,11 @@ const EMPTY_COUNTS = {
   hired: 0,
 };
 
-function formatDate(value) {
+function formatDate(value, locale) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Date unavailable";
 
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date);
@@ -65,6 +68,7 @@ function formatDate(value) {
 
 export default function CareerApplicationsPage() {
   const { isAdmin } = useDashboardAccess();
+  const { locale, t } = useDashboardTranslation();
   const { users: dashboardUsers, error: usersError } = useDashboardUsers();
   const [applications, setApplications] = useState([]);
   const [counts, setCounts] = useState(EMPTY_COUNTS);
@@ -187,13 +191,13 @@ export default function CareerApplicationsPage() {
         <div>
           <div className="flex items-center gap-2 text-sm font-semibold text-blue-700">
             <Briefcase size={17} aria-hidden="true" />
-            Hiring workspace
+            {t("Hiring workspace")}
           </div>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-950">
-            Career applications
+            {t("Career applications")}
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Review candidates, manage application status, and securely download resumes.
+            {t("Review candidates, manage application status, and securely download resumes.")}
           </p>
         </div>
         <button
@@ -207,11 +211,11 @@ export default function CareerApplicationsPage() {
             aria-hidden="true"
             className={isLoading ? "animate-spin" : ""}
           />
-          Refresh
+          {t("Refresh")}
         </button>
       </header>
 
-      <section aria-label="Application totals" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label={t("Application totals")} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[
           {
             label: "Total applications",
@@ -246,7 +250,7 @@ export default function CareerApplicationsPage() {
               <Icon size={19} aria-hidden="true" />
             </span>
             <div>
-              <p className="text-sm text-slate-500">{label}</p>
+              <p className="text-sm text-slate-500">{t(label)}</p>
               <p className="text-2xl font-bold tracking-tight text-slate-900">{value}</p>
             </div>
           </article>
@@ -265,13 +269,13 @@ export default function CareerApplicationsPage() {
               type="search"
               value={searchInput}
               onChange={(event) => setSearchInput(event.target.value)}
-              placeholder="Search name, email, or area..."
-              aria-label="Search career applications"
+              placeholder={t("Search name, email, or area...")}
+              aria-label={t("Search career applications")}
               className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-4 text-sm outline-none transition focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
             />
           </div>
 
-          <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter by application status">
+          <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label={t("Filter by application status")}>
             {filters.map((filter) => (
               <button
                 key={filter.value}
@@ -287,7 +291,7 @@ export default function CareerApplicationsPage() {
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200"
                 }`}
               >
-                {filter.label}
+                {t(filter.label)}
                 <span
                   className={`rounded-full px-1.5 py-0.5 text-[10px] ${
                     statusFilter === filter.value
@@ -318,10 +322,10 @@ export default function CareerApplicationsPage() {
               <FileText size={22} aria-hidden="true" />
             </span>
             <h2 className="mt-4 text-base font-semibold text-slate-900">
-              No applications found
+              {t("No applications found")}
             </h2>
             <p className="mt-1 text-sm text-slate-500">
-              Try another search or status filter.
+              {t("Try another search or status filter.")}
             </p>
           </div>
         ) : (
@@ -356,7 +360,7 @@ export default function CareerApplicationsPage() {
                       )}
                       <span className="inline-flex items-center gap-2 text-slate-500">
                         <CalendarDays size={15} aria-hidden="true" />
-                        {formatDate(application.createdAt)}
+                        {formatDate(application.createdAt, locale)}
                       </span>
                     </div>
 

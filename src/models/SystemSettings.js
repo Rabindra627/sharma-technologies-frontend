@@ -17,6 +17,11 @@ const SystemSettingsSchema = new mongoose.Schema(
       trim: true,
       default: "",
     },
+    language: {
+      type: String,
+      enum: ["en", "ne", "hi"],
+      default: "en",
+    },
     theme: {
       type: String,
       enum: ["light", "dark", "system"],

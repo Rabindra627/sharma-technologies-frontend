@@ -1,12 +1,16 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { useDashboardAccess } from "@/app/dashboard/DashboardSettingsContext";
+import {
+  useDashboardAccess,
+  useDashboardTranslation,
+} from "@/app/dashboard/DashboardSettingsContext";
 import RecordAssignmentEditor from "@/app/dashboard/RecordAssignmentEditor";
 import useDashboardUsers from "@/app/dashboard/useDashboardUsers";
 
 export default function EnquiriesPage() {
   const { isAdmin } = useDashboardAccess();
+  const { t } = useDashboardTranslation();
   const { users: dashboardUsers, error: usersError } = useDashboardUsers();
   const [enquiries, setEnquiries] = useState([]);
   const [selectedEnquiry, setSelectedEnquiry] = useState(null);
@@ -182,8 +186,8 @@ export default function EnquiriesPage() {
         {/* Header Block */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Enquiry Inbox</h1>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Evaluate priority tickets, search records, and manage enterprise enquiries.</p>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">{t("Enquiry Inbox")}</h1>
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">{t("Evaluate priority tickets, search records, and manage enterprise enquiries.")}</p>
           </div>
 
           <div className="flex items-center justify-between md:justify-end gap-3 w-full md:w-auto">
@@ -195,7 +199,7 @@ export default function EnquiriesPage() {
                   onClick={() => { setFilterStage(stg); setCurrentPage(1); }}
                   className={`px-3 py-1.5 rounded-lg transition-all ${filterStage === stg ? "bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm" : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"}`}
                 >
-                  {stg}
+                  {t(stg)}
                 </button>
               ))}
             </div>
@@ -204,7 +208,7 @@ export default function EnquiriesPage() {
               onClick={handleRefresh}
               disabled={isRefreshing}
               className="inline-flex items-center justify-center p-2.5 rounded-xl border border-slate-200 bg-white shadow-sm hover:bg-slate-50 active:scale-95 transition-all text-slate-600 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-400 dark:hover:bg-slate-800"
-              title="Refresh Queue"
+              title={t("Refresh Queue")}
             >
               <svg className={`w-5 h-5 ${isRefreshing ? "animate-spin text-indigo-500" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
@@ -233,7 +237,7 @@ export default function EnquiriesPage() {
               type="text"
               value={searchQuery}
               onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
-              placeholder="Search sender, company, message..."
+              placeholder={t("Search sender, company, message...")}
               className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 bg-slate-50/50 dark:bg-slate-950 dark:border-slate-800 text-sm focus:outline-none focus:border-blue-500 transition-colors"
             />
           </div>
@@ -245,10 +249,10 @@ export default function EnquiriesPage() {
               onChange={(e) => { setFilterStage(e.target.value); setCurrentPage(1); }}
               className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 dark:bg-slate-950 dark:border-slate-800 text-xs font-medium focus:outline-none focus:border-blue-500 cursor-pointer"
             >
-              <option value="All">All Stages</option>
-              <option value="Unread">Unread</option>
-              <option value="In Progress">In Progress</option>
-              <option value="Resolved">Resolved</option>
+              <option value="All">{t("All Stages")}</option>
+              <option value="Unread">{t("Unread")}</option>
+              <option value="In Progress">{t("In Progress")}</option>
+              <option value="Resolved">{t("Resolved")}</option>
             </select>
 
             <select
@@ -256,11 +260,11 @@ export default function EnquiriesPage() {
               onChange={(e) => { setFilterPriority(e.target.value); setCurrentPage(1); }}
               className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 dark:bg-slate-950 dark:border-slate-800 text-xs font-medium focus:outline-none focus:border-blue-500 cursor-pointer"
             >
-              <option value="All">All Priorities</option>
-              <option value="Critical">Critical</option>
-              <option value="High">High</option>
-              <option value="Medium">Medium</option>
-              <option value="Low">Low</option>
+              <option value="All">{t("All Priorities")}</option>
+              <option value="Critical">{t("Critical")}</option>
+              <option value="High">{t("High")}</option>
+              <option value="Medium">{t("Medium")}</option>
+              <option value="Low">{t("Low")}</option>
             </select>
 
             {(searchQuery || filterStage !== "All" || filterPriority !== "All") && (
@@ -268,7 +272,7 @@ export default function EnquiriesPage() {
                 onClick={() => { setSearchQuery(""); setFilterStage("All"); setFilterPriority("All"); setCurrentPage(1); }}
                 className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline px-2 py-1 whitespace-nowrap"
               >
-                Reset Filters
+                {t("Reset Filters")}
               </button>
             )}
           </div>
@@ -285,7 +289,7 @@ export default function EnquiriesPage() {
                     className="py-4 px-6 w-1/4 cursor-pointer hover:text-blue-600 transition-colors select-none"
                   >
                     <div className="flex items-center gap-1.5">
-                      <span>Sender Information</span>
+                      <span>{t("Sender Information")}</span>
                       {sortField === "sender" && <span className="text-blue-500">{sortOrder === "asc" ? "↑" : "↓"}</span>}
                     </div>
                   </th>
@@ -294,7 +298,7 @@ export default function EnquiriesPage() {
                     className="py-4 px-6 w-2/5 cursor-pointer hover:text-blue-600 transition-colors select-none"
                   >
                     <div className="flex items-center gap-1.5">
-                      <span>Subject & Intent Header</span>
+                      <span>{t("Subject & Intent Header")}</span>
                       {sortField === "subject" && <span className="text-blue-500">{sortOrder === "asc" ? "↑" : "↓"}</span>}
                     </div>
                   </th>
@@ -303,7 +307,7 @@ export default function EnquiriesPage() {
                     className="py-4 px-6 cursor-pointer hover:text-blue-600 transition-colors select-none"
                   >
                     <div className="flex items-center gap-1.5">
-                      <span>Priority</span>
+                      <span>{t("Priority")}</span>
                       {sortField === "priority" && <span className="text-blue-500">{sortOrder === "asc" ? "↑" : "↓"}</span>}
                     </div>
                   </th>
@@ -312,11 +316,11 @@ export default function EnquiriesPage() {
                     className="py-4 px-6 cursor-pointer hover:text-blue-600 transition-colors select-none"
                   >
                     <div className="flex items-center gap-1.5">
-                      <span>Received</span>
+                      <span>{t("Received")}</span>
                       {sortField === "createdAt" && <span className="text-blue-500">{sortOrder === "asc" ? "↑" : "↓"}</span>}
                     </div>
                   </th>
-                  <th className="py-4 px-6 text-right">Actions</th>
+                  <th className="py-4 px-6 text-right">{t("Actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 text-sm">
@@ -364,7 +368,7 @@ export default function EnquiriesPage() {
                         <button 
                           onClick={(e) => handleArchive(enq.id || enq._id, e)}
                           className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/15 active:scale-95 transition-all"
-                          title="Archive Ticket"
+                          title={t("Archive Ticket")}
                         >
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.34 6m-4.74 0l-.34-6m4.74-3H8.11m7.13 0a2 2 0 011.99 2v1h1.01m-10.14 0H4.62m2.41 0h10.14m-10.14 0V7a2 2 0 012-2h4a2 2 0 012 2v3m0 0h1.01" />
@@ -470,7 +474,7 @@ export default function EnquiriesPage() {
           {/* Mobile Pagination Control */}
           {!isLoading && filteredAndSortedEnquiries.length > 0 && (
             <div className="flex items-center justify-between px-2 pt-2 text-xs text-slate-500">
-              <span>Page {currentPage} of {totalPages}</span>
+              <span>{t("Page")} {currentPage} {t("of")} {totalPages}</span>
               <div className="flex gap-2">
                 <button
                   onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
@@ -502,7 +506,7 @@ export default function EnquiriesPage() {
             <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/50">
               <div>
                 <span className="text-xxs font-mono font-bold tracking-widest text-slate-400 block uppercase mb-1">{selectedEnquiry.id || selectedEnquiry._id}</span>
-                <h3 className="text-base font-bold text-slate-900 dark:text-slate-50">Enquiry Workspace</h3>
+                <h3 className="text-base font-bold text-slate-900 dark:text-slate-50">{t("Enquiry Workspace")}</h3>
               </div>
               <button 
                 onClick={() => setSelectedEnquiry(null)}
@@ -518,7 +522,7 @@ export default function EnquiriesPage() {
             <div className="p-6 flex-1 overflow-y-auto space-y-6 text-sm">
               <div className="bg-slate-50 dark:bg-slate-950/40 p-4 rounded-2xl border border-slate-200/40 dark:border-slate-800/60 space-y-3">
                 <div>
-                  <label className="text-xxs font-bold text-slate-400 uppercase tracking-wider block mb-0.5">Sender Profile</label>
+                  <label className="text-xxs font-bold text-slate-400 uppercase tracking-wider block mb-0.5">{t("Sender Profile")}</label>
                   <span className="text-base font-bold block text-slate-800 dark:text-slate-100">{selectedEnquiry.sender}</span>
                   <span className="text-xs text-slate-500 dark:text-slate-400">{selectedEnquiry.company}</span>
                 </div>
@@ -531,7 +535,7 @@ export default function EnquiriesPage() {
               </div>
 
               <div className="space-y-2">
-                <label className="text-xxs font-bold text-slate-400 uppercase tracking-wider block">Message Intent Topic</label>
+                <label className="text-xxs font-bold text-slate-400 uppercase tracking-wider block">{t("Message Intent Topic")}</label>
                 <h4 className="text-md font-bold text-slate-900 dark:text-slate-50 leading-snug">{selectedEnquiry.subject}</h4>
                 <p className="text-slate-600 dark:text-slate-300 leading-relaxed bg-slate-50/40 dark:bg-slate-900 p-4 rounded-xl border border-slate-100 dark:border-slate-800 font-medium select-text whitespace-pre-wrap">
                   {selectedEnquiry.message}
@@ -540,7 +544,7 @@ export default function EnquiriesPage() {
 
               {/* Status Update Actions */}
               <div className="space-y-2.5 pt-4 border-t border-slate-100 dark:border-slate-800">
-                <label className="text-xxs font-bold text-slate-400 uppercase tracking-wider block">Workflow Dispatch Stage</label>
+                <label className="text-xxs font-bold text-slate-400 uppercase tracking-wider block">{t("Workflow Dispatch Stage")}</label>
                 <div className="grid grid-cols-3 gap-2">
                   {["Unread", "In Progress", "Resolved"].map((stage) => (
                     <button

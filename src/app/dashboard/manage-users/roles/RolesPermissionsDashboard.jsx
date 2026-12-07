@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { LockKeyhole, Plus, Save, ShieldCheck, Trash2, Users } from "lucide-react";
 import toast from "react-hot-toast";
 import { DASHBOARD_MODULES } from "@/lib/dashboardModules";
+import { useDashboardTranslation } from "@/app/dashboard/DashboardSettingsContext";
 
 const EMPTY_ROLE = { name: "", description: "", modules: [] };
 
@@ -40,6 +41,7 @@ function createAssignmentDrafts(users) {
 }
 
 export default function RolesPermissionsDashboard() {
+  const { t } = useDashboardTranslation();
   const [roles, setRoles] = useState([]);
   const [users, setUsers] = useState([]);
   const [assignmentDrafts, setAssignmentDrafts] = useState({});
@@ -140,7 +142,7 @@ export default function RolesPermissionsDashboard() {
         }
       );
       const result = await readJson(response, "Unable to save role.");
-      toast.success(isCreatingRole ? "Role created." : "Role updated.");
+      toast.success(t(isCreatingRole ? "Role created." : "Role updated."));
       setIsCreatingRole(false);
       setSelectedRoleId(result.data._id);
       await loadData();
@@ -160,7 +162,7 @@ export default function RolesPermissionsDashboard() {
         credentials: "include",
       });
       await readJson(response, "Unable to delete role.");
-      toast.success("Role deleted.");
+      toast.success(t("Role deleted."));
       setSelectedRoleId("");
       setRoleDraft(EMPTY_ROLE);
       await loadData();
@@ -192,7 +194,7 @@ export default function RolesPermissionsDashboard() {
         body: JSON.stringify({ roleIds: assignmentDrafts[userId] || [] }),
       });
       await readJson(response, "Unable to update user roles.");
-      toast.success("User roles saved.");
+      toast.success(t("User roles saved."));
     } catch (saveError) {
       setError(saveError.message || "Unable to update user roles.");
     } finally {
@@ -206,10 +208,10 @@ export default function RolesPermissionsDashboard() {
         <div>
           <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight sm:text-2xl">
             <ShieldCheck className="h-6 w-6 text-purple-600 dark:text-purple-400" />
-            Roles &amp; Permissions
+            {t("Roles & Permissions")}
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Create roles, grant dashboard module access, and assign multiple roles to users.
+            {t("Create roles, grant dashboard module access, and assign multiple roles to users.")}
           </p>
         </div>
         <button
@@ -218,7 +220,7 @@ export default function RolesPermissionsDashboard() {
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-purple-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-purple-700"
         >
           <Plus size={16} />
-          Create role
+          {t("Create role")}
         </button>
       </header>
 
@@ -231,16 +233,16 @@ export default function RolesPermissionsDashboard() {
       <div className="grid gap-5 xl:grid-cols-[minmax(240px,0.8fr)_minmax(0,1.8fr)]">
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-bold">Configured roles</h2>
+            <h2 className="font-bold">{t("Configured roles")}</h2>
             <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold dark:bg-slate-800">
               {roles.length}
             </span>
           </div>
           {isLoading ? (
-            <p className="py-5 text-sm text-slate-500">Loading roles...</p>
+            <p className="py-5 text-sm text-slate-500">{t("Loading roles...")}</p>
           ) : roles.length === 0 ? (
             <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500 dark:bg-slate-950">
-              No custom roles yet. Create one to define module access.
+              {t("No custom roles yet. Create one to define module access.")}
             </p>
           ) : (
             <div className="space-y-2">
@@ -262,10 +264,10 @@ export default function RolesPermissionsDashboard() {
                     </span>
                   </span>
                   <span className="mt-1 block line-clamp-2 text-xs text-slate-500 dark:text-slate-400">
-                    {role.description || "No responsibility summary."}
+                    {role.description || t("No responsibility summary.")}
                   </span>
                   <span className="mt-2 block text-[11px] text-purple-700 dark:text-purple-300">
-                    {(role.modules || []).length} module(s)
+                    {(role.modules || []).length} {t("module(s)")}
                   </span>
                 </button>
               ))}
@@ -277,10 +279,10 @@ export default function RolesPermissionsDashboard() {
           <div className="mb-4 flex items-center justify-between gap-3">
             <div>
               <h2 className="font-bold">
-                {isCreatingRole ? "Create a role" : selectedRole ? "Edit role access" : "Select a role"}
+                {t(isCreatingRole ? "Create a role" : selectedRole ? "Edit role access" : "Select a role")}
               </h2>
               <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Admin accounts always retain full access. Custom roles combine their selected modules.
+                {t("Admin accounts always retain full access. Custom roles combine their selected modules.")}
               </p>
             </div>
             {selectedRole && (
@@ -288,10 +290,10 @@ export default function RolesPermissionsDashboard() {
                 type="button"
                 onClick={deleteRole}
                 disabled={selectedRole.assignedCount > 0}
-                title={selectedRole.assignedCount ? "Unassign this role before deleting it." : "Delete role"}
+                title={t(selectedRole.assignedCount ? "Unassign this role before deleting it." : "Delete role")}
                 className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-600 disabled:cursor-not-allowed disabled:opacity-40 dark:border-rose-900"
               >
-                <Trash2 size={14} /> Delete
+                <Trash2 size={14} /> {t("Delete")}
               </button>
             )}
           </div>
@@ -300,7 +302,7 @@ export default function RolesPermissionsDashboard() {
             <form onSubmit={saveRole} className="space-y-4">
               <div>
                 <label htmlFor="role-name" className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
-                  Role name
+                  {t("Role name")}
                 </label>
                 <input
                   id="role-name"
@@ -309,12 +311,12 @@ export default function RolesPermissionsDashboard() {
                   maxLength={80}
                   required
                   className="w-full rounded-xl border border-slate-200 bg-transparent px-3.5 py-2.5 text-sm outline-none focus:border-purple-500 dark:border-slate-800"
-                  placeholder="e.g. Project Manager"
+                  placeholder={t("e.g. Project Manager")}
                 />
               </div>
               <div>
                 <label htmlFor="role-description" className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
-                  Responsibility
+                  {t("Responsibility")}
                 </label>
                 <textarea
                   id="role-description"
@@ -323,12 +325,12 @@ export default function RolesPermissionsDashboard() {
                   maxLength={500}
                   rows={2}
                   className="w-full resize-y rounded-xl border border-slate-200 bg-transparent px-3.5 py-2.5 text-sm outline-none focus:border-purple-500 dark:border-slate-800"
-                  placeholder="Describe this role’s responsibility"
+                  placeholder={t("Describe this role’s responsibility")}
                 />
               </div>
               <fieldset>
                 <legend className="mb-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                  Dashboard module access
+                  {t("Dashboard module access")}
                 </legend>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {DASHBOARD_MODULES.map((module) => (
@@ -342,7 +344,7 @@ export default function RolesPermissionsDashboard() {
                         onChange={() => toggleModule(module.id)}
                         className="h-4 w-4 rounded border-slate-300 text-purple-600 focus:ring-purple-500"
                       />
-                      {module.label}
+                      {t(module.label)}
                     </label>
                   ))}
                 </div>
@@ -354,13 +356,13 @@ export default function RolesPermissionsDashboard() {
                   className="inline-flex items-center gap-2 rounded-xl bg-purple-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-purple-700 disabled:opacity-50"
                 >
                   <Save size={15} />
-                  {isSavingRole ? "Saving..." : isCreatingRole ? "Create role" : "Save changes"}
+                  {t(isSavingRole ? "Saving..." : isCreatingRole ? "Create role" : "Save changes")}
                 </button>
               </div>
             </form>
           ) : (
             <div className="flex min-h-56 items-center justify-center rounded-xl border border-dashed border-slate-300 text-center text-sm text-slate-500 dark:border-slate-700">
-              <span><LockKeyhole className="mx-auto mb-2" size={22} />Choose a role or create one.</span>
+              <span><LockKeyhole className="mx-auto mb-2" size={22} />{t("Choose a role or create one.")}</span>
             </div>
           )}
         </section>
@@ -369,18 +371,18 @@ export default function RolesPermissionsDashboard() {
       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
-            <h2 className="font-bold">Assign multiple roles to users</h2>
+            <h2 className="font-bold">{t("Assign multiple roles to users")}</h2>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              A user receives the union of module access from all assigned roles.
+              {t("A user receives the union of module access from all assigned roles.")}
             </p>
           </div>
           <Users className="text-purple-600 dark:text-purple-400" size={20} />
         </div>
 
         {isLoading ? (
-          <p className="py-4 text-sm text-slate-500">Loading users...</p>
+          <p className="py-4 text-sm text-slate-500">{t("Loading users...")}</p>
         ) : activeUsers.length === 0 ? (
-          <p className="py-4 text-sm text-slate-500">No active user accounts are available.</p>
+          <p className="py-4 text-sm text-slate-500">{t("No active user accounts are available.")}</p>
         ) : (
           <div className="space-y-3">
             {activeUsers.map((user) => {
@@ -392,12 +394,12 @@ export default function RolesPermissionsDashboard() {
                     <p className="truncate text-sm font-semibold">{user.name}</p>
                     <p className="truncate text-xs text-slate-500">{user.email}</p>
                     {user.role === "ADMIN" && (
-                      <p className="mt-1 text-[11px] font-semibold text-purple-600">System administrator · full access</p>
+                      <p className="mt-1 text-[11px] font-semibold text-purple-600">{t("System administrator · full access")}</p>
                     )}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {roles.length === 0 ? (
-                      <span className="text-xs text-slate-500">Create a custom role to assign access.</span>
+                      <span className="text-xs text-slate-500">{t("Create a custom role to assign access.")}</span>
                     ) : roles.map((role) => (
                       <label key={role._id} className="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs dark:bg-slate-800">
                         <input
@@ -416,7 +418,7 @@ export default function RolesPermissionsDashboard() {
                     disabled={savingUserId === userId}
                     className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold hover:bg-slate-50 disabled:opacity-50 dark:border-slate-800 dark:hover:bg-slate-800"
                   >
-                    {savingUserId === userId ? "Saving..." : "Save roles"}
+                    {t(savingUserId === userId ? "Saving..." : "Save roles")}
                   </button>
                 </div>
               );

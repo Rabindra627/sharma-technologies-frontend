@@ -15,7 +15,10 @@ import {
   Building,
   CheckCircle2
 } from "lucide-react";
-import { useDashboardSettings } from "@/app/dashboard/DashboardSettingsContext";
+import {
+  useDashboardSettings,
+  useDashboardTranslation,
+} from "@/app/dashboard/DashboardSettingsContext";
 
 function getOpenStreetMapEmbedUrl(latitude, longitude) {
   const mapLatitude = Math.max(-85.05, Math.min(85.05, latitude));
@@ -31,6 +34,7 @@ function getOpenStreetMapEmbedUrl(latitude, longitude) {
 
 export default function ProfilePage() {
   const { siteName, profileBannerUrl } = useDashboardSettings();
+  const { t } = useDashboardTranslation();
   const [activeTab, setActiveTab] = useState("preferences");
   const [isSaving, setIsSaving] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
@@ -272,9 +276,9 @@ export default function ProfilePage() {
   };
 
   const tabs = [
-    { id: "general", label: "General Profile", icon: User },
-    { id: "security", label: "Security & Keys", icon: Shield },
-    { id: "preferences", label: "Preferences", icon: Bell },
+    { id: "general", label: t("General Profile"), icon: User },
+    { id: "security", label: t("Security & Keys"), icon: Shield },
+    { id: "preferences", label: t("Preferences"), icon: Bell },
   ];
   const hasLocationCoordinates =
     Number.isFinite(profileData.latitude) &&
@@ -303,7 +307,7 @@ export default function ProfilePage() {
       {showSuccessToast && (
         <div className="fixed top-20 right-6 z-50 flex items-center gap-2 bg-emerald-600 text-white px-4 py-3 rounded-xl shadow-xl animate-scaleIn font-medium text-sm">
           <CheckCircle2 size={18} />
-          <span>Profile records successfully synchronized!</span>
+          <span>{t("Profile records successfully synchronized!")}</span>
         </div>
       )}
 
@@ -347,7 +351,7 @@ export default function ProfilePage() {
               <div>
                 <p className="text-sm font-bold leading-tight">{siteName || "Sharma Technologies"}</p>
                 <p className="mt-0.5 text-[10px] font-medium uppercase tracking-[0.16em] text-white/80">
-                  Company profile
+                  {t("Company profile")}
                 </p>
               </div>
             </div>
@@ -365,8 +369,8 @@ export default function ProfilePage() {
                 type="button"
                 onClick={() => avatarInputRef.current?.click()}
                 disabled={isLoading || isUploadingAvatar}
-                aria-label="Change profile picture"
-                title="Change profile picture"
+                aria-label={t("Change profile picture")}
+                title={t("Change profile picture")}
                 className="absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full bg-purple-600 text-white shadow-lg ring-4 ring-white transition-all hover:scale-105 hover:bg-purple-700 disabled:cursor-wait disabled:opacity-70 dark:ring-slate-900"
               >
                 {isUploadingAvatar ? (
@@ -381,7 +385,7 @@ export default function ProfilePage() {
                 accept="image/jpeg,image/png,image/webp"
                 onChange={handleAvatarChange}
                 className="hidden"
-                aria-label="Choose a profile picture"
+                aria-label={t("Choose a profile picture")}
               />
             </div>
 
@@ -427,7 +431,7 @@ export default function ProfilePage() {
         {/* --- MAIN INTERACTIVE WORKSPACE --- */}
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 transition-all duration-300">
           {isLoading && (
-            <p className="mb-5 text-sm text-slate-500" role="status">Loading your profile...</p>
+            <p className="mb-5 text-sm text-slate-500" role="status">{t("Loading your profile...")}</p>
           )}
           {loadError && (
             <p className="mb-5 text-sm text-rose-600" role="alert">{loadError}</p>
@@ -441,13 +445,13 @@ export default function ProfilePage() {
             <form onSubmit={handleFormSubmit} className="animate-fadeIn">
               <fieldset disabled={isLoading || isSaving} className="space-y-6">
               <div>
-                <h3 className="text-base font-bold">Personal Account Profiles</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Modify system identity metadata data channels across directories.</p>
+                <h3 className="text-base font-bold">{t("Personal Account Profiles")}</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">{t("Modify system identity metadata data channels across directories.")}</p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500 mb-1.5">First Name</label>
+                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500 mb-1.5">{t("First Name")}</label>
                   <input
                     type="text"
                     name="firstName"
@@ -459,7 +463,7 @@ export default function ProfilePage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500 mb-1.5">Last Name</label>
+                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500 mb-1.5">{t("Last Name")}</label>
                   <input
                     type="text"
                     name="lastName"
@@ -474,7 +478,7 @@ export default function ProfilePage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500 mb-1.5">Email Address</label>
+                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500 mb-1.5">{t("Email Address")}</label>
                   <div className="relative">
                     <Mail size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                     <input
@@ -489,7 +493,7 @@ export default function ProfilePage() {
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500 mb-1.5">Contact Number</label>
+                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500 mb-1.5">{t("Contact Number")}</label>
                   <input
                     type="text"
                     name="phone"
@@ -503,7 +507,7 @@ export default function ProfilePage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500 mb-1.5">Corporate Placement</label>
+                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500 mb-1.5">{t("Corporate Placement")}</label>
                   <div className="relative">
                     <Briefcase size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                     <input
@@ -517,7 +521,7 @@ export default function ProfilePage() {
                   </div>
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Geographic Location</label>
+                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">{t("Geographic Location")}</label>
                   <div className="relative">
                     <input
                       type="text"
@@ -525,7 +529,7 @@ export default function ProfilePage() {
                       value={profileData.location}
                       onChange={handleInputChange}
                       maxLength={120}
-                      placeholder="Enter a location or use current location"
+                      placeholder={t("Enter a location or use current location")}
                       className="w-full rounded-xl border border-slate-200 bg-transparent py-2.5 pl-3.5 pr-12 text-sm focus:border-purple-500 focus:outline-none dark:border-slate-800"
                     />
                     <button
@@ -544,7 +548,7 @@ export default function ProfilePage() {
                     </button>
                   </div>
                   <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                    Your browser will request location permission. The map uses OpenStreetMap; coordinates save when you synchronize your profile.
+                    {t("Your browser will request location permission. The map uses OpenStreetMap; coordinates save when you synchronize your profile.")}
                   </p>
                 </div>
               </div>
@@ -553,13 +557,13 @@ export default function ProfilePage() {
                 <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800">
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/40">
                     <div className="text-xs text-slate-600 dark:text-slate-300">
-                      <p className="font-semibold">Current device coordinates</p>
+                      <p className="font-semibold">{t("Current device coordinates")}</p>
                       <p className="mt-1 font-mono">
                         Lat {profileData.latitude.toFixed(6)}, Lng {profileData.longitude.toFixed(6)}
                       </p>
                       {Number.isFinite(profileData.locationAccuracy) && (
                         <p className="mt-1 text-slate-500 dark:text-slate-400">
-                          Device accuracy: ±{Math.round(profileData.locationAccuracy)} m
+                          {t("Device accuracy")}: ±{Math.round(profileData.locationAccuracy)} m
                         </p>
                       )}
                     </div>
@@ -569,24 +573,24 @@ export default function ProfilePage() {
                       rel="noreferrer"
                       className="text-xs font-semibold text-purple-600 hover:underline dark:text-purple-400"
                     >
-                      Open larger map
+                      {t("Open larger map")}
                     </a>
                   </div>
                   <iframe
-                    title="Map showing your current location"
+                    title={t("Map showing your current location")}
                     src={mapEmbedUrl}
                     loading="lazy"
                     referrerPolicy="no-referrer"
                     className="h-64 w-full border-0"
                   />
                   <p className="px-4 py-2 text-[11px] text-slate-500 dark:text-slate-400">
-                    Map © OpenStreetMap contributors. Coordinates are saved to your profile when you synchronize it.
+                    {t("Map © OpenStreetMap contributors. Coordinates are saved to your profile when you synchronize it.")}
                   </p>
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500 mb-1.5">Professional Bio Statement</label>
+                <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500 mb-1.5">{t("Professional Bio Statement")}</label>
                 <textarea
                   name="bio"
                   rows="4"
@@ -603,7 +607,7 @@ export default function ProfilePage() {
                   type="button"
                   className="px-4 py-2.5 text-sm font-semibold rounded-xl border border-slate-200 bg-white hover:bg-slate-50 dark:bg-slate-900 dark:border-slate-800 dark:hover:bg-slate-800 transition-colors"
                 >
-                  Reset Defaults
+                  {t("Reset Defaults")}
                 </button>
                 <button
                   type="submit"
@@ -613,7 +617,7 @@ export default function ProfilePage() {
                   {isSaving ? (
                     <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                   ) : (
-                    <span>Synchronize Profile</span>
+                    <span>{t("Synchronize Profile")}</span>
                   )}
                 </button>
               </div>
@@ -625,25 +629,25 @@ export default function ProfilePage() {
           {activeTab === "security" && (
             <div className="space-y-6 animate-fadeIn">
               <div>
-                <h3 className="text-base font-bold">Access Security Matrices</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Manage password architectures, MFA authentication protocols, and dynamic keys.</p>
+                <h3 className="text-base font-bold">{t("Access Security Matrices")}</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">{t("Manage password architectures, MFA authentication protocols, and dynamic keys.")}</p>
               </div>
 
               <div className="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
                 <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <span className="font-semibold block">Change Account Password</span>
-                    <span className="text-xs text-slate-400 dark:text-slate-500">Update system credential hashes regularly for protection.</span>
+                    <span className="font-semibold block">{t("Change Account Password")}</span>
+                    <span className="text-xs text-slate-400 dark:text-slate-500">{t("Update system credential hashes regularly for protection.")}</span>
                   </div>
                   <button className="inline-flex items-center gap-1.5 self-start sm:self-auto px-4 py-2 rounded-xl text-xs font-bold border border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800 shadow-sm transition-all">
                     <KeyRound size={14} />
-                    <span>Trigger Reset</span>
+                    <span>{t("Trigger Reset")}</span>
                   </button>
                 </div>
 
                 <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <span className="font-semibold block">Two-Factor Authentication (MFA)</span>
+                    <span className="font-semibold block">{t("Two-Factor Authentication (MFA)")}</span>
                     <span className="text-xs text-slate-400 dark:text-slate-500">Enforce mobile token handshake challenges on every session deployment.</span>
                   </div>
                   <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xxs font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200/50 dark:bg-emerald-500/10 dark:text-emerald-400 tracking-wider uppercase self-start sm:self-auto">
@@ -653,11 +657,11 @@ export default function ProfilePage() {
 
                 <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <span className="font-semibold block">Hardware Security Token Keys</span>
+                    <span className="font-semibold block">{t("Hardware Security Token Keys")}</span>
                     <span className="text-xs text-slate-400 dark:text-slate-500">Register cryptographic FIDO2 USB devices or alternative keys.</span>
                   </div>
                   <button className="text-xs font-bold text-purple-600 dark:text-purple-400 hover:underline self-start sm:self-auto">
-                    Configure Keys &rarr;
+                    {t("Configure Keys")} &rarr;
                   </button>
                 </div>
               </div>
@@ -668,7 +672,7 @@ export default function ProfilePage() {
           {activeTab === "preferences" && (
             <div className="space-y-6 animate-fadeIn">
               <div>
-                <h3 className="text-base font-bold">Notification Protocols</h3>
+                <h3 className="text-base font-bold">{t("Notification Protocols")}</h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">Configure delivery channels for event-driven system logs.</p>
               </div>
 

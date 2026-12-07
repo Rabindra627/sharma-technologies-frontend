@@ -2,7 +2,10 @@
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import toast from "react-hot-toast";
-import { useDashboardAccess } from "@/app/dashboard/DashboardSettingsContext";
+import {
+  useDashboardAccess,
+  useDashboardTranslation,
+} from "@/app/dashboard/DashboardSettingsContext";
 import UserAssignmentPicker from "@/app/dashboard/UserAssignmentPicker";
 import useDashboardUsers from "@/app/dashboard/useDashboardUsers";
 
@@ -42,6 +45,7 @@ async function loadClientRecords(archived = false) {
 
 export default function ClientsPage() {
   const { isAdmin } = useDashboardAccess();
+  const { t } = useDashboardTranslation();
   const { users: dashboardUsers, error: usersError } = useDashboardUsers();
   const [clients, setClients] = useState([]);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -348,9 +352,9 @@ export default function ClientsPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
           <div>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
-              {showArchived ? "Archived Clients" : "Client Hub"}
+              {t(showArchived ? "Archived Clients" : "Client Hub")}
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Manage institutional partners, account health metrics, and fiscal pipeline revenue.</p>
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">{t("Manage institutional partners, account health metrics, and fiscal pipeline revenue.")}</p>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto justify-end">
@@ -359,14 +363,14 @@ export default function ClientsPage() {
               disabled={isLoading}
               className="inline-flex items-center justify-center px-3 py-2.5 rounded-xl border border-slate-200 bg-white shadow-sm hover:bg-slate-50 text-xs font-semibold text-slate-600 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 disabled:opacity-50"
             >
-              {showArchived ? "Active clients" : "Archived"}
+              {t(showArchived ? "Active clients" : "Archived")}
             </button>}
 
             <button
               onClick={handleRefresh}
               disabled={isRefreshing}
               className="inline-flex items-center justify-center p-2.5 rounded-xl border border-slate-200 bg-white shadow-sm hover:bg-slate-50 active:scale-95 transition-all text-slate-600 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 disabled:opacity-50"
-              title="Refresh Directory"
+              title={t("Refresh Directory")}
             >
               <svg className={`w-5 h-5 ${isRefreshing ? "animate-spin text-blue-500" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
@@ -380,7 +384,7 @@ export default function ClientsPage() {
               <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM4 19.235v-.11a6.375 6.375 0 0112.75 0v.109A12.318 12.318 0 0110.374 21c-2.331 0-4.512-.645-6.374-1.766z" />
               </svg>
-              <span>Onboard Client</span>
+              <span>{t("Onboard Client")}</span>
             </button>}
           </div>
         </div>
@@ -397,7 +401,7 @@ export default function ClientsPage() {
               type="text"
               value={searchQuery}
               onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
-              placeholder="Search company, director, email..."
+              placeholder={t("Search company, director, email...")}
               className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 bg-slate-50/50 dark:bg-slate-950 dark:border-slate-800 text-sm focus:outline-none focus:border-blue-500 transition-colors"
             />
           </div>
@@ -408,14 +412,14 @@ export default function ClientsPage() {
               onChange={(e) => { setIndustryFilter(e.target.value); setCurrentPage(1); }}
               className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 dark:bg-slate-950 dark:border-slate-800 text-xs font-medium focus:outline-none focus:border-blue-500 cursor-pointer"
             >
-              <option value="All">All Industries</option>
+              <option value="All">{t("All Industries")}</option>
               <option value="Technology">Technology</option>
               <option value="Finance">Finance</option>
-              <option value="Healthcare">Healthcare</option>
-              <option value="Infrastructure">Infrastructure</option>
-              <option value="Real Estate">Real Estate</option>
-              <option value="Retail">Retail</option>
-              <option value="Other">Other</option>
+              <option value="Healthcare">{t("Healthcare")}</option>
+              <option value="Infrastructure">{t("Infrastructure")}</option>
+              <option value="Real Estate">{t("Real Estate")}</option>
+              <option value="Retail">{t("Retail")}</option>
+              <option value="Other">{t("Other")}</option>
             </select>
 
             <select
@@ -423,10 +427,10 @@ export default function ClientsPage() {
               onChange={(e) => { setHealthFilter(e.target.value); setCurrentPage(1); }}
               className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 dark:bg-slate-950 dark:border-slate-800 text-xs font-medium focus:outline-none focus:border-blue-500 cursor-pointer"
             >
-              <option value="All">All Health States</option>
-              <option value="Good">Good</option>
-              <option value="Fair">Fair</option>
-              <option value="At Risk">At Risk</option>
+              <option value="All">{t("All Health States")}</option>
+              <option value="Good">{t("Good")}</option>
+              <option value="Fair">{t("Fair")}</option>
+              <option value="At Risk">{t("At Risk")}</option>
             </select>
 
             {(searchQuery || industryFilter !== "All" || healthFilter !== "All") && (
@@ -434,7 +438,7 @@ export default function ClientsPage() {
                 onClick={() => { setSearchQuery(""); setIndustryFilter("All"); setHealthFilter("All"); setCurrentPage(1); }}
                 className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline px-2 py-1 whitespace-nowrap"
               >
-                Reset
+                {t("Reset Filters")}
               </button>
             )}
           </div>
@@ -448,35 +452,35 @@ export default function ClientsPage() {
                 <tr className="bg-slate-50/70 dark:bg-slate-800/40 border-b border-slate-200 dark:border-slate-800 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   <th onClick={() => handleSort("name")} className="py-4 px-6 cursor-pointer hover:text-blue-600 select-none">
                     <div className="flex items-center gap-1.5">
-                      <span>Company / Brand</span>
+                      <span>{t("Company / Brand")}</span>
                       {sortField === "name" && <span className="text-blue-500">{sortOrder === "asc" ? "↑" : "↓"}</span>}
                     </div>
                   </th>
                   <th onClick={() => handleSort("liaison")} className="py-4 px-6 cursor-pointer hover:text-blue-600 select-none">
                     <div className="flex items-center gap-1.5">
-                      <span>Account Director</span>
+                      <span>{t("Account Director")}</span>
                       {sortField === "liaison" && <span className="text-blue-500">{sortOrder === "asc" ? "↑" : "↓"}</span>}
                     </div>
                   </th>
                   <th onClick={() => handleSort("industry")} className="py-4 px-6 cursor-pointer hover:text-blue-600 select-none">
                     <div className="flex items-center gap-1.5">
-                      <span>Industry Cluster</span>
+                      <span>{t("Industry Cluster")}</span>
                       {sortField === "industry" && <span className="text-blue-500">{sortOrder === "asc" ? "↑" : "↓"}</span>}
                     </div>
                   </th>
                   <th onClick={() => handleSort("revenue")} className="py-4 px-6 cursor-pointer hover:text-blue-600 select-none">
                     <div className="flex items-center gap-1.5">
-                      <span>LTV Revenue</span>
+                      <span>{t("LTV Revenue")}</span>
                       {sortField === "revenue" && <span className="text-blue-500">{sortOrder === "asc" ? "↑" : "↓"}</span>}
                     </div>
                   </th>
                   <th onClick={() => handleSort("health")} className="py-4 px-6 cursor-pointer hover:text-blue-600 select-none">
                     <div className="flex items-center gap-1.5">
-                      <span>Account Health</span>
+                      <span>{t("Account Health")}</span>
                       {sortField === "health" && <span className="text-blue-500">{sortOrder === "asc" ? "↑" : "↓"}</span>}
                     </div>
                   </th>
-                  <th className="py-4 px-6 text-right">Actions</th>
+                  <th className="py-4 px-6 text-right">{t("Actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70 text-sm">
@@ -721,7 +725,7 @@ export default function ClientsPage() {
           {/* Mobile Pagination Control */}
           {!isLoading && filteredAndSortedClients.length > 0 && (
             <div className="flex items-center justify-between px-2 pt-2 text-xs text-slate-500">
-              <span>Page {currentPage} of {totalPages}</span>
+              <span>{t("Page")} {currentPage} {t("of")} {totalPages}</span>
               <div className="flex gap-2">
                 <button
                   onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
@@ -769,7 +773,7 @@ export default function ClientsPage() {
                   name="name"
                   value={formData.name}
                   onChange={handleInputChange}
-                  placeholder="e.g. Acme Enterprise"
+                  placeholder={t("e.g. Acme Enterprise")}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-transparent text-sm focus:outline-none focus:border-blue-500 dark:border-slate-800 dark:bg-slate-950"
                   required
                 />
@@ -817,7 +821,7 @@ export default function ClientsPage() {
                     name="liaison"
                     value={formData.liaison}
                     onChange={handleInputChange}
-                    placeholder="Sarah Connor"
+                    placeholder={t("Sarah Connor")}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-transparent text-sm focus:outline-none focus:border-blue-500 dark:border-slate-800 dark:bg-slate-950"
                     required
                   />
@@ -830,7 +834,7 @@ export default function ClientsPage() {
                     name="revenue"
                     value={formData.revenue}
                     onChange={handleInputChange}
-                    placeholder="e.g. 25000"
+                    placeholder={t("e.g. 25000")}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-transparent text-sm focus:outline-none focus:border-blue-500 dark:border-slate-800 dark:bg-slate-950"
                     required
                   />

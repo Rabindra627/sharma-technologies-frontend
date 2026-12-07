@@ -8,6 +8,7 @@ import SystemSettings from "@/models/SystemSettings";
 
 const allowedSettings = [
   "siteName",
+  "language",
   "theme",
   "publicRegistration",
   "currency",
@@ -65,6 +66,13 @@ export async function PATCH(request) {
   }
 
   const updates = {};
+  if (Object.hasOwn(body, "language")) {
+    if (!["en", "ne", "hi"].includes(body.language)) {
+      return Response.json({ error: "Choose English, Nepali, or Hindi" }, { status: 400 });
+    }
+    updates.language = body.language;
+  }
+
   if (Object.hasOwn(body, "siteName")) {
     if (
       typeof body.siteName !== "string" ||

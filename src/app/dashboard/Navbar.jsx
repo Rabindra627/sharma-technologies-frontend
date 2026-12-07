@@ -16,7 +16,11 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
-import { useDashboardSettings } from "@/app/dashboard/DashboardSettingsContext";
+import {
+  useDashboardAccess,
+  useDashboardSettings,
+  useDashboardTranslation,
+} from "@/app/dashboard/DashboardSettingsContext";
 
 const notificationIcons = {
   blog: FileText,
@@ -26,11 +30,11 @@ const notificationIcons = {
   user: UserPlus,
 };
 
-function formatNotificationTime(value, timeZone) {
+function formatNotificationTime(value, timeZone, locale) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Time unavailable";
 
-  return date.toLocaleString(undefined, {
+  return date.toLocaleString(locale, {
     month: "short",
     day: "numeric",
     hour: "numeric",
@@ -54,6 +58,8 @@ export default function Navbar({
 
   const router = useRouter();
   const dashboardSettings = useDashboardSettings();
+  const access = useDashboardAccess();
+  const { language, locale, t } = useDashboardTranslation();
   // Mock Active User Data matching your interface layout
   const currentUser = {
     name: "Rabindra Sharma",
@@ -65,6 +71,31 @@ export default function Navbar({
   // Inside your Navbar component:
   const [user, setUser] = useState(null);
  
+  const changeLanguage = async (event) => {
+    const nextLanguage = event.target.value;
+    if (!access.isAdmin || nextLanguage === language) return;
+
+    try {
+      const response = await fetch("/api/auth/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ language: nextLanguage }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.error || "Unable to update dashboard language.");
+      }
+
+      window.dispatchEvent(
+        new CustomEvent("system-settings-updated", { detail: result.settings })
+      );
+      toast.success(t("Dashboard language updated for everyone."));
+    } catch (error) {
+      console.error("Dashboard language update failed:", error);
+      toast.error(error.message || t("Unable to update dashboard language."));
+    }
+  };
 
 
 useEffect(() => {
@@ -261,6 +292,21 @@ useEffect(() => {
         {/* Right Side Utility Actions */}
         <div className="flex items-center gap-4">
           
+          <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200">
+            <span className="sr-only">{t("Dashboard language")}</span>
+            <select
+              aria-label={t("Dashboard language")}
+              value={language}
+              onChange={changeLanguage}
+              disabled={!access.isAdmin}
+              className="max-w-28 cursor-pointer bg-transparent text-sm outline-none disabled:cursor-default"
+            >
+              <option value="en">{t("English")}</option>
+              <option value="ne">{t("Nepali")}</option>
+              <option value="hi">{t("Hindi")}</option>
+            </select>
+          </label>
+
           {/* Notifications Utility */}
           <div className="relative" ref={notificationsRef}>
             <button
@@ -283,16 +329,16 @@ useEffect(() => {
             {isNotificationsOpen && (
               <div
                 role="dialog"
-                aria-label="Recent notifications"
+                aria-label={t("Recent notifications")}
                 className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900"
               >
                 <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-slate-800">
                   <div>
                     <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
-                      Recent notifications
+                      {t("Recent notifications")}
                     </h2>
                     <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                      Activity from the last 24 hours
+                      {t("Activity from the last 24 hours")}
                     </p>
                   </div>
                   {notifications.length > 0 && (
@@ -305,7 +351,7 @@ useEffect(() => {
                 <div className="max-h-[min(60vh,28rem)] overflow-y-auto p-2">
                   {notificationsLoading ? (
                     <p className="px-3 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
-                      Loading notifications…
+                      {t("Loading notifications…")}
                     </p>
                   ) : notificationsError ? (
                     <p role="alert" className="px-3 py-8 text-center text-sm text-rose-600 dark:text-rose-400">
@@ -313,7 +359,7 @@ useEffect(() => {
                     </p>
                   ) : notifications.length === 0 ? (
                     <p className="px-3 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
-                      No recent activity. New updates will appear here.
+                      {t("No recent activity. New updates will appear here.")}
                     </p>
                   ) : (
                     notifications.map((notification) => {
@@ -342,7 +388,8 @@ useEffect(() => {
                             >
                               {formatNotificationTime(
                                 notification.createdAt,
-                                dashboardSettings.timeZone
+                                dashboardSettings.timeZone,
+                                locale
                               )}
                             </time>
                           </span>
@@ -415,7 +462,7 @@ useEffect(() => {
                 
                 {/* User Account Quick Details Card */}
                 <div className="px-4 py-3.5 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-950/20 rounded-t-2xl">
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">Signed In As</p>
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-2">{t("Signed In As")}</p>
                   <div className="flex min-w-0 items-center gap-3">
                     <Image
                       src={user?.avatarUrl || '/images/profile/default-user.png'}
@@ -441,7 +488,7 @@ useEffect(() => {
                     <svg className="w-4 h-4 text-slate-400 group-hover:text-purple-500 transition-colors" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
                     </svg>
-                    <span>Account Profile</span>
+                    <span>{t("Account Profile")}</span>
                   </a>
 
                   <a
@@ -453,7 +500,7 @@ useEffect(() => {
                       <path strokeLinecap="round" strokeLinejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.43l-1.003.767c-.31.236-.465.62-.412 1.002a5.573 5.573 0 010 .534c-.053.382.102.766.412 1.002l1.003.767c.383.293.493.814.26 1.43l-1.296 2.247a1.125 1.125 0 01-1.37.49l-1.216-.456a1.125 1.125 0 00-1.076.124a5.507 5.507 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281a1.125 1.125 0 00-.646-.87a5.555 5.555 0 01-.22-.127a1.125 1.125 0 00-1.074-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.43l1.003-.767c.31-.236.465-.62.412-1.002a5.56 5.56 0 010-.534c.053-.382-.102-.766-.412-1.002l-1.003-.767a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.49l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128c.332-.183.582-.495.644-.869l.214-1.28z" />
                       <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                     </svg>
-                    <span>System Settings</span>
+                    <span>{t("System Settings")}</span>
                   </a>
                 </div>
 
@@ -471,7 +518,7 @@ useEffect(() => {
                     <svg className="w-4 h-4 text-rose-400 group-hover:text-rose-600 dark:group-hover:text-rose-400 transition-colors" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75" />
                     </svg>
-                    <span>Sign Out</span>
+                    <span>{t("Sign Out")}</span>
                   </button>
                 </div>
 

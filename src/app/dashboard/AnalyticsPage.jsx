@@ -2,7 +2,10 @@
 
 import { useMemo } from "react";
 import { motion } from "framer-motion";
-import { useDashboardSettings } from "@/app/dashboard/DashboardSettingsContext";
+import {
+  useDashboardSettings,
+  useDashboardTranslation,
+} from "@/app/dashboard/DashboardSettingsContext";
 import {
   FileText,
   FolderKanban,
@@ -53,24 +56,25 @@ function formatActivityTime(value, timeZone) {
 
 export default function AnalyticsPage({ data, loading, error }) {
   const settings = useDashboardSettings();
+  const { locale, t } = useDashboardTranslation();
   const amountFormatter = useMemo(
     () =>
-      new Intl.NumberFormat(undefined, {
+      new Intl.NumberFormat(locale, {
         style: "currency",
         currency: settings.currency,
         maximumFractionDigits: 0,
       }),
-    [settings.currency]
+    [settings.currency, locale]
   );
   const compactAmountFormatter = useMemo(
     () =>
-      new Intl.NumberFormat(undefined, {
+      new Intl.NumberFormat(locale, {
         style: "currency",
         currency: settings.currency,
         notation: "compact",
         maximumFractionDigits: 1,
       }),
-    [settings.currency]
+    [settings.currency, locale]
   );
   const projectBudgetByMonth = data?.projectBudgetByMonth || [];
   const projectsByCategory = data?.projectsByCategory || [];
@@ -89,18 +93,18 @@ export default function AnalyticsPage({ data, loading, error }) {
       >
         <div className="mb-3">
           <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-            Project Budget Trend
+            {t("Project Budget Trend")}
           </h2>
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            Monthly budget of projects created in the last six months
+            {t("Monthly budget of projects created in the last six months")}
           </p>
         </div>
 
         <div className="h-48 sm:h-52">
           {loading ? (
-            <ChartMessage>Loading budget data…</ChartMessage>
+            <ChartMessage>{t("Loading budget data…")}</ChartMessage>
           ) : error ? (
-            <ChartMessage>Budget data is unavailable.</ChartMessage>
+            <ChartMessage>{t("Budget data is unavailable.")}</ChartMessage>
           ) : hasBudgetData ? (
             <ResponsiveContainer width="100%" height="100%">
               <LineChart
@@ -126,13 +130,13 @@ export default function AnalyticsPage({ data, loading, error }) {
                 <Tooltip
                   formatter={(value) => [
                     amountFormatter.format(Number(value) || 0),
-                    "Budget",
+                    t("Budget"),
                   ]}
                 />
                 <Line
                   type="monotone"
                   dataKey="budget"
-                  name="Project budget"
+                  name={t("Project budget")}
                   stroke="#8b5cf6"
                   strokeWidth={3}
                   dot={{ r: 3, fill: "#8b5cf6" }}
@@ -142,7 +146,7 @@ export default function AnalyticsPage({ data, loading, error }) {
             </ResponsiveContainer>
           ) : (
             <ChartMessage>
-              No project budgets recorded in the last six months.
+              {t("No project budgets recorded in the last six months.")}
             </ChartMessage>
           )}
         </div>
@@ -156,11 +160,11 @@ export default function AnalyticsPage({ data, loading, error }) {
       >
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-            Today&apos;s Activity
+            {t("Today's Activity")}
           </h2>
           {!loading && !error && activities.length > 0 && (
             <span className="shrink-0 rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
-              {activities.length} {activities.length === 1 ? "event" : "events"}
+              {activities.length} {t(activities.length === 1 ? "event" : "events")}
             </span>
           )}
         </div>
@@ -168,15 +172,15 @@ export default function AnalyticsPage({ data, loading, error }) {
         <div className="mt-3 max-h-64 space-y-2 overflow-y-auto pr-1">
           {loading ? (
             <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">
-              Loading activity…
+              {t("Loading activity…")}
             </p>
           ) : error ? (
             <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">
-              Activity is unavailable.
+              {t("Activity is unavailable.")}
             </p>
           ) : activities.length === 0 ? (
             <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">
-              No activity recorded today.
+              {t("No activity recorded today.")}
             </p>
           ) : (
             activities.map((activity) => {
@@ -215,14 +219,14 @@ export default function AnalyticsPage({ data, loading, error }) {
         className="min-w-0 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 xl:col-span-3"
       >
         <h2 className="mb-2 text-base font-semibold text-slate-900 dark:text-slate-100">
-          Projects by Category
+          {t("Projects by Category")}
         </h2>
 
         <div className="h-36 sm:h-40">
           {loading ? (
-            <ChartMessage>Loading project data…</ChartMessage>
+            <ChartMessage>{t("Loading project data…")}</ChartMessage>
           ) : error ? (
-            <ChartMessage>Project data is unavailable.</ChartMessage>
+            <ChartMessage>{t("Project data is unavailable.")}</ChartMessage>
           ) : projectsByCategory.length > 0 ? (
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
@@ -246,14 +250,14 @@ export default function AnalyticsPage({ data, loading, error }) {
                 <Tooltip />
                 <Bar
                   dataKey="total"
-                  name="Projects"
+                  name={t("Projects")}
                   fill="#8b5cf6"
                   radius={[6, 6, 0, 0]}
                 />
               </BarChart>
             </ResponsiveContainer>
           ) : (
-            <ChartMessage>No projects have been added yet.</ChartMessage>
+            <ChartMessage>{t("No projects have been added yet.")}</ChartMessage>
           )}
         </div>
       </motion.section>
