@@ -12,6 +12,30 @@ import Contact from "@/models/Contact";
 import Project from "@/models/Project";
 import User from "@/models/User";
 
+function countTrendPipeline(from, to, filter, format, timeZone) {
+  return [
+    {
+      $match: {
+        createdAt: { $gte: from, $lt: to },
+        ...filter,
+      },
+    },
+    {
+      $group: {
+        _id: {
+          $dateToString: {
+            format,
+            date: "$createdAt",
+            timezone: timeZone,
+          },
+        },
+        count: { $sum: 1 },
+      },
+    },
+    { $sort: { _id: 1 } },
+  ];
+}
+
 export async function GET(request) {
   try {
     const access = await requireDashboardModule(request, "dashboard");
@@ -69,6 +93,11 @@ export async function GET(request) {
       totalClients,
       budgetRows,
       projectCategoryRows,
+      userRegistrationsRows,
+      inquiryTrendRows,
+      careerStatusRows,
+      clientHealthRows,
+      blogCategoryRows,
       activities,
     ] = await Promise.all([
       canAccess("user-management")
@@ -132,6 +161,80 @@ export async function GET(request) {
             { $limit: 6 },
           ])
         : [],
+      canAccess("user-management")
+        ? User.aggregate(
+            countTrendPipeline(
+              dateRange.from,
+              dateRange.to,
+              {},
+              bucketFormat,
+              dateRange.timeZone
+            )
+          )
+        : [],
+      canAccess("inquiries")
+        ? Contact.aggregate(
+            countTrendPipeline(
+              dateRange.from,
+              dateRange.to,
+              inquiryFilter,
+              bucketFormat,
+              dateRange.timeZone
+            )
+          )
+        : [],
+      canAccess("careers")
+        ? CareerApplication.aggregate([
+            {
+              $match: {
+                createdAt: { $gte: dateRange.from, $lt: dateRange.to },
+                ...careerFilter,
+              },
+            },
+            {
+              $group: {
+                _id: { $ifNull: ["$status", "new"] },
+                count: { $sum: 1 },
+              },
+            },
+            { $sort: { count: -1, _id: 1 } },
+          ])
+        : [],
+      canAccess("clients")
+        ? Client.aggregate([
+            {
+              $match: {
+                createdAt: { $gte: dateRange.from, $lt: dateRange.to },
+                ...clientFilter,
+              },
+            },
+            {
+              $group: {
+                _id: { $ifNull: ["$accountHealth", "Unknown"] },
+                count: { $sum: 1 },
+              },
+            },
+            { $sort: { _id: 1 } },
+          ])
+        : [],
+      canAccess("blogs")
+        ? Blog.aggregate([
+            {
+              $match: {
+                createdAt: { $gte: dateRange.from, $lt: dateRange.to },
+                ...blogFilter,
+              },
+            },
+            {
+              $group: {
+                _id: { $ifNull: ["$category", "Uncategorized"] },
+                count: { $sum: 1 },
+              },
+            },
+            { $sort: { count: -1, _id: 1 } },
+            { $limit: 8 },
+          ])
+        : [],
       getDashboardActivities(dateRange.from, dateRange.to, {
         user: access.user,
         isAdmin: access.isAdmin,
@@ -172,6 +275,47 @@ export async function GET(request) {
             projectsByCategory: projectCategoryRows.map((row) => ({
               name: row._id || "Other",
               total: row.total,
+            })),
+          }
+        : {}),
+      timeSeriesGranularity: bucketGranularity,
+      ...(canAccess("user-management")
+        ? {
+            userRegistrationsByPeriod: userRegistrationsRows.map((row) => ({
+              key: row._id,
+              count: row.count,
+            })),
+          }
+        : {}),
+      ...(canAccess("inquiries")
+        ? {
+            inquiriesByPeriod: inquiryTrendRows.map((row) => ({
+              key: row._id,
+              count: row.count,
+            })),
+          }
+        : {}),
+      ...(canAccess("careers")
+        ? {
+            careerApplicationsByStatus: careerStatusRows.map((row) => ({
+              status: row._id,
+              count: row.count,
+            })),
+          }
+        : {}),
+      ...(canAccess("clients")
+        ? {
+            clientsByHealth: clientHealthRows.map((row) => ({
+              health: row._id,
+              count: row.count,
+            })),
+          }
+        : {}),
+      ...(canAccess("blogs")
+        ? {
+            blogsByCategory: blogCategoryRows.map((row) => ({
+              category: row._id,
+              count: row.count,
             })),
           }
         : {}),

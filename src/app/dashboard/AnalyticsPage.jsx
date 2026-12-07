@@ -43,6 +43,133 @@ function ChartMessage({ children }) {
   );
 }
 
+function TrendChart({
+  title,
+  label,
+  rows,
+  granularity,
+  locale,
+  loading,
+  error,
+  emptyMessage,
+  color,
+  t,
+}) {
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.2 }}
+      className="min-w-0 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+    >
+      <h2 className="mb-3 text-base font-semibold text-slate-900 dark:text-slate-100">
+        {title}
+      </h2>
+      <div className="h-52">
+        {loading ? (
+          <ChartMessage>{t("Loading analytics…")}</ChartMessage>
+        ) : error ? (
+          <ChartMessage>{t("Analytics data is unavailable.")}</ChartMessage>
+        ) : rows.length ? (
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={rows} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+              <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" />
+              <XAxis
+                dataKey="key"
+                tickFormatter={(value) =>
+                  formatBudgetBucketLabel(value, granularity, locale)
+                }
+                tickLine={false}
+                axisLine={false}
+                tick={{ fontSize: 11 }}
+              />
+              <YAxis
+                allowDecimals={false}
+                width={32}
+                tickLine={false}
+                axisLine={false}
+                tick={{ fontSize: 11 }}
+              />
+              <Tooltip formatter={(value) => [Number(value) || 0, label]} />
+              <Line
+                type="monotone"
+                dataKey="count"
+                name={label}
+                stroke={color}
+                strokeWidth={3}
+                dot={{ r: 3, fill: color }}
+                activeDot={{ r: 5 }}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        ) : (
+          <ChartMessage>{emptyMessage}</ChartMessage>
+        )}
+      </div>
+    </motion.section>
+  );
+}
+
+function DistributionChart({
+  title,
+  label,
+  rows,
+  categoryKey,
+  loading,
+  error,
+  emptyMessage,
+  color,
+  t,
+}) {
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.2 }}
+      className="min-w-0 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+    >
+      <h2 className="mb-3 text-base font-semibold text-slate-900 dark:text-slate-100">
+        {title}
+      </h2>
+      <div className="h-52">
+        {loading ? (
+          <ChartMessage>{t("Loading analytics…")}</ChartMessage>
+        ) : error ? (
+          <ChartMessage>{t("Analytics data is unavailable.")}</ChartMessage>
+        ) : rows.length ? (
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={rows} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+              <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" />
+              <XAxis
+                dataKey={categoryKey}
+                tickLine={false}
+                axisLine={false}
+                tick={{ fontSize: 11 }}
+              />
+              <YAxis
+                allowDecimals={false}
+                width={32}
+                tickLine={false}
+                axisLine={false}
+                tick={{ fontSize: 11 }}
+              />
+              <Tooltip formatter={(value) => [Number(value) || 0, label]} />
+              <Bar
+                dataKey="count"
+                name={label}
+                fill={color}
+                radius={[6, 6, 0, 0]}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        ) : (
+          <ChartMessage>{emptyMessage}</ChartMessage>
+        )}
+      </div>
+    </motion.section>
+  );
+}
+
 function formatActivityTime(value, locale, timeZone) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
@@ -100,6 +227,8 @@ export default function AnalyticsPage({ data, period, loading, error }) {
   const budgetGranularity = data?.budgetGranularity || "day";
   const projectsByCategory = data?.projectsByCategory || [];
   const activities = data?.activities || [];
+  const modules = new Set(data?.modules || []);
+  const timeSeriesGranularity = data?.timeSeriesGranularity || "day";
   const canViewProjects = data?.modules?.includes("projects") || false;
   const hasBudgetData = projectBudgetByPeriod.some(
     (item) => Number(item.budget) > 0
@@ -299,6 +428,74 @@ export default function AnalyticsPage({ data, period, loading, error }) {
           )}
         </div>
       </motion.section>
+      )}
+
+      {modules.has("user-management") && (
+        <TrendChart
+          title={t("User Registrations")}
+          label={t("New users")}
+          rows={data.userRegistrationsByPeriod || []}
+          granularity={timeSeriesGranularity}
+          locale={locale}
+          loading={loading}
+          error={error}
+          emptyMessage={t("No users joined in this period.")}
+          color="#7c3aed"
+          t={t}
+        />
+      )}
+      {modules.has("inquiries") && (
+        <TrendChart
+          title={t("Inquiry Trend")}
+          label={t("Inquiries")}
+          rows={data.inquiriesByPeriod || []}
+          granularity={timeSeriesGranularity}
+          locale={locale}
+          loading={loading}
+          error={error}
+          emptyMessage={t("No inquiries received in this period.")}
+          color="#0284c7"
+          t={t}
+        />
+      )}
+      {modules.has("careers") && (
+        <DistributionChart
+          title={t("Career Applications by Status")}
+          label={t("Applications")}
+          rows={data.careerApplicationsByStatus || []}
+          categoryKey="status"
+          loading={loading}
+          error={error}
+          emptyMessage={t("No career applications in this period.")}
+          color="#0ea5e9"
+          t={t}
+        />
+      )}
+      {modules.has("clients") && (
+        <DistributionChart
+          title={t("Clients by Account Health")}
+          label={t("Clients")}
+          rows={data.clientsByHealth || []}
+          categoryKey="health"
+          loading={loading}
+          error={error}
+          emptyMessage={t("No clients added in this period.")}
+          color="#059669"
+          t={t}
+        />
+      )}
+      {modules.has("blogs") && (
+        <DistributionChart
+          title={t("Blog Posts by Category")}
+          label={t("Blog posts")}
+          rows={data.blogsByCategory || []}
+          categoryKey="category"
+          loading={loading}
+          error={error}
+          emptyMessage={t("No blog posts in this period.")}
+          color="#d97706"
+          t={t}
+        />
       )}
     </div>
   );
