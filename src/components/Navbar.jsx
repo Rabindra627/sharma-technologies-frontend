@@ -164,7 +164,31 @@ export default function Navbar() {
             localStorage.setItem("user", JSON.stringify(data.user));
           }
           setUser(data.user);
-          if (data.user?.role === "ADMIN") {
+          let dashboardUser = null;
+          try {
+            const accessResponse = await fetch("/api/auth/me", {
+              cache: "no-store",
+              credentials: "include",
+            });
+            const accessResult = await accessResponse.json();
+            if (!accessResponse.ok || !accessResult.user) {
+              throw new Error(
+                accessResult.error || "Unable to load dashboard permissions."
+              );
+            }
+            dashboardUser = accessResult.user;
+          } catch (accessError) {
+            console.error("Post-login access lookup failed:", accessError);
+            toast.error(
+              t("Signed in, but dashboard access could not be loaded. Please refresh.")
+            );
+            return;
+          }
+
+          if (
+            dashboardUser.isAdmin ||
+            (dashboardUser.moduleNavigation || []).length > 0
+          ) {
             continueAfterLoginRef.current = false;
             router.push("/dashboard");
           } else if (continueAfterLoginRef.current) {
