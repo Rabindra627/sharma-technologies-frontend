@@ -2,12 +2,12 @@ import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { connectDB } from "@/lib/mongodb";
 import Blog from "@/models/Blog";
-import { requireDashboardAdmin } from "@/lib/dashboardAdminAuth";
+import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 
 export async function PATCH(request, { params }) {
   try {
-    const authError = await requireDashboardAdmin(request);
-    if (authError) return authError;
+    const access = await requireDashboardModule(request, "blogs");
+    if (access.response) return access.response;
 
     await connectDB();
 
@@ -42,8 +42,11 @@ export async function PATCH(request, { params }) {
 
     const suspended = body.suspended;
 
-    const blog = await Blog.findByIdAndUpdate(
-      id,
+    const filter = access.isAdmin
+      ? { _id: id }
+      : { _id: id, assignedUserIds: access.user._id };
+    const blog = await Blog.findOneAndUpdate(
+      filter,
       {
         suspended,
       },

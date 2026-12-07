@@ -1,0 +1,132 @@
+"use client";
+
+import { createContext, useContext, useEffect, useState } from "react";
+
+const DashboardSettingsContext = createContext(null);
+const DashboardAccessContext = createContext(null);
+
+export const initialDashboardSettings = {
+  siteName: "Sharma Technologies",
+  theme: "system",
+  publicRegistration: true,
+  currency: "USD",
+  timeZone: "Asia/Kathmandu",
+  sessionTimeoutMinutes: 60,
+  twoFactorEnforced: false,
+  billingEmail: "",
+};
+
+function isDarkTheme(theme) {
+  return (
+    theme === "dark" ||
+    (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches)
+  );
+}
+
+function applyDashboardSettings(settings) {
+  document.documentElement.classList.toggle("dark", isDarkTheme(settings.theme));
+  document.title = `${settings.siteName || "Sharma Technologies"} | Dashboard`;
+}
+
+export function DashboardSettingsProvider({ children }) {
+  const [settings, setSettings] = useState(initialDashboardSettings);
+  const [access, setAccess] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+
+    async function loadAccess() {
+      try {
+        const response = await fetch("/api/auth/me", {
+          cache: "no-store",
+          credentials: "include",
+          signal: controller.signal,
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.error || "Unable to load dashboard access.");
+        }
+        if (active) setAccess(result.user || { isAdmin: false, modules: [] });
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          console.error("Dashboard access load failed:", error);
+        }
+      }
+    }
+
+    loadAccess();
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!access?.isAdmin) return;
+    let active = true;
+    const controller = new AbortController();
+
+    async function loadSettings() {
+      try {
+        const response = await fetch("/api/auth/settings", {
+          cache: "no-store",
+          credentials: "include",
+          signal: controller.signal,
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.error || "Unable to load dashboard settings.");
+        }
+        if (active) setSettings(result.settings);
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          console.error("Dashboard settings load failed:", error);
+        }
+      }
+    }
+
+    loadSettings();
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [access?.isAdmin]);
+
+  useEffect(() => {
+    function handleSettingsUpdate(event) {
+      if (event.detail) setSettings(event.detail);
+    }
+
+    window.addEventListener("system-settings-updated", handleSettingsUpdate);
+    return () => window.removeEventListener("system-settings-updated", handleSettingsUpdate);
+  }, []);
+
+  useEffect(() => {
+    applyDashboardSettings(settings);
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const handleSystemThemeChange = () => {
+      if (settings.theme === "system") applyDashboardSettings(settings);
+    };
+    mediaQuery.addEventListener("change", handleSystemThemeChange);
+    return () => mediaQuery.removeEventListener("change", handleSystemThemeChange);
+  }, [settings]);
+
+  return (
+    <DashboardAccessContext.Provider value={access}>
+      <DashboardSettingsContext.Provider value={settings}>
+        {children}
+      </DashboardSettingsContext.Provider>
+    </DashboardAccessContext.Provider>
+  );
+}
+
+export function useDashboardSettings() {
+  const settings = useContext(DashboardSettingsContext);
+  return settings || initialDashboardSettings;
+}
+
+export function useDashboardAccess() {
+  const access = useContext(DashboardAccessContext);
+  return access || { isAdmin: false, modules: [] };
+}

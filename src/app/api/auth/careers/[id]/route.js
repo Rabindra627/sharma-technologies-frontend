@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 import CareerApplication from "@/models/CareerApplication";
-import { requireDashboardAdmin } from "@/lib/dashboardAdminAuth";
+import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 
 const APPLICATION_STATUSES = [
   "new",
@@ -13,8 +13,8 @@ const APPLICATION_STATUSES = [
 
 export async function PATCH(request, { params }) {
   try {
-    const authError = await requireDashboardAdmin(request);
-    if (authError) return authError;
+    const access = await requireDashboardModule(request, "careers");
+    if (access.response) return access.response;
 
     const { id } = await params;
     if (!mongoose.isValidObjectId(id)) {
@@ -45,12 +45,15 @@ export async function PATCH(request, { params }) {
       );
     }
 
-    const application = await CareerApplication.findByIdAndUpdate(
-      id,
+    const filter = access.isAdmin
+      ? { _id: id }
+      : { _id: id, assignedUserIds: access.user._id };
+    const application = await CareerApplication.findOneAndUpdate(
+      filter,
       { status: body.status },
       { new: true, runValidators: true }
     )
-      .select("-resumeFile.data")
+      .select("-resumeFile.data +assignedUserIds")
       .lean();
 
     if (!application) {

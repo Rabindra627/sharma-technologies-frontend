@@ -1,12 +1,12 @@
 import { Buffer } from "node:buffer";
 import mongoose from "mongoose";
 import CareerApplication from "@/models/CareerApplication";
-import { requireDashboardAdmin } from "@/lib/dashboardAdminAuth";
+import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 
 export async function GET(request, { params }) {
   try {
-    const authError = await requireDashboardAdmin(request);
-    if (authError) return authError;
+    const access = await requireDashboardModule(request, "careers");
+    if (access.response) return access.response;
 
     const { id } = await params;
     if (!mongoose.isValidObjectId(id)) {
@@ -16,7 +16,10 @@ export async function GET(request, { params }) {
       );
     }
 
-    const application = await CareerApplication.findById(id)
+    const filter = access.isAdmin
+      ? { _id: id }
+      : { _id: id, assignedUserIds: access.user._id };
+    const application = await CareerApplication.findOne(filter)
       .select("resumeFile")
       .lean();
     if (!application?.resumeFile?.data) {

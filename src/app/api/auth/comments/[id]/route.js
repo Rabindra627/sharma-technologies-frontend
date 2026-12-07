@@ -1,14 +1,15 @@
 import mongoose from "mongoose";
 import { NextResponse } from "next/server";
-import { requireDashboardAdmin } from "@/lib/dashboardAdminAuth";
+import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
+import Blog from "@/models/Blog";
 import Comment from "@/models/Comment";
 
 const COMMENT_STATUSES = ["visible", "hidden"];
 
 export async function PATCH(request, { params }) {
   try {
-    const authError = await requireDashboardAdmin(request);
-    if (authError) return authError;
+    const access = await requireDashboardModule(request, "blogs");
+    if (access.response) return access.response;
 
     const { id } = await params;
     if (!mongoose.isValidObjectId(id)) {
@@ -39,8 +40,19 @@ export async function PATCH(request, { params }) {
       );
     }
 
-    const comment = await Comment.findByIdAndUpdate(
-      id,
+    let filter = { _id: id };
+    if (!access.isAdmin) {
+      const assignedBlogs = await Blog.find({
+        assignedUserIds: access.user._id,
+      }).select("_id");
+      filter = {
+        ...filter,
+        blog: { $in: assignedBlogs.map((blog) => blog._id) },
+      };
+    }
+
+    const comment = await Comment.findOneAndUpdate(
+      filter,
       { status: body.status },
       { new: true, runValidators: true }
     )

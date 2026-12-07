@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import mongoose from "mongoose";
+import User from "@/models/User";
 import { connectDB } from "@/lib/mongodb";
 import { normalizeBlogPayload } from "@/lib/blogPayload";
 import {
@@ -6,7 +8,7 @@ import {
   MAX_BLOG_IMAGE_BYTES,
   uploadBlogImage,
 } from "@/lib/blogImageUpload";
-import { requireDashboardAdmin } from "@/lib/dashboardAdminAuth";
+import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 import Blog from "@/models/Blog";
 
 const MAX_REQUEST_BYTES = MAX_BLOG_IMAGE_BYTES + 512 * 1024;
@@ -73,8 +75,8 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    const authError = await requireDashboardAdmin(request);
-    if (authError) return authError;
+    const access = await requireDashboardModule(request, "blogs");
+    if (access.response) return access.response;
 
     const contentLength = Number(request.headers.get("content-length") || 0);
     if (contentLength > MAX_REQUEST_BYTES) {
@@ -108,6 +110,42 @@ export async function POST(request) {
     }
 
     await connectDB();
+    let assignedUserIds = [access.user._id.toString()];
+    if (access.isAdmin) {
+      try {
+        assignedUserIds = JSON.parse(formData.get("assignedUserIds") || "[]");
+      } catch {
+        return NextResponse.json(
+          { success: false, message: "Assigned users must be a valid list." },
+          { status: 400 }
+        );
+      }
+      if (
+        !Array.isArray(assignedUserIds) ||
+        assignedUserIds.some(
+          (userId) => typeof userId !== "string" || !mongoose.isValidObjectId(userId)
+        )
+      ) {
+        return NextResponse.json(
+          { success: false, message: "Choose valid assigned users." },
+          { status: 400 }
+        );
+      }
+      assignedUserIds = [...new Set(assignedUserIds)];
+      const users = assignedUserIds.length
+        ? await User.find({
+            _id: { $in: assignedUserIds },
+            active: { $ne: false },
+          }).select("_id")
+        : [];
+      if (users.length !== assignedUserIds.length) {
+        return NextResponse.json(
+          { success: false, message: "Assignments can only be made to active users." },
+          { status: 400 }
+        );
+      }
+    }
+
     if (await Blog.exists({ slug: data.slug })) {
       return NextResponse.json(
         { success: false, message: "A blog with this slug already exists." },
@@ -121,6 +159,7 @@ export async function POST(request) {
       ...data,
       image,
       suspended: false,
+      assignedUserIds,
     });
 
     return NextResponse.json(

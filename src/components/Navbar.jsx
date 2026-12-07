@@ -12,6 +12,8 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [isLogin, setIsLogin] = useState(true);
+  const [mfaChallenge, setMfaChallenge] = useState(false);
+  const [publicRegistration, setPublicRegistration] = useState(true);
   const [user, setUser] = useState(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
@@ -24,6 +26,7 @@ export default function Navbar() {
     phone: "",
     password: "",
     confirmPassword: "",
+    mfaCode: "",
   });
 
   const [errors, setErrors] = useState({});
@@ -42,6 +45,13 @@ export default function Navbar() {
 
   const validate = () => {
     let newErrors = {};
+
+    if (mfaChallenge) {
+      if (!/^\d{6}$/.test(form.mfaCode)) {
+        newErrors.mfaCode = "Enter the 6-digit code from your authenticator app";
+      }
+      return newErrors;
+    }
 
     if (!isLogin && (form.name.trim().length < 2 || form.name.trim().length > 100)) {
       newErrors.name = "Enter a name between 2 and 100 characters";
@@ -94,8 +104,14 @@ export default function Navbar() {
 
     setIsSubmitting(true);
     try {
-      const endpoint = isLogin ? "/api/auth/login" : "/api/auth/register";
-      const payload = isLogin
+      const endpoint = mfaChallenge
+        ? "/api/auth/mfa/verify"
+        : isLogin
+          ? "/api/auth/login"
+          : "/api/auth/register";
+      const payload = mfaChallenge
+        ? { code: form.mfaCode }
+        : isLogin
         ? { email: form.email, password: form.password }
         : {
             name: form.name,
@@ -113,12 +129,21 @@ export default function Navbar() {
 
       const data = await res.json();
       if (res.ok) {
+        if (data.requiresMfa) {
+          setMfaChallenge(true);
+          setForm((prev) => ({ ...prev, mfaCode: "" }));
+          setErrors({});
+          return;
+        }
+
+        setMfaChallenge(false);
         setForm({
           name: "",
           email: "",
           phone: "",
           password: "",
           confirmPassword: "",
+          mfaCode: "",
         });
         setErrors({});
         setModalOpen(false);
@@ -234,6 +259,17 @@ export default function Navbar() {
     }
     checkLogin();
   }, [router]);
+
+  useEffect(() => {
+    fetch("/api/auth/settings/public", { cache: "no-store" })
+      .then(async (response) => {
+        const result = await response.json();
+        if (response.ok) setPublicRegistration(result.publicRegistration);
+      })
+      .catch((error) => {
+        console.error("Registration availability check failed:", error);
+      });
+  }, []);
 
   return (
     <>
@@ -487,10 +523,16 @@ export default function Navbar() {
 
               <div className="bg-gradient-to-br from-blue-600 to-indigo-700 text-white text-center py-8 px-6">
                 <h2 className="text-2xl sm:text-3xl font-bold">
-                  {isLogin ? "Welcome Back" : "Create Account"}
+                  {mfaChallenge
+                    ? "Verify Sign In"
+                    : isLogin
+                      ? "Welcome Back"
+                      : "Create Account"}
                 </h2>
                 <p className="text-sm mt-2 text-indigo-100/90">
-                  {isLogin
+                  {mfaChallenge
+                    ? "Enter the current code from your authenticator app"
+                    : isLogin
                     ? "Login to continue your session"
                     : "Sign up to start building the future"}
                 </p>
@@ -498,178 +540,192 @@ export default function Navbar() {
 
               <div className="p-6 sm:p-8">
                 <form onSubmit={handleSubmit} className="space-y-4">
-                  {!isLogin && (
-                    <div>
-                      <div className="flex items-center border border-slate-200 focus-within:border-blue-500 rounded-2xl px-4 py-3 bg-slate-50 transition-colors">
-                        <FaUser
-                          className="text-slate-400 mr-3 flex-shrink-0"
-                          size={14}
-                        />
+                  {!mfaChallenge ? (
+                    <>
+                      {!isLogin && (
+                        <div>
+                          <div className="flex items-center rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 transition-colors focus-within:border-blue-500">
+                            <FaUser className="mr-3 flex-shrink-0 text-slate-400" size={14} />
+                            <input
+                              type="text"
+                              name="name"
+                              value={form.name}
+                              onChange={handleChange}
+                              placeholder="Full Name"
+                              autoComplete="name"
+                              maxLength={100}
+                              required
+                              aria-invalid={Boolean(errors.name)}
+                              className="w-full bg-transparent text-sm text-slate-800 outline-none"
+                            />
+                          </div>
+                          {errors.name && <p className="ml-1 mt-1 text-xs text-red-500">{errors.name}</p>}
+                        </div>
+                      )}
+
+                      <div>
+                        <div className="flex items-center rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 transition-colors focus-within:border-blue-500">
+                          <FaEnvelope className="mr-3 flex-shrink-0 text-slate-400" size={14} />
+                          <input
+                            type="email"
+                            name="email"
+                            value={form.email}
+                            onChange={handleChange}
+                            placeholder="Email Address"
+                            autoComplete="email"
+                            maxLength={254}
+                            required
+                            aria-invalid={Boolean(errors.email)}
+                            className="w-full bg-transparent text-sm text-slate-800 outline-none"
+                          />
+                        </div>
+                        {errors.email && <p className="ml-1 mt-1 text-xs text-red-500">{errors.email}</p>}
+                      </div>
+
+                      {!isLogin && (
+                        <div>
+                          <div className="flex items-center rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 transition-colors focus-within:border-blue-500">
+                            <FaPhone className="mr-3 flex-shrink-0 text-slate-400" size={14} />
+                            <input
+                              type="tel"
+                              name="phone"
+                              value={form.phone}
+                              onChange={handleChange}
+                              placeholder="Phone Number"
+                              autoComplete="tel"
+                              maxLength={30}
+                              required
+                              aria-invalid={Boolean(errors.phone)}
+                              className="w-full bg-transparent text-sm text-slate-800 outline-none"
+                            />
+                          </div>
+                          {errors.phone && <p className="ml-1 mt-1 text-xs text-red-500">{errors.phone}</p>}
+                        </div>
+                      )}
+
+                      <div>
+                        <div className="flex items-center rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 transition-colors focus-within:border-blue-500">
+                          <FaLock className="mr-3 flex-shrink-0 text-slate-400" size={14} />
+                          <input
+                            type="password"
+                            name="password"
+                            value={form.password}
+                            onChange={handleChange}
+                            placeholder="Password"
+                            autoComplete={isLogin ? "current-password" : "new-password"}
+                            maxLength={!isLogin ? 72 : undefined}
+                            required
+                            aria-invalid={Boolean(errors.password)}
+                            className="w-full bg-transparent text-sm text-slate-800 outline-none"
+                          />
+                        </div>
+                        {errors.password && <p className="ml-1 mt-1 text-xs text-red-500">{errors.password}</p>}
+                      </div>
+
+                      {!isLogin && (
+                        <div>
+                          <div className="flex items-center rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 transition-colors focus-within:border-blue-500">
+                            <FaLock className="mr-3 flex-shrink-0 text-slate-400" size={14} />
+                            <input
+                              type="password"
+                              name="confirmPassword"
+                              value={form.confirmPassword}
+                              onChange={handleChange}
+                              placeholder="Confirm Password"
+                              autoComplete="new-password"
+                              maxLength={72}
+                              required
+                              aria-invalid={Boolean(errors.confirmPassword)}
+                              className="w-full bg-transparent text-sm text-slate-800 outline-none"
+                            />
+                          </div>
+                          {errors.confirmPassword && <p className="ml-1 mt-1 text-xs text-red-500">{errors.confirmPassword}</p>}
+                        </div>
+                      )}
+
+                      <button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className="mt-2 w-full rounded-2xl bg-blue-600 py-3 text-sm font-semibold text-white shadow-md transition-all hover:bg-blue-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {isSubmitting
+                          ? isLogin
+                            ? "Logging in..."
+                            : "Creating account..."
+                          : isLogin
+                            ? "Login"
+                            : "Create Account"}
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <div>
                         <input
                           type="text"
-                          name="name"
-                          value={form.name}
+                          name="mfaCode"
+                          value={form.mfaCode}
                           onChange={handleChange}
-                          placeholder="Full Name"
-                          autoComplete="name"
-                          maxLength={100}
+                          placeholder="6-digit authenticator code"
+                          inputMode="numeric"
+                          autoComplete="one-time-code"
+                          pattern="[0-9]{6}"
+                          maxLength={6}
                           required
-                          aria-invalid={Boolean(errors.name)}
-                          className="w-full bg-transparent outline-none text-slate-800 text-sm"
+                          aria-invalid={Boolean(errors.mfaCode)}
+                          className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-center text-lg tracking-[0.3em] text-slate-800 outline-none focus:border-blue-500"
                         />
+                        {errors.mfaCode && <p className="ml-1 mt-1 text-xs text-red-500">{errors.mfaCode}</p>}
                       </div>
-                      {errors.name && (
-                        <p className="text-red-500 text-xs mt-1 ml-1">
-                          {errors.name}
-                        </p>
-                      )}
-                    </div>
+                      <button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className="w-full rounded-2xl bg-blue-600 py-3 text-sm font-semibold text-white shadow-md transition-all hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {isSubmitting ? "Verifying..." : "Verify and sign in"}
+                      </button>
+                    </>
                   )}
-
-                  <div>
-                    <div className="flex items-center border border-slate-200 focus-within:border-blue-500 rounded-2xl px-4 py-3 bg-slate-50 transition-colors">
-                      <FaEnvelope
-                        className="text-slate-400 mr-3 flex-shrink-0"
-                        size={14}
-                      />
-                      <input
-                        type="email"
-                        name="email"
-                        value={form.email}
-                        onChange={handleChange}
-                        placeholder="Email Address"
-                        autoComplete="email"
-                        maxLength={254}
-                        required
-                        aria-invalid={Boolean(errors.email)}
-                        className="w-full bg-transparent outline-none text-slate-800 text-sm"
-                      />
-                    </div>
-                    {errors.email && (
-                      <p className="text-red-500 text-xs mt-1 ml-1">
-                        {errors.email}
-                      </p>
-                    )}
-                  </div>
-
-                  {!isLogin && (
-                    <div>
-                      <div className="flex items-center border border-slate-200 focus-within:border-blue-500 rounded-2xl px-4 py-3 bg-slate-50 transition-colors">
-                        <FaPhone
-                          className="text-slate-400 mr-3 flex-shrink-0"
-                          size={14}
-                        />
-                        <input
-                          type="tel"
-                          name="phone"
-                          value={form.phone}
-                          onChange={handleChange}
-                          placeholder="Phone Number"
-                          autoComplete="tel"
-                          maxLength={30}
-                          required
-                          aria-invalid={Boolean(errors.phone)}
-                          className="w-full bg-transparent outline-none text-slate-800 text-sm"
-                        />
-                      </div>
-                      {errors.phone && (
-                        <p className="text-red-500 text-xs mt-1 ml-1">
-                          {errors.phone}
-                        </p>
-                      )}
-                    </div>
-                  )}
-
-                  <div>
-                    <div className="flex items-center border border-slate-200 focus-within:border-blue-500 rounded-2xl px-4 py-3 bg-slate-50 transition-colors">
-                      <FaLock
-                        className="text-slate-400 mr-3 flex-shrink-0"
-                        size={14}
-                      />
-                      <input
-                        type="password"
-                        name="password"
-                        value={form.password}
-                        onChange={handleChange}
-                        placeholder="Password"
-                        autoComplete={isLogin ? "current-password" : "new-password"}
-                        maxLength={!isLogin ? 72 : undefined}
-                        required
-                        aria-invalid={Boolean(errors.password)}
-                        className="w-full bg-transparent outline-none text-slate-800 text-sm"
-                      />
-                    </div>
-                    {errors.password && (
-                      <p className="text-red-500 text-xs mt-1 ml-1">
-                        {errors.password}
-                      </p>
-                    )}
-                  </div>
-
-                  {!isLogin && (
-                    <div>
-                      <div className="flex items-center border border-slate-200 focus-within:border-blue-500 rounded-2xl px-4 py-3 bg-slate-50 transition-colors">
-                        <FaLock
-                          className="text-slate-400 mr-3 flex-shrink-0"
-                          size={14}
-                        />
-                        <input
-                          type="password"
-                          name="confirmPassword"
-                          value={form.confirmPassword}
-                          onChange={handleChange}
-                          placeholder="Confirm Password"
-                          autoComplete="new-password"
-                          maxLength={72}
-                          required
-                          aria-invalid={Boolean(errors.confirmPassword)}
-                          className="w-full bg-transparent outline-none text-slate-800 text-sm"
-                        />
-                      </div>
-                      {errors.confirmPassword && (
-                        <p className="text-red-500 text-xs mt-1 ml-1">
-                          {errors.confirmPassword}
-                        </p>
-                      )}
-                    </div>
-                  )}
-
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed text-white py-3 rounded-2xl font-semibold transition-all duration-300 shadow-md active:scale-[0.99] text-sm mt-2"
-                  >
-                    {isSubmitting
-                      ? isLogin
-                        ? "Logging in..."
-                        : "Creating account..."
-                      : isLogin
-                        ? "Login"
-                        : "Create Account"}
-                  </button>
                 </form>
 
-                <div className="text-center mt-6 text-sm text-slate-500">
+                {!mfaChallenge && <div className="text-center mt-6 text-sm text-slate-500">
                   {isLogin
                     ? "Don't have an account?"
                     : "Already have an account?"}
-                  <button
-                    onClick={() => {
+                  {isLogin && !publicRegistration ? (
+                    <span className="ml-1.5 text-slate-400">Registration is currently disabled.</span>
+                  ) : (
+                    <button
+                      onClick={() => {
                       setIsLogin(!isLogin);
                       setErrors({});
+                      setMfaChallenge(false);
                       setForm({
                         name: "",
                         email: "",
                         phone: "",
                         password: "",
                         confirmPassword: "",
+                        mfaCode: "",
                       });
+                      }}
+                      className="ml-1.5 text-blue-600 font-semibold hover:underline outline-none"
+                    >
+                      {isLogin ? "Sign Up" : "Login"}
+                    </button>
+                  )}
+                </div>}
+                {mfaChallenge && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMfaChallenge(false);
+                      setForm((prev) => ({ ...prev, mfaCode: "", password: "" }));
                     }}
-                    className="ml-1.5 text-blue-600 font-semibold hover:underline outline-none"
+                    className="mt-5 block w-full text-center text-sm font-semibold text-blue-600 hover:underline"
                   >
-                    {isLogin ? "Sign Up" : "Login"}
+                    Cancel and sign in again
                   </button>
-                </div>
+                )}
               </div>
             </motion.div>
           </motion.div>

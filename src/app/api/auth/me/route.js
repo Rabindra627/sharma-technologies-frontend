@@ -1,6 +1,6 @@
 // app/api/auth/me/route.js
 import { NextResponse } from "next/server";
-import { jwtVerify } from "jose";
+import { getDashboardAccessFromToken } from "@/lib/dashboardModuleAuth";
 
 export async function GET(request) {
   const token = request.cookies.get("token")?.value;
@@ -10,21 +10,28 @@ export async function GET(request) {
   }
 
   try {
-    const secret = new TextEncoder().encode(process.env.JWT_SECRET);
-    const { payload } = await jwtVerify(token, secret);
+    const access = await getDashboardAccessFromToken(token);
+    if (access.error) {
+      const response = NextResponse.json({ user: null }, { status: 200 });
+      response.cookies.delete("token");
+      return response;
+    }
 
-    // Return safe user info (no password)
     return NextResponse.json({
       user: {
-        id: payload.userId,
-        email: payload.email,
-        role: payload.role,
+        id: access.user._id,
+        name: access.user.name,
+        email: access.user.email,
+        role: access.user.role,
+        isAdmin: access.isAdmin,
+        modules: access.modules,
       },
     });
   } catch (error) {
-    // Invalid/expired token → clear cookie
-    const response = NextResponse.json({ user: null }, { status: 200 });
-    response.cookies.delete("token");
-    return response;
+    console.error("Failed to load dashboard access:", error);
+    return NextResponse.json(
+      { error: "Unable to load current user access." },
+      { status: 500 }
+    );
   }
 }

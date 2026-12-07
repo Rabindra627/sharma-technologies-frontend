@@ -2,49 +2,9 @@
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import toast from "react-hot-toast";
-
-const INITIAL_CLIENTS = [
-  {
-    id: "CLN-8801",
-    name: "Apex Retail Group",
-    liaison: "Sarah Jenkins",
-    email: "s.jenkins@apexretail.com",
-    industry: "E-Commerce",
-    revenue: "$145,000",
-    health: "Excellent",
-    logoColor: "from-blue-500 to-indigo-600",
-  },
-  {
-    id: "CLN-4122",
-    name: "Nexus AI Labs",
-    liaison: "Marcus Chen",
-    email: "m.chen@nexuslabs.ai",
-    industry: "Technology",
-    revenue: "$98,200",
-    health: "Good",
-    logoColor: "from-purple-500 to-pink-600",
-  },
-  {
-    id: "CLN-7319",
-    name: "Blockchain Horizons",
-    liaison: "Elena Rostova",
-    email: "e.rostova@bchorizons.com",
-    industry: "Finance",
-    revenue: "$210,000",
-    health: "At Risk",
-    logoColor: "from-amber-500 to-orange-600",
-  },
-  {
-    id: "CLN-1044",
-    name: "Stellar Health Corp",
-    liaison: "David Kross",
-    email: "d.kross@stellarhealth.org",
-    industry: "Healthcare",
-    revenue: "$34,500",
-    health: "Good",
-    logoColor: "from-emerald-500 to-teal-600",
-  },
-];
+import { useDashboardAccess } from "@/app/dashboard/DashboardSettingsContext";
+import UserAssignmentPicker from "@/app/dashboard/UserAssignmentPicker";
+import useDashboardUsers from "@/app/dashboard/useDashboardUsers";
 
 const gradients = [
   "from-cyan-500 to-blue-600",
@@ -54,10 +14,39 @@ const gradients = [
   "from-blue-500 to-indigo-600",
 ];
 
+async function loadClientRecords(archived = false) {
+  const response = await fetch(`/api/auth/clients?archived=${archived}`, {
+    cache: "no-store",
+    credentials: "include",
+  });
+  const result = await response.json();
+  if (!response.ok || !result.success || !Array.isArray(result.data)) {
+    throw new Error(result.error || "Unable to load clients.");
+  }
+  return result.data.map((client, index) => ({
+    id: String(client._id),
+    name: client.companyName,
+    liaison: client.accountDirector,
+    email: client.liaisonEmail,
+    industry: client.industry,
+    revenue:
+      typeof client.pipelineBudget === "number"
+        ? `$${client.pipelineBudget.toLocaleString()}`
+        : `$${client.pipelineBudget}`,
+    health: client.accountHealth,
+    assignedUserIds: (client.assignedUserIds || []).map(String),
+    archived: Boolean(client.archived),
+    logoColor: gradients[index % gradients.length],
+  }));
+}
+
 export default function ClientsPage() {
-  const [clients, setClients] = useState(INITIAL_CLIENTS);
+  const { isAdmin } = useDashboardAccess();
+  const { users: dashboardUsers, error: usersError } = useDashboardUsers();
+  const [clients, setClients] = useState([]);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [showArchived, setShowArchived] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingClient, setEditingClient] = useState(null);
 
@@ -82,6 +71,7 @@ export default function ClientsPage() {
     industry: "Technology",
     revenue: "",
     health: "Good",
+    assignedUserIds: [],
   });
 
   // Close 3-dot dropdown when clicking outside
@@ -97,43 +87,36 @@ export default function ClientsPage() {
 
   // Fetch Clients on Mount
   useEffect(() => {
-    const fetchClients = async () => {
-      setIsLoading(true);
-      try {
-        const response = await fetch("/api/auth/clients");
-        const result = await response.json();
-
-        if (response.ok && result.success) {
-          const mappedClients = result.data.map((client, idx) => ({
-            id: client._id || `CLN-${Math.floor(1000 + Math.random() * 9000)}`,
-            name: client.companyName,
-            liaison: client.accountDirector,
-            email: client.liaisonEmail,
-            industry: client.industry,
-            revenue: typeof client.pipelineBudget === "number" ? `$${client.pipelineBudget.toLocaleString()}` : `$${client.pipelineBudget}`,
-            health: client.accountHealth,
-            logoColor: gradients[idx % gradients.length],
-          }));
-          setClients(mappedClients);
-        }
-      } catch (error) {
-        console.error("Network communication failure during fetch:", error);
-      } finally {
-        setIsLoading(false);
-      }
+    let active = true;
+    loadClientRecords()
+      .then((records) => {
+        if (active) setClients(records);
+      })
+      .catch((error) => {
+        console.error("Failed to load clients:", error);
+        if (active) toast.error(error.message || "Unable to load clients.");
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
     };
-
-    fetchClients();
   }, []);
 
-  const handleRefresh = () => {
+  const handleRefresh = async () => {
     setIsRefreshing(true);
     setIsLoading(true);
-    setTimeout(() => {
+    try {
+      setClients(await loadClientRecords(showArchived));
+      toast.success("Client hub synced successfully");
+    } catch (error) {
+      console.error("Failed to refresh clients:", error);
+      toast.error(error.message || "Unable to refresh clients.");
+    } finally {
       setIsRefreshing(false);
       setIsLoading(false);
-      toast.success("Client hub synced successfully");
-    }, 850);
+    }
   };
 
   const handleInputChange = (e) => {
@@ -143,7 +126,15 @@ export default function ClientsPage() {
 
   const handleOpenCreateModal = () => {
     setEditingClient(null);
-    setFormData({ name: "", liaison: "", email: "", industry: "Technology", revenue: "", health: "Good" });
+    setFormData({
+      name: "",
+      liaison: "",
+      email: "",
+      industry: "Technology",
+      revenue: "",
+      health: "Good",
+      assignedUserIds: [],
+    });
     setIsModalOpen(true);
   };
 
@@ -156,15 +147,62 @@ export default function ClientsPage() {
       industry: client.industry,
       revenue: client.revenue.replace(/[^0-9.]/g, ""),
       health: client.health,
+      assignedUserIds: client.assignedUserIds || [],
     });
     setIsModalOpen(true);
     setActiveMenuId(null);
   };
 
-  const handleDeleteClient = (id) => {
-    setClients((prev) => prev.filter((c) => c.id !== id));
-    toast.success("Client account archived");
-    setActiveMenuId(null);
+  const handleArchiveClient = async (id) => {
+    try {
+      const response = await fetch(`/api/auth/clients/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "Unable to delete client.");
+      }
+      setClients((prev) => prev.filter((client) => client.id !== id));
+      toast.success(result.message || "Client archived.");
+      setActiveMenuId(null);
+    } catch (error) {
+      toast.error(error.message || "Unable to archive client.");
+    }
+  };
+
+  const handleRestoreClient = async (id) => {
+    try {
+      const response = await fetch(`/api/auth/clients/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ archived: false }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "Unable to restore client.");
+      }
+      setClients((previous) => previous.filter((client) => client.id !== id));
+      toast.success("Client restored.");
+      setActiveMenuId(null);
+    } catch (error) {
+      toast.error(error.message || "Unable to restore client.");
+    }
+  };
+
+  const toggleArchivedView = async () => {
+    const archived = !showArchived;
+    setShowArchived(archived);
+    setIsLoading(true);
+    try {
+      setClients(await loadClientRecords(archived));
+    } catch (error) {
+      console.error("Failed to load archived client records:", error);
+      toast.error(error.message || "Unable to load clients.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleFormSubmit = async (e) => {
@@ -179,22 +217,37 @@ export default function ClientsPage() {
         industry: formData.industry,
         pipelineBudget: Number(formData.revenue.replace(/[^0-9.]/g, "")) || 0,
         accountHealth: formData.health,
+        assignedUserIds: formData.assignedUserIds,
       };
 
       if (editingClient) {
-        setClients((prev) =>
-          prev.map((c) =>
-            c.id === editingClient.id
+        const response = await fetch(
+          `/api/auth/clients/${encodeURIComponent(editingClient.id)}`,
+          {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify(payload),
+          }
+        );
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+          throw new Error(result.error || "Unable to update client.");
+        }
+        setClients((previous) =>
+          previous.map((client) =>
+            client.id === editingClient.id
               ? {
-                  ...c,
+                  ...client,
                   name: formData.name,
                   liaison: formData.liaison,
                   email: formData.email,
                   industry: formData.industry,
                   revenue: `$${Number(formData.revenue).toLocaleString()}`,
                   health: formData.health,
+                  assignedUserIds: formData.assignedUserIds,
                 }
-              : c
+              : client
           )
         );
         toast.success("Client profile updated successfully");
@@ -216,11 +269,12 @@ export default function ClientsPage() {
             industry: formData.industry,
             revenue: `$${Number(formData.revenue).toLocaleString()}`,
             health: formData.health,
+            assignedUserIds: formData.assignedUserIds,
             logoColor: gradients[Math.floor(Math.random() * gradients.length)],
           };
           setClients([newEntry, ...clients]);
         } else {
-          throw new Error(data.message || "Failed to onboard client.");
+          throw new Error(data.error || data.message || "Failed to onboard client.");
         }
       }
 
@@ -293,11 +347,21 @@ export default function ClientsPage() {
         {/* Navigation / Header Layout */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Client Hub</h1>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
+              {showArchived ? "Archived Clients" : "Client Hub"}
+            </h1>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Manage institutional partners, account health metrics, and fiscal pipeline revenue.</p>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto justify-end">
+            {isAdmin && <button
+              onClick={toggleArchivedView}
+              disabled={isLoading}
+              className="inline-flex items-center justify-center px-3 py-2.5 rounded-xl border border-slate-200 bg-white shadow-sm hover:bg-slate-50 text-xs font-semibold text-slate-600 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 disabled:opacity-50"
+            >
+              {showArchived ? "Active clients" : "Archived"}
+            </button>}
+
             <button
               onClick={handleRefresh}
               disabled={isRefreshing}
@@ -309,7 +373,7 @@ export default function ClientsPage() {
               </svg>
             </button>
 
-            <button
+            {!showArchived && <button
               onClick={handleOpenCreateModal}
               className="inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700 text-white font-semibold text-sm px-4 py-2.5 rounded-xl shadow-md active:scale-[0.98] transition-all flex-1 sm:flex-none"
             >
@@ -317,7 +381,7 @@ export default function ClientsPage() {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM4 19.235v-.11a6.375 6.375 0 0112.75 0v.109A12.318 12.318 0 0110.374 21c-2.331 0-4.512-.645-6.374-1.766z" />
               </svg>
               <span>Onboard Client</span>
-            </button>
+            </button>}
           </div>
         </div>
 
@@ -346,9 +410,12 @@ export default function ClientsPage() {
             >
               <option value="All">All Industries</option>
               <option value="Technology">Technology</option>
-              <option value="E-Commerce">E-Commerce</option>
               <option value="Finance">Finance</option>
               <option value="Healthcare">Healthcare</option>
+              <option value="Infrastructure">Infrastructure</option>
+              <option value="Real Estate">Real Estate</option>
+              <option value="Retail">Retail</option>
+              <option value="Other">Other</option>
             </select>
 
             <select
@@ -357,8 +424,8 @@ export default function ClientsPage() {
               className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 dark:bg-slate-950 dark:border-slate-800 text-xs font-medium focus:outline-none focus:border-blue-500 cursor-pointer"
             >
               <option value="All">All Health States</option>
-              <option value="Excellent">Excellent</option>
               <option value="Good">Good</option>
+              <option value="Fair">Fair</option>
               <option value="At Risk">At Risk</option>
             </select>
 
@@ -486,12 +553,23 @@ export default function ClientsPage() {
                               >
                                 Edit Profile
                               </button>
-                              <button
-                                onClick={() => handleDeleteClient(client.id)}
-                                className="w-full px-4 py-2 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border-t border-slate-100 dark:border-slate-800"
-                              >
-                                Archive Account
-                              </button>
+                              {showArchived ? (
+                                isAdmin && (
+                                  <button
+                                    onClick={() => handleRestoreClient(client.id)}
+                                    className="w-full px-4 py-2 text-xs font-medium text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/30 border-t border-slate-100 dark:border-slate-800"
+                                  >
+                                    Restore Account
+                                  </button>
+                                )
+                              ) : (
+                                <button
+                                  onClick={() => handleArchiveClient(client.id)}
+                                  className="w-full px-4 py-2 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border-t border-slate-100 dark:border-slate-800"
+                                >
+                                  Archive Account
+                                </button>
+                              )}
                             </div>
                           )}
                         </td>
@@ -589,12 +667,23 @@ export default function ClientsPage() {
                           >
                             Edit Profile
                           </button>
-                          <button
-                            onClick={() => handleDeleteClient(client.id)}
-                            className="w-full px-4 py-2 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border-t border-slate-100 dark:border-slate-800"
-                          >
-                            Archive
-                          </button>
+                          {showArchived ? (
+                            isAdmin && (
+                              <button
+                                onClick={() => handleRestoreClient(client.id)}
+                                className="w-full px-4 py-2 text-xs font-medium text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/30 border-t border-slate-100 dark:border-slate-800"
+                              >
+                                Restore
+                              </button>
+                            )
+                          ) : (
+                            <button
+                              onClick={() => handleArchiveClient(client.id)}
+                              className="w-full px-4 py-2 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border-t border-slate-100 dark:border-slate-800"
+                            >
+                              Archive
+                            </button>
+                          )}
                         </div>
                       )}
                     </div>
@@ -696,9 +785,12 @@ export default function ClientsPage() {
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white dark:bg-slate-950 text-sm focus:outline-none focus:border-blue-500 dark:border-slate-800"
                   >
                     <option value="Technology">Technology</option>
-                    <option value="E-Commerce">E-Commerce</option>
                     <option value="Finance">Finance</option>
                     <option value="Healthcare">Healthcare</option>
+                    <option value="Infrastructure">Infrastructure</option>
+                    <option value="Real Estate">Real Estate</option>
+                    <option value="Retail">Retail</option>
+                    <option value="Other">Other</option>
                   </select>
                 </div>
 
@@ -710,8 +802,8 @@ export default function ClientsPage() {
                     onChange={handleInputChange}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white dark:bg-slate-950 text-sm focus:outline-none focus:border-blue-500 dark:border-slate-800"
                   >
-                    <option value="Excellent">Excellent</option>
                     <option value="Good">Good</option>
+                    <option value="Fair">Fair</option>
                     <option value="At Risk">At Risk</option>
                   </select>
                 </div>
@@ -757,6 +849,18 @@ export default function ClientsPage() {
                   required
                 />
               </div>
+
+              {isAdmin && (
+                <UserAssignmentPicker
+                  users={dashboardUsers}
+                  value={formData.assignedUserIds}
+                  onChange={(assignedUserIds) =>
+                    setFormData((previous) => ({ ...previous, assignedUserIds }))
+                  }
+                  label="Responsible users"
+                  error={usersError}
+                />
+              )}
 
               <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
                 <button

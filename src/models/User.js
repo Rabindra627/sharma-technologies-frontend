@@ -20,6 +20,48 @@ const UserSchema = new mongoose.Schema(
       trim: true,
       maxlength: 30,
     },
+    organization: {
+      type: String,
+      trim: true,
+      maxlength: 160,
+      default: "",
+    },
+    location: {
+      type: String,
+      trim: true,
+      maxlength: 120,
+      default: "",
+    },
+    latitude: {
+      type: Number,
+      min: -90,
+      max: 90,
+      default: null,
+    },
+    longitude: {
+      type: Number,
+      min: -180,
+      max: 180,
+      default: null,
+    },
+    locationAccuracy: {
+      type: Number,
+      min: 0,
+      default: null,
+    },
+    bio: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: "",
+    },
+    preferences: {
+      notifications: {
+        securityAlerts: { type: Boolean, default: true },
+        pipelineUpdates: { type: Boolean, default: true },
+        weeklyDigest: { type: Boolean, default: true },
+      },
+    },
     password: {
       type: String,
       required: true,
@@ -29,10 +71,39 @@ const UserSchema = new mongoose.Schema(
       type: String,
       required: false,
     },
+    mfaEnabled: {
+      type: Boolean,
+      default: false,
+    },
+    mfaSecretEncrypted: {
+      type: String,
+      select: false,
+    },
+    mfaPendingSecretEncrypted: {
+      type: String,
+      select: false,
+    },
+    mfaPendingExpiresAt: {
+      type: Date,
+      select: false,
+    },
+    mfaLoginAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
+    mfaLoginLockedUntil: {
+      type: Date,
+      select: false,
+    },
     role: {
       type: String,
       enum: ["USER", "ADMIN"],
       default: "USER", // default role
+    },
+    roleIds: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: "Role" }],
+      default: [],
     },
     active: {
       type: Boolean,

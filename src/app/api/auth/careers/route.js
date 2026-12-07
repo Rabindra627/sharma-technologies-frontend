@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import CareerApplication from "@/models/CareerApplication";
-import { requireDashboardAdmin } from "@/lib/dashboardAdminAuth";
+import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 
 const APPLICATION_STATUSES = [
   "new",
@@ -17,8 +17,8 @@ function escapeRegExp(value) {
 
 export async function GET(request) {
   try {
-    const authError = await requireDashboardAdmin(request);
-    if (authError) return authError;
+    const access = await requireDashboardModule(request, "careers");
+    if (access.response) return access.response;
 
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status") || "all";
@@ -38,7 +38,9 @@ export async function GET(request) {
       );
     }
 
-    const filter = {};
+    const filter = access.isAdmin
+      ? {}
+      : { assignedUserIds: access.user._id };
     if (status !== "all") filter.status = status;
     if (search) {
       const expression = new RegExp(escapeRegExp(search), "i");
@@ -51,13 +53,14 @@ export async function GET(request) {
 
     const [applications, total, groupedStatuses] = await Promise.all([
       CareerApplication.find(filter)
-        .select("-resumeFile.data")
+        .select("-resumeFile.data +assignedUserIds")
         .sort({ createdAt: -1 })
         .skip((page - 1) * PAGE_SIZE)
         .limit(PAGE_SIZE)
         .lean(),
       CareerApplication.countDocuments(filter),
       CareerApplication.aggregate([
+        { $match: filter },
         { $group: { _id: "$status", count: { $sum: 1 } } },
       ]),
     ]);

@@ -37,6 +37,15 @@ const ClientSchema = new mongoose.Schema(
       lowercase: true,
       match: [/^\w+([\.-]?\w+)*@\w+([\.-]?\w+)*(\.\w{2,3})+$/, "Please provide a valid email format"],
     },
+    assignedUserIds: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+      default: [],
+      select: false,
+    },
+    archived: {
+      type: Boolean,
+      default: false,
+    },
   },
   {
     timestamps: true, // Automatically manages `createdAt` and `updatedAt` tracking fields

@@ -2,6 +2,9 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import toast from "react-hot-toast";
+import { useDashboardAccess } from "@/app/dashboard/DashboardSettingsContext";
+import UserAssignmentPicker from "@/app/dashboard/UserAssignmentPicker";
+import useDashboardUsers from "@/app/dashboard/useDashboardUsers";
 
 const DEFAULT_AUTHOR = "Mr. Rabindra Sharma";
 const PAGE_SIZES = [5, 10, 25, 50];
@@ -14,6 +17,7 @@ const emptyForm = {
   readTime: "",
   slug: "",
   content: "",
+  assignedUserIds: [],
 };
 
 const SORT_OPTIONS = [
@@ -79,6 +83,8 @@ function SortIcon({ active, dir }) {
 }
 
 export default function BlogsManager() {
+  const { isAdmin } = useDashboardAccess();
+  const { users: dashboardUsers, error: usersError } = useDashboardUsers();
   const [blogs, setBlogs] = useState([]);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -179,7 +185,12 @@ export default function BlogsManager() {
 
     try {
       const frmData = new FormData();
-      Object.entries(formData).forEach(([k, v]) => frmData.append(k, v));
+      Object.entries(formData).forEach(([key, value]) => {
+        frmData.append(
+          key,
+          key === "assignedUserIds" ? JSON.stringify(value) : value
+        );
+      });
 
       if (imageInputRef.current?.files[0]) {
         frmData.append("image", imageInputRef.current.files[0]);
@@ -228,7 +239,8 @@ export default function BlogsManager() {
       setFormData(emptyForm);
       if (imageInputRef.current) imageInputRef.current.value = "";
     } catch (error) {
-      toast.error("Something went wrong!");
+      console.error("Failed to save blog:", error);
+      toast.error(error.message || "Failed to save the blog post.");
     } finally {
       setIsLoading(false);
     }
@@ -244,6 +256,7 @@ export default function BlogsManager() {
       readTime: blog.readTime || "",
       slug: blog.slug || "",
       content: blog.content || "",
+      assignedUserIds: (blog.assignedUserIds || []).map(String),
     });
     if (imageInputRef.current) imageInputRef.current.value = "";
     setActionMenu(null);
@@ -1247,6 +1260,21 @@ export default function BlogsManager() {
                   <label className={labelCls}>Content</label>
                   <textarea name="content" value={formData.content} onChange={handleInputChange} rows={4} placeholder="Write or paste your full markdown/text content here..." className={inputCls} required />
                 </div>
+
+                {isAdmin && (
+                  <UserAssignmentPicker
+                    users={dashboardUsers}
+                    value={formData.assignedUserIds}
+                    onChange={(assignedUserIds) =>
+                      setFormData((previous) => ({
+                        ...previous,
+                        assignedUserIds,
+                      }))
+                    }
+                    label="Responsible users"
+                    error={usersError}
+                  />
+                )}
               </div>
 
               <div className="flex items-center justify-end gap-3 px-5 sm:px-6 py-4 border-t border-slate-100 dark:border-slate-800 shrink-0 bg-white dark:bg-slate-900">

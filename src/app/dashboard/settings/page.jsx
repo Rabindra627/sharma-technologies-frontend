@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { 
   Settings, 
   Globe, 
@@ -8,28 +8,105 @@ import {
   CreditCard, 
   Sliders, 
   Check, 
-  AlertTriangle,
   Moon,
   Sun,
   Laptop
 } from "lucide-react";
+import { initialDashboardSettings } from "@/app/dashboard/DashboardSettingsContext";
 
 export default function SettingsPage() {
   const [activeSection, setActiveSection] = useState("general");
   const [isUpdating, setIsUpdating] = useState(false);
   const [themeSetting, setThemeSetting] = useState("system");
-
-  // App Settings Mock State
+  const [isLoading, setIsLoading] = useState(true);
+  const [message, setMessage] = useState(null);
+  const [mfaEnabled, setMfaEnabled] = useState(false);
+  const [mfaSecret, setMfaSecret] = useState("");
+  const [mfaCode, setMfaCode] = useState("");
+  const [isMfaUpdating, setIsMfaUpdating] = useState(false);
+  const [billingData, setBillingData] = useState({
+    configured: false,
+    customerReady: false,
+    subscription: null,
+    invoices: [],
+  });
+  const [isBillingLoading, setIsBillingLoading] = useState(false);
   const [settingsState, setSettingsState] = useState({
-    siteName: "Apex Dashboard",
-    publicRegistration: fontcolorCheck(true),
-    sessionTimeout: "60",
-    twoFactorEnforced: false,
-    billingEmail: "finance@apexlabs.io",
-    currency: "USD",
+    ...initialDashboardSettings,
+    sessionTimeoutMinutes: String(initialDashboardSettings.sessionTimeoutMinutes),
   });
 
-  function fontcolorCheck(val) { return val; }
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadSettings() {
+      try {
+        const response = await fetch("/api/auth/settings", {
+          cache: "no-store",
+          credentials: "include",
+          signal: controller.signal,
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.error || "Unable to load system settings.");
+        }
+        setSettingsState({
+          ...result.settings,
+          sessionTimeoutMinutes: String(result.settings.sessionTimeoutMinutes),
+        });
+        setThemeSetting(result.settings.theme);
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          setMessage({ type: "error", text: error.message });
+        }
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false);
+      }
+    }
+
+    loadSettings();
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (activeSection !== "security") return;
+    let active = true;
+    fetch("/api/auth/mfa", { cache: "no-store", credentials: "include" })
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Unable to load MFA status.");
+        if (active) setMfaEnabled(result.enabled);
+      })
+      .catch((error) => {
+        if (active) setMessage({ type: "error", text: error.message });
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeSection]);
+
+  useEffect(() => {
+    if (activeSection !== "billing") return;
+    let active = true;
+    fetch("/api/auth/settings/billing", {
+      cache: "no-store",
+      credentials: "include",
+    })
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Unable to load billing details.");
+        if (active) setBillingData(result);
+      })
+      .catch((error) => {
+        if (active) setMessage({ type: "error", text: error.message });
+      })
+      .finally(() => {
+        if (active) setIsBillingLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [activeSection]);
 
   const handleToggle = (key) => {
     setSettingsState(prev => ({ ...prev, [key]: !prev[key] }));
@@ -40,14 +117,138 @@ export default function SettingsPage() {
     setSettingsState(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleSaveChanges = (e) => {
+  const handleSaveChanges = async (e, section) => {
     e.preventDefault();
     setIsUpdating(true);
-    setTimeout(() => {
+    setMessage(null);
+
+    const fieldsBySection = {
+      general: {
+        siteName: settingsState.siteName,
+        theme: themeSetting,
+        publicRegistration: settingsState.publicRegistration,
+      },
+      localization: {
+        currency: settingsState.currency,
+        timeZone: settingsState.timeZone,
+      },
+      security: {
+        sessionTimeoutMinutes: Number(settingsState.sessionTimeoutMinutes),
+        twoFactorEnforced: settingsState.twoFactorEnforced,
+      },
+      billing: {
+        billingEmail: settingsState.billingEmail,
+      },
+    };
+
+    try {
+      const response = await fetch("/api/auth/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(fieldsBySection[section]),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.error || "Unable to update system settings.");
+      }
+
+      setSettingsState({
+        ...result.settings,
+        sessionTimeoutMinutes: String(result.settings.sessionTimeoutMinutes),
+      });
+      setThemeSetting(result.settings.theme);
+      window.dispatchEvent(
+        new CustomEvent("system-settings-updated", { detail: result.settings })
+      );
+      setMessage({ type: "success", text: "System settings saved." });
+    } catch (error) {
+      setMessage({ type: "error", text: error.message });
+    } finally {
       setIsUpdating(false);
-    }, 800);
+    }
   };
 
+  const startMfaEnrollment = async () => {
+    setIsMfaUpdating(true);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/auth/mfa", {
+        method: "POST",
+        credentials: "include",
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Unable to start MFA setup.");
+      setMfaSecret(result.secret);
+      setMessage({ type: "success", text: "Authenticator setup started. Confirm it within 10 minutes." });
+    } catch (error) {
+      setMessage({ type: "error", text: error.message });
+    } finally {
+      setIsMfaUpdating(false);
+    }
+  };
+
+  const confirmMfaEnrollment = async () => {
+    setIsMfaUpdating(true);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/auth/mfa", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ code: mfaCode }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Unable to verify MFA code.");
+      setMfaEnabled(result.enabled);
+      setMfaSecret("");
+      setMfaCode("");
+      setMessage({ type: "success", text: "Authenticator is now enabled for your account." });
+    } catch (error) {
+      setMessage({ type: "error", text: error.message });
+    } finally {
+      setIsMfaUpdating(false);
+    }
+  };
+
+  const disableMfa = async () => {
+    setIsMfaUpdating(true);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/auth/mfa", {
+        method: "DELETE",
+        credentials: "include",
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Unable to disable MFA.");
+      setMfaEnabled(false);
+      setMessage({ type: "success", text: "Authenticator disabled for your account." });
+    } catch (error) {
+      setMessage({ type: "error", text: error.message });
+    } finally {
+      setIsMfaUpdating(false);
+    }
+  };
+
+  const startBillingAction = async (action) => {
+    setIsUpdating(true);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/auth/settings/billing", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ action }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Unable to open Stripe billing.");
+      window.location.assign(result.url);
+    } catch (error) {
+      setMessage({ type: "error", text: error.message });
+    } finally {
+      setIsUpdating(false);
+    }
+  };
   const navigationItems = [
     { id: "general", label: "Preferences", icon: Sliders },
     { id: "localization", label: "Region & Localization", icon: Globe },
@@ -58,6 +259,23 @@ export default function SettingsPage() {
   return (
     <div className="min-h-full bg-slate-50/50 p-0 dark:bg-slate-950 text-slate-900 dark:text-slate-50 selection:bg-purple-500/10">
       <div className="w-full space-y-3">
+        {isLoading && (
+          <p role="status" className="rounded-xl bg-white px-4 py-3 text-sm text-slate-500 shadow-sm">
+            Loading saved system settings...
+          </p>
+        )}
+        {message && (
+          <p
+            role={message.type === "error" ? "alert" : "status"}
+            className={`rounded-xl px-4 py-3 text-sm ${
+              message.type === "error"
+                ? "bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300"
+                : "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+            }`}
+          >
+            {message.text}
+          </p>
+        )}
         
         {/* Header Block */}
         <div className="pb-4 border-b border-slate-200 dark:border-slate-800">
@@ -78,7 +296,10 @@ export default function SettingsPage() {
               return (
                 <button
                   key={item.id}
-                  onClick={() => setActiveSection(item.id)}
+                  onClick={() => {
+                    if (item.id === "billing") setIsBillingLoading(true);
+                    setActiveSection(item.id);
+                  }}
                   className={`flex items-center gap-2.5 px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-xl transition-all whitespace-nowrap outline-none text-left w-full ${
                     activeSection === item.id
                       ? "bg-white text-purple-600 shadow-sm border border-slate-200/40 dark:bg-slate-900 dark:text-purple-400 dark:border-slate-800"
@@ -97,7 +318,7 @@ export default function SettingsPage() {
             
             {/* SUB-SECTION: GENERAL PREFERENCES */}
             {activeSection === "general" && (
-              <form onSubmit={handleSaveChanges} className="space-y-6 animate-fadeIn">
+              <form onSubmit={(event) => handleSaveChanges(event, "general")} className="space-y-6 animate-fadeIn">
                 <div className="border-b border-slate-100 dark:border-slate-800 pb-3">
                   <h3 className="text-base font-bold">Preferences</h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">Personalize dashboard visual treatments and core instance meta titles.</p>
@@ -110,6 +331,8 @@ export default function SettingsPage() {
                     name="siteName"
                     value={settingsState.siteName}
                     onChange={handleSelectChange}
+                    maxLength={80}
+                    disabled={isLoading}
                     className="w-full max-w-md px-3.5 py-2.5 rounded-xl border border-slate-200 bg-transparent text-sm focus:outline-none focus:border-purple-500 focus:ring-4 focus:ring-purple-100 dark:focus:ring-purple-950/20 dark:border-slate-800"
                   />
                 </div>
@@ -129,6 +352,8 @@ export default function SettingsPage() {
                           key={t.id}
                           type="button"
                           onClick={() => setThemeSetting(t.id)}
+                          aria-pressed={themeSetting === t.id}
+                          disabled={isLoading || isUpdating}
                           className={`flex flex-col items-center justify-center p-3 rounded-xl border text-xs font-semibold gap-1.5 transition-all ${
                             themeSetting === t.id
                               ? "border-purple-500 bg-purple-500/5 text-purple-600 dark:text-purple-400"
@@ -153,6 +378,9 @@ export default function SettingsPage() {
                     <button
                       type="button"
                       onClick={() => handleToggle("publicRegistration")}
+                      disabled={isLoading || isUpdating}
+                      aria-label="Toggle public user registration"
+                      aria-pressed={settingsState.publicRegistration}
                       className={`w-11 h-6 rounded-full transition-colors relative outline-none shrink-0 ${settingsState.publicRegistration ? "bg-purple-600" : "bg-slate-200 dark:bg-slate-800"}`}
                     >
                       <span className={`absolute top-1 left-1 bg-white w-4 h-4 rounded-md transition-transform duration-200 shadow-sm ${settingsState.publicRegistration ? "translate-x-5" : ""}`} />
@@ -164,7 +392,7 @@ export default function SettingsPage() {
                 <div className="flex justify-end pt-4 border-t border-slate-100 dark:border-slate-800">
                   <button
                     type="submit"
-                    disabled={isUpdating}
+                    disabled={isUpdating || isLoading}
                     className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-purple-600 hover:bg-purple-700 rounded-xl shadow-md active:scale-95 disabled:opacity-50 transition-all min-w-[140px]"
                   >
                     {isUpdating ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <><span>Commit Parameters</span><Check size={16} /></>}
@@ -175,7 +403,7 @@ export default function SettingsPage() {
 
             {/* SUB-SECTION: LOCALIZATION */}
             {activeSection === "localization" && (
-              <form onSubmit={handleSaveChanges} className="space-y-6 animate-fadeIn">
+              <form onSubmit={(event) => handleSaveChanges(event, "localization")} className="space-y-6 animate-fadeIn">
                 <div className="border-b border-slate-100 dark:border-slate-800 pb-3">
                   <h3 className="text-base font-bold">Region & Localization</h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">Adjust standard telemetry timestamps and fiscal formatting properties.</p>
@@ -188,6 +416,7 @@ export default function SettingsPage() {
                       name="currency"
                       value={settingsState.currency}
                       onChange={handleSelectChange}
+                      disabled={isLoading}
                       className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white dark:bg-slate-950 text-sm focus:outline-none focus:border-purple-500 dark:border-slate-800"
                     >
                       <option value="USD">USD - United States Dollar ($)</option>
@@ -200,19 +429,22 @@ export default function SettingsPage() {
                   <div className="space-y-1.5">
                     <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Telemetry Timezone Offset</label>
                     <select
+                      name="timeZone"
+                      value={settingsState.timeZone}
+                      onChange={handleSelectChange}
+                      disabled={isLoading}
                       className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white dark:bg-slate-950 text-sm focus:outline-none focus:border-purple-500 dark:border-slate-800"
-                      defaultValue="UTC+5:45"
                     >
-                      <option value="UTC-5">UTC-05:00 Eastern Time (US)</option>
-                      <option value="UTC+0">UTC+00:00 Greenwich Mean Time</option>
-                      <option value="UTC+5:30">UTC+05:30 Indian Standard Time</option>
-                      <option value="UTC+5:45">UTC+05:45 Kathmandu, Nepal</option>
+                      <option value="America/New_York">UTC-05:00 Eastern Time (US)</option>
+                      <option value="Etc/UTC">UTC+00:00 Coordinated Universal Time</option>
+                      <option value="Asia/Kolkata">UTC+05:30 Indian Standard Time</option>
+                      <option value="Asia/Kathmandu">UTC+05:45 Kathmandu, Nepal</option>
                     </select>
                   </div>
                 </div>
 
                 <div className="flex justify-end pt-4 border-t border-slate-100 dark:border-slate-800">
-                  <button type="submit" disabled={isUpdating} className="px-5 py-2.5 text-sm font-semibold text-white bg-purple-600 hover:bg-purple-700 rounded-xl shadow-md transition-all">
+                  <button type="submit" disabled={isUpdating || isLoading} className="px-5 py-2.5 text-sm font-semibold text-white bg-purple-600 hover:bg-purple-700 rounded-xl shadow-md transition-all">
                     {isUpdating ? "Saving..." : "Save Localization Settings"}
                   </button>
                 </div>
@@ -221,7 +453,7 @@ export default function SettingsPage() {
 
             {/* SUB-SECTION: AUTHENTICATION & SECURITY */}
             {activeSection === "security" && (
-              <form onSubmit={handleSaveChanges} className="space-y-6 animate-fadeIn">
+              <form onSubmit={(event) => handleSaveChanges(event, "security")} className="space-y-6 animate-fadeIn">
                 <div className="border-b border-slate-100 dark:border-slate-800 pb-3">
                   <h3 className="text-base font-bold">Authentication & Security Filters</h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">Enforce enterprise node rulesets and session fallback configurations.</p>
@@ -232,9 +464,13 @@ export default function SettingsPage() {
                     <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Maximum Session Inactivity TTL (Minutes)</label>
                     <input
                       type="number"
-                      name="sessionTimeout"
-                      value={settingsState.sessionTimeout}
+                      name="sessionTimeoutMinutes"
+                      value={settingsState.sessionTimeoutMinutes}
                       onChange={handleSelectChange}
+                      min="5"
+                      max="10080"
+                      required
+                      disabled={isLoading}
                       className="w-full max-w-xs px-3.5 py-2.5 rounded-xl border border-slate-200 bg-transparent text-sm focus:outline-none focus:border-purple-500 dark:border-slate-800"
                     />
                   </div>
@@ -247,6 +483,9 @@ export default function SettingsPage() {
                     <button
                       type="button"
                       onClick={() => handleToggle("twoFactorEnforced")}
+                      disabled={isLoading || isUpdating}
+                      aria-label="Toggle mandatory multi-factor authentication"
+                      aria-pressed={settingsState.twoFactorEnforced}
                       className={`w-11 h-6 rounded-full transition-colors relative outline-none shrink-0 ${settingsState.twoFactorEnforced ? "bg-purple-600" : "bg-slate-200 dark:bg-slate-800"}`}
                     >
                       <span className={`absolute top-1 left-1 bg-white w-4 h-4 rounded-md transition-transform duration-200 shadow-sm ${settingsState.twoFactorEnforced ? "translate-x-5" : ""}`} />
@@ -254,8 +493,72 @@ export default function SettingsPage() {
                   </div>
                 </div>
 
+                <div className="max-w-xl rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h4 className="text-sm font-bold">Authenticator enrollment</h4>
+                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                        {mfaEnabled
+                          ? "An authenticator app is connected to your administrator account."
+                          : "Set up an authenticator before enabling mandatory MFA for all administrators."}
+                      </p>
+                    </div>
+                    {mfaEnabled ? (
+                      <button
+                        type="button"
+                        onClick={disableMfa}
+                        disabled={isMfaUpdating || settingsState.twoFactorEnforced}
+                        className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold hover:bg-slate-50 disabled:opacity-50 dark:border-slate-800 dark:hover:bg-slate-800"
+                      >
+                        Disable authenticator
+                      </button>
+                    ) : !mfaSecret ? (
+                      <button
+                        type="button"
+                        onClick={startMfaEnrollment}
+                        disabled={isMfaUpdating || isLoading}
+                        className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold hover:bg-slate-50 disabled:opacity-50 dark:border-slate-800 dark:hover:bg-slate-800"
+                      >
+                        {isMfaUpdating ? "Preparing..." : "Set up authenticator"}
+                      </button>
+                    ) : null}
+                  </div>
+                  {mfaSecret && (
+                    <div className="mt-4 space-y-3">
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        Add this key to your authenticator app, then enter its current 6-digit code.
+                      </p>
+                      <code className="block select-all rounded-lg bg-slate-100 px-3 py-2 text-sm tracking-widest dark:bg-slate-950">
+                        {mfaSecret}
+                      </code>
+                      <div className="flex flex-wrap gap-2">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          autoComplete="one-time-code"
+                          pattern="[0-9]{6}"
+                          maxLength={6}
+                          value={mfaCode}
+                          onChange={(event) => setMfaCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                          aria-label="Authenticator verification code"
+                          placeholder="6-digit code"
+                          className="w-36 rounded-xl border border-slate-200 bg-transparent px-3 py-2 text-sm tracking-widest dark:border-slate-800"
+                        />
+                        <button
+                          type="button"
+                          onClick={confirmMfaEnrollment}
+                          disabled={isMfaUpdating || mfaCode.length !== 6}
+                          className="rounded-xl bg-purple-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
+                        >
+                          {isMfaUpdating ? "Verifying..." : "Verify and enable"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
                 <div className="flex justify-end pt-4 border-t border-slate-100 dark:border-slate-800">
-                  <button type="submit" disabled={isUpdating} className="px-5 py-2.5 text-sm font-semibold text-white bg-purple-600 hover:bg-purple-700 rounded-xl shadow-md transition-all">
+                  <button type="submit" disabled={isUpdating || isLoading} className="px-5 py-2.5 text-sm font-semibold text-white bg-purple-600 hover:bg-purple-700 rounded-xl shadow-md transition-all">
                     {isUpdating ? "Deploying..." : "Enforce Security Architecture"}
                   </button>
                 </div>
@@ -264,7 +567,16 @@ export default function SettingsPage() {
 
             {/* SUB-SECTION: SUBSCRIPTION & BILLING */}
             {activeSection === "billing" && (
-              <div className="space-y-6 animate-fadeIn">
+              <form
+                id="billing-settings-form"
+                onSubmit={(event) => handleSaveChanges(event, "billing")}
+                className="space-y-6 animate-fadeIn"
+              >
+                {isBillingLoading && (
+                  <p role="status" className="text-sm text-slate-500">
+                    Loading Stripe subscription and invoices...
+                  </p>
+                )}
                 <div className="border-b border-slate-100 dark:border-slate-800 pb-3">
                   <h3 className="text-base font-bold">Subscription & Billing</h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">Review infrastructure licensing metrics, invoices, and routing addresses.</p>
@@ -273,13 +585,25 @@ export default function SettingsPage() {
                 {/* Pricing Tier Card */}
                 <div className="p-4 rounded-2xl border border-purple-100 bg-gradient-to-br from-purple-500/5 to-indigo-500/5 dark:border-purple-900/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 max-w-xl">
                   <div>
-                    <span className="text-xs font-bold text-purple-600 dark:text-purple-400 tracking-wider uppercase">Active Provision Architecture</span>
-                    <h4>Enterprise Cluster Pro Plus</h4>
-                    <span className="text-xs text-slate-400">Next automatic license charge cycles on July 1, 2026.</span>
+                    <span className="text-xs font-bold text-purple-600 dark:text-purple-400 tracking-wider uppercase">Stripe subscription</span>
+                    <h4 className="mt-1 font-bold">
+                      {billingData.subscription?.planName || "No active subscription"}
+                    </h4>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                      {billingData.subscription
+                        ? `${billingData.subscription.status} · ${billingData.subscription.renewsAt ? `Renews ${new Date(billingData.subscription.renewsAt).toLocaleDateString(undefined, { timeZone: settingsState.timeZone })}` : "Renewal date unavailable"}`
+                        : billingData.configured
+                          ? "Start a subscription through Stripe Checkout."
+                          : "Stripe setup required before subscription management is available."}
+                    </span>
                   </div>
                   <div className="text-left sm:text-right shrink-0">
-                    <span className="text-lg font-black block">$249.00 <span className="text-xs font-normal text-slate-400">/mo</span></span>
-                    <span className="text-xxs font-semibold bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-400 px-2 py-0.5 rounded-full uppercase">Corporate SLA Tier</span>
+                    <span className="text-lg font-black block">
+                      {billingData.subscription?.formattedPrice || "—"}
+                    </span>
+                    <span className="text-xxs font-semibold bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-400 px-2 py-0.5 rounded-full uppercase">
+                      {billingData.subscription?.interval || "Stripe billing"}
+                    </span>
                   </div>
                 </div>
 
@@ -290,17 +614,82 @@ export default function SettingsPage() {
                     name="billingEmail"
                     value={settingsState.billingEmail}
                     onChange={handleSelectChange}
+                    maxLength={254}
+                    disabled={isLoading}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-transparent text-sm focus:outline-none focus:border-purple-500 dark:border-slate-800"
                   />
                 </div>
 
-                <div className="pt-2">
-                  <button className="text-xs font-bold text-purple-600 dark:text-purple-400 hover:underline flex items-center gap-1">
-                    <span>Download Historical Invoice Assets Ledger</span>
-                    <span>&rarr;</span>
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+                  {billingData.customerReady ? (
+                    <button
+                      type="button"
+                      onClick={() => startBillingAction("portal")}
+                      disabled={isUpdating}
+                      className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold hover:bg-slate-50 disabled:opacity-50 dark:border-slate-800 dark:hover:bg-slate-800"
+                    >
+                      Manage Stripe subscription
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => startBillingAction("checkout")}
+                      disabled={isUpdating || !billingData.configured}
+                      className="rounded-xl bg-purple-600 px-4 py-2 text-xs font-bold text-white hover:bg-purple-700 disabled:opacity-50"
+                    >
+                      Start subscription with Stripe
+                    </button>
+                  )}
+                  <button
+                    type="submit"
+                    form="billing-settings-form"
+                    disabled={isUpdating || isLoading}
+                    className="rounded-xl bg-purple-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
+                  >
+                    Save billing contact
                   </button>
                 </div>
-              </div>
+
+                {billingData.invoices?.length > 0 && (
+                  <div className="max-w-xl space-y-2">
+                    <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500">
+                      Recent invoices
+                    </h4>
+                    {billingData.invoices.map((invoice) => (
+                      <div
+                        key={invoice.id}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 p-3 text-sm dark:border-slate-800"
+                      >
+                        <span>
+                          {new Date(invoice.createdAt).toLocaleDateString(undefined, { timeZone: settingsState.timeZone })}
+                          <span className="ml-2 text-xs text-slate-500">{invoice.status}</span>
+                        </span>
+                        <span className="flex items-center gap-3">
+                          <strong>{invoice.amount}</strong>
+                          {invoice.pdfUrl && (
+                            <a
+                              href={invoice.pdfUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-xs font-semibold text-purple-600 hover:underline dark:text-purple-400"
+                            >
+                              Download
+                            </a>
+                          )}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {billingData.configured && billingData.invoices?.length === 0 && (
+                  <p className="text-xs text-slate-500">No Stripe invoices are available for this account yet.</p>
+                )}
+                {!billingData.configured && (
+                  <p className="text-xs text-amber-700 dark:text-amber-300">
+                    Configure STRIPE_SECRET_KEY, STRIPE_PRICE_ID, and APP_URL in the server environment to enable checkout and invoices.
+                  </p>
+                )}
+              </form>
             )}
 
           </div>

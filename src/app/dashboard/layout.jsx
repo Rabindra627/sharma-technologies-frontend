@@ -3,6 +3,7 @@
 import { useState } from "react"
 import Sidebar from "@/app/dashboard/Sidebar"
 import Navbar from "@/app/dashboard/Navbar"
+import { DashboardSettingsProvider } from "@/app/dashboard/DashboardSettingsContext"
 
 export default function AdminLayout({ children }) {
 
@@ -10,7 +11,7 @@ export default function AdminLayout({ children }) {
   const [mobileOpen, setMobileOpen] = useState(false)
 
   return (
-
+    <DashboardSettingsProvider>
     <div className="flex h-screen bg-gray-100">
       {/* Sidebar added on 03.08.2026 */}
       <Sidebar
@@ -35,5 +36,6 @@ export default function AdminLayout({ children }) {
       </div>
 
     </div>
+    </DashboardSettingsProvider>
   )
 }

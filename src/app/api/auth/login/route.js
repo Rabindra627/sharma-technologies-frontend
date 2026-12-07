@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import User from "@/models/User"; // updated schema with role + active
 import { connectDB } from "@/lib/mongodb";
+import { getSystemSettings } from "@/lib/systemSettings";
 
 export async function POST(request) {
   try {
@@ -15,7 +16,9 @@ export async function POST(request) {
     }
 
     const normalizedEmail = email.toLowerCase().trim();
-    const user = await User.findOne({ email: normalizedEmail });
+    const user = await User.findOne({ email: normalizedEmail }).select(
+      "+mfaLoginLockedUntil"
+    );
 
     if (!user) {
       return NextResponse.json({ error: "Invalid login credentials" }, { status: 401 });
@@ -32,11 +35,46 @@ export async function POST(request) {
       return NextResponse.json({ error: "Invalid login credentials" }, { status: 401 });
     }
 
-    // Generate JWT with role claim (no password in payload!)
+    const systemSettings = await getSystemSettings();
+    if (user.role === "ADMIN" && systemSettings.twoFactorEnforced && !user.mfaEnabled) {
+      return NextResponse.json(
+        { error: "MFA enrollment is required before this administrator can sign in." },
+        { status: 403 }
+      );
+    }
+
+    if (user.role === "ADMIN" && user.mfaEnabled) {
+      if (user.mfaLoginLockedUntil?.getTime() > Date.now()) {
+        return NextResponse.json(
+          { error: "MFA verification is temporarily locked. Try again later." },
+          { status: 429 }
+        );
+      }
+
+      const challengeToken = jwt.sign(
+        { userId: user._id, purpose: "mfa_challenge" },
+        process.env.JWT_SECRET,
+        { expiresIn: "5m" }
+      );
+      const response = NextResponse.json({
+        message: "Authenticator verification required",
+        requiresMfa: true,
+      });
+      response.cookies.set("mfa_challenge", challengeToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "strict",
+        maxAge: 5 * 60,
+        path: "/api/auth/mfa",
+      });
+      return response;
+    }
+
+    const sessionTimeoutMinutes = systemSettings.sessionTimeoutMinutes;
     const token = jwt.sign(
       { userId: user._id, email: user.email, role: user.role },
       process.env.JWT_SECRET,
-      { expiresIn: "1h" }
+      { expiresIn: `${sessionTimeoutMinutes}m` }
     );
 
     // Build response
@@ -60,8 +98,15 @@ export async function POST(request) {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "strict",
-      maxAge: 60 * 60, // 1 hour
+      maxAge: sessionTimeoutMinutes * 60,
       path: "/",
+    });
+    response.cookies.set("mfa_challenge", "", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "strict",
+      maxAge: 0,
+      path: "/api/auth/mfa",
     });
 
     return response;

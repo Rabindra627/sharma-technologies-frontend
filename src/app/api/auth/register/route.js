@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 // import bcrypt from "bcryptjs";
 import User from "@/models/User"; // updated schema with role + active
 import { connectDB } from "@/lib/mongodb";
+import { getSystemSettings } from "@/lib/systemSettings";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_PATTERN = /^[0-9+().\s-]*$/;
@@ -57,6 +58,14 @@ export async function POST(request) {
     }
     if (confirmPassword !== password) {
       return NextResponse.json({ error: "Passwords do not match." }, { status: 400 });
+    }
+
+    const systemSettings = await getSystemSettings();
+    if (!systemSettings.publicRegistration) {
+      return NextResponse.json(
+        { error: "Public registration is currently disabled." },
+        { status: 403 }
+      );
     }
 
     await connectDB();

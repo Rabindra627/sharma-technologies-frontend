@@ -21,6 +21,11 @@ const ProjectSchema = new mongoose.Schema(
       required: [true, "Project Name is strictly required"],
       trim: true,
     },
+    projectType: {
+      type: String,
+      enum: ["internal", "client-facing"],
+      default: "client-facing",
+    },
     category: {
       type: String,
       required: [true, "Category classification is required"],
@@ -30,14 +35,37 @@ const ProjectSchema = new mongoose.Schema(
       required: [true, "Initial Status is required."],
     },
     clientPartner: {
-      type:String,
+      type: String,
       ref: "Organization", // Link to client organization instead of storing raw string
-      required: [true, "Client Partner reference is required"],
+      required: function () {
+        const projectType =
+          typeof this.get === "function"
+            ? this.get("projectType")
+            : this.projectType;
+        return projectType !== "internal";
+      },
+      default: "",
     },
     budgetAllocation: {
       type: Number,
       required: [true, "Budget Allocation must be a valid number"],
       min: [0, "Budget allocation metrics cannot be negative"],
+    },
+    teamName: {
+      type: String,
+      trim: true,
+      maxlength: 120,
+      default: "",
+    },
+    managerUserId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+    assignedUserIds: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+      default: [],
+      select: false,
     },
   },
   {

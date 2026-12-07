@@ -1,63 +1,64 @@
-import jwt from "jsonwebtoken";
-import User from "@/models/User";
+import bcrypt from "bcryptjs";
+import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
-import { cookies } from "next/headers";
+import { requireDashboardAdmin } from "@/lib/dashboardAdminAuth";
+import { getSystemSettings } from "@/lib/systemSettings";
+import User from "@/models/User";
 
-export async function GET() {
+export async function GET(request) {
+  const authorizationError = await requireDashboardAdmin(request);
+  if (authorizationError) return authorizationError;
+
   try {
     await connectDB();
-
-    const token = (await cookies()).get("token")?.value;
-    
-    if (!token) {
-      return Response.json(
-        { message: "Unauthorized" },
-        { status: 401 }
-      );
-    }
-
-    const decoded = jwt.verify(
-      token,
-      process.env.JWT_SECRET
-    );
-
-    console.log("DECODE : ", decoded);
-    // Optional: Admin-only access
-    // if (decoded.role !== "admin") {
-    //   return Response.json(
-    //     { message: "Forbidden" },
-    //     { status: 403 }
-    //   );
-    // }
-
-    
-    const users = await User.find({});
-
-    return Response.json(users);
+    const users = await User.find({}).select("-password");
+    return NextResponse.json(users);
   } catch (error) {
-    return Response.json(
-      { message: error.message },
-      { status: 500 }
-    );
+    console.error("User list error:", error);
+    return NextResponse.json({ message: "Failed to fetch users" }, { status: 500 });
   }
 }
 
-// POST: Create a new user
-export async function POST(req) {
+export async function POST(request) {
+  const authorizationError = await requireDashboardAdmin(request);
+  if (authorizationError) return authorizationError;
+
+  let body;
   try {
-    const body = await req.json();
-    const { name, email, password, role, active, avatarUrl } = body;
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ message: "Invalid request body" }, { status: 400 });
+  }
 
-    if (!name || !email || !password) {
-      return NextResponse.json(
-        { message: "Name, email, and password are required." },
-        { status: 400 }
-      );
-    }
+  const name = typeof body?.name === "string" ? body.name.trim() : "";
+  const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+  const password = typeof body?.password === "string" ? body.password : "";
+  const role = body?.role || "USER";
 
+  if (
+    name.length < 2 ||
+    name.length > 100 ||
+    email.length > 254 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+    !password
+  ) {
+    return NextResponse.json(
+      { message: "Valid name, email, and password are required." },
+      { status: 400 }
+    );
+  }
+  if (!["USER", "ADMIN"].includes(role)) {
+    return NextResponse.json({ message: "Invalid user role." }, { status: 400 });
+  }
+  if (password.length < 6 || Buffer.byteLength(password, "utf8") > 72) {
+    return NextResponse.json(
+      { message: "Password must be at least 6 characters and no more than 72 bytes." },
+      { status: 400 }
+    );
+  }
+
+  try {
     await connectDB();
-
-    // Check if user already exists
     const existingUser = await User.findOne({ email });
     if (existingUser) {
       return NextResponse.json(
@@ -66,28 +67,37 @@ export async function POST(req) {
       );
     }
 
-    // Hash password
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const settings = await getSystemSettings();
+    if (role === "ADMIN" && settings.twoFactorEnforced) {
+      return NextResponse.json(
+        {
+          message:
+            "Disable MFA enforcement, add the administrator, have them enroll, then re-enable enforcement.",
+        },
+        { status: 409 }
+      );
+    }
 
-    // Create user
     const newUser = await User.create({
       name,
       email,
-      password: hashedPassword,
-      role: role || "USER",
-      active: typeof active === "boolean" ? active : true,
-      avatarUrl: avatarUrl || undefined,
+      password,
+      role,
+      active: typeof body.active === "boolean" ? body.active : true,
+      avatarUrl: typeof body.avatarUrl === "string" ? body.avatarUrl : undefined,
     });
 
-    // Remove password from response
     const userResponse = newUser.toObject();
     delete userResponse.password;
-
     return NextResponse.json(userResponse, { status: 201 });
   } catch (error) {
-    return NextResponse.json(
-      { message: "Failed to create user", error: error.message },
-      { status: 500 }
-    );
+    if (error?.code === 11000) {
+      return NextResponse.json(
+        { message: "User with this email already exists." },
+        { status: 409 }
+      );
+    }
+    console.error("User creation error:", error);
+    return NextResponse.json({ message: "Failed to create user" }, { status: 500 });
   }
 }

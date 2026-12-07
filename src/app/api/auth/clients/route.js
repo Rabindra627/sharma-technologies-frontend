@@ -1,37 +1,67 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
+import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 import Client from "@/models/Client";
+import User from "@/models/User";
 
-
-// GET: Retrieve all projects from the cluster
-export async function GET() {
+export async function GET(request) {
   try {
+    const access = await requireDashboardModule(request, "clients");
+    if (access.response) return access.response;
+
     await connectDB();
-    const clients = await Client.find({}).sort({ createdAt: -1 });
+    const { searchParams } = new URL(request.url);
+    const archived = searchParams.get("archived") === "true";
+    const filter = {
+      archived: archived ? true : { $ne: true },
+      ...(access.isAdmin ? {} : { assignedUserIds: access.user._id }),
+    };
+    const clients = await Client.find(filter)
+      .select("+assignedUserIds")
+      .sort({ createdAt: -1 });
     return NextResponse.json({ success: true, data: clients }, { status: 200 });
   } catch (error) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+    console.error("Failed to load clients:", error);
+    return NextResponse.json({ success: false, error: "Failed to load clients." }, { status: 500 });
   }
 }
 
-// POST: Add a new project from your frontend creation modal
 export async function POST(request) {
   try {
+    const access = await requireDashboardModule(request, "clients");
+    if (access.response) return access.response;
+
     await connectDB();
     const body = await request.json();
+    const assignedUserIds = access.isAdmin
+      ? [...new Set((Array.isArray(body.assignedUserIds) ? body.assignedUserIds : []).map(String))]
+      : [access.user._id.toString()];
+    if (
+      access.isAdmin &&
+      assignedUserIds.some((userId) => !/^[a-f\d]{24}$/i.test(userId))
+    ) {
+      return NextResponse.json({ success: false, error: "Choose valid assigned users." }, { status: 400 });
+    }
+    const activeUsers = assignedUserIds.length
+      ? await User.find({ _id: { $in: assignedUserIds }, active: { $ne: false } }).select("_id")
+      : [];
+    if (activeUsers.length !== assignedUserIds.length) {
+      return NextResponse.json({ success: false, error: "Assignments can only be made to active users." }, { status: 400 });
+    }
 
-    // Mapping exact keys from your "Create New Project" modal fields
-    const newClient = await Client.create({     
-      companyName: body.name,
+    const newClient = await Client.create({
+      companyName: body.companyName,
       industry: body.industry,
-      accountHealth: body.health,
-      accountDirector: body.liaison,
-      pipelineBudget: body.revenue,   
-      liaisonEmail: body.email      
+      accountHealth: body.accountHealth,
+      accountDirector: body.accountDirector,
+      pipelineBudget: body.pipelineBudget,
+      liaisonEmail: body.liaisonEmail,
+      assignedUserIds,
     });
 
-    return NextResponse.json({ success: true, data: newClient, message : "Project Successfully created!!"}, { status: 201 });
+    return NextResponse.json({ success: true, data: newClient, message: "Client created successfully." }, { status: 201 });
   } catch (error) {
+    console.error("Failed to create client:", error);
     return NextResponse.json({ success: false, error: error.message }, { status: 400 });
   }
 }

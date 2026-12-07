@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { 
   User, 
   Shield, 
@@ -10,57 +10,262 @@ import {
   Mail, 
   Briefcase, 
   MapPin, 
+  LocateFixed,
   Building,
   CheckCircle2
 } from "lucide-react";
 
-export default function ProfilePage() {
-  const [activeTab, setActiveTab] = useState("general");
-  const [isSaving, setIsSaving] = useState(false);
-  const [showSuccessToast, setShowSuccessToast] = useState(false);
+function getOpenStreetMapEmbedUrl(latitude, longitude) {
+  const mapLatitude = Math.max(-85.05, Math.min(85.05, latitude));
+  const delta = 0.01;
+  const west = Math.max(-180, longitude - delta);
+  const south = Math.max(-85.05, mapLatitude - delta);
+  const east = Math.min(180, longitude + delta);
+  const north = Math.min(85.05, mapLatitude + delta);
+  const markerLatitude = Math.max(-85.05, Math.min(85.05, latitude));
 
-  // Form State
+  return `https://www.openstreetmap.org/export/embed.html?bbox=${west}%2C${south}%2C${east}%2C${north}&layer=mapnik&marker=${markerLatitude}%2C${longitude}`;
+}
+
+export default function ProfilePage() {
+  const [activeTab, setActiveTab] = useState("preferences");
+  const [isSaving, setIsSaving] = useState(false);
+  const [isLocating, setIsLocating] = useState(false);
+  const [isSavingPreferences, setIsSavingPreferences] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [feedback, setFeedback] = useState("");
+  const [showSuccessToast, setShowSuccessToast] = useState(false);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const avatarInputRef = useRef(null);
+
   const [profileData, setProfileData] = useState({
-    firstName: "Rabindra",
-    lastName: "Sharma",
-    email: "rabindra@enterprise.io",
-    phone: "+977 9801234567",
+    firstName: "",
+    lastName: "",
+    email: "",
+    phone: "",
     role: "Administrator",
-    organization: "Apex Digital Labs",
-    location: "Kathmandu, Nepal",
-    bio: "Lead Solutions Architect & System Administrator. Passionate about designing resilient cloud architectures, streamlining CI/CD pipelines, and crafting clean, fluid user spaces.",
+    organization: "",
+    location: "",
+    latitude: null,
+    longitude: null,
+    locationAccuracy: null,
+    bio: "",
+    avatarUrl: "",
     notifications: {
       securityAlerts: true,
       pipelineUpdates: true,
-      weeklyDigest: false
+      weeklyDigest: true,
     }
   });
 
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadProfile() {
+      try {
+        const response = await fetch("/api/auth/profile", {
+          cache: "no-store",
+          credentials: "include",
+          signal: controller.signal,
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.error || "Unable to load profile.");
+        }
+        setProfileData(result.profile);
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          console.error("Profile load failed:", error);
+          setLoadError(error.message || "Unable to load profile.");
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    loadProfile();
+    return () => controller.abort();
+  }, []);
+
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setProfileData(prev => ({ ...prev, [name]: value }));
-  };
-
-  const handleToggleChange = (setting) => {
     setProfileData(prev => ({
       ...prev,
-      notifications: {
-        ...prev.notifications,
-        [setting]: !prev.notifications[setting]
-      }
+      [name]: value,
+      ...(name === "location"
+        ? { latitude: null, longitude: null, locationAccuracy: null }
+        : {}),
     }));
   };
 
-  const handleFormSubmit = (e) => {
+  const handleLocate = async () => {
+    if (!navigator.geolocation) {
+      setFeedback("Location services are not available in this browser.");
+      return;
+    }
+
+    setIsLocating(true);
+    setFeedback("");
+    try {
+      const position = await new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true,
+          maximumAge: 0,
+          timeout: 20000,
+        });
+      });
+      const { latitude, longitude, accuracy } = position.coords;
+
+      if (
+        !Number.isFinite(latitude) ||
+        !Number.isFinite(longitude) ||
+        !Number.isFinite(accuracy)
+      ) {
+        throw new Error("Your device returned invalid location coordinates.");
+      }
+
+      setProfileData((prev) => ({
+        ...prev,
+        location: `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`,
+        latitude,
+        longitude,
+        locationAccuracy: accuracy,
+      }));
+    } catch (error) {
+      const locationErrors = {
+        1: "Location permission was denied. Allow location access in your browser and try again.",
+        2: "Your current location could not be determined. Check your device location settings and try again.",
+        3: "Locating your device timed out. Try again.",
+      };
+      setFeedback(
+        locationErrors[error.code] ||
+          error.message ||
+          "Unable to determine your current location."
+      );
+    } finally {
+      setIsLocating(false);
+    }
+  };
+
+  const handleAvatarChange = async (event) => {
+    const file = event.currentTarget.files?.[0];
+    if (!file) return;
+
+    const input = event.currentTarget;
+    const formData = new FormData();
+    formData.append("avatar", file);
+    setIsUploadingAvatar(true);
+    setFeedback("");
+
+    try {
+      const response = await fetch("/api/auth/profile", {
+        method: "POST",
+        credentials: "include",
+        body: formData,
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.error || "Unable to upload profile picture.");
+      }
+
+      const avatarUrl = result.profile.avatarUrl;
+      setProfileData(prev => ({ ...prev, avatarUrl }));
+      try {
+        const storedUser = localStorage.getItem("user");
+        if (storedUser) {
+          localStorage.setItem(
+            "user",
+            JSON.stringify({ ...JSON.parse(storedUser), avatarUrl })
+          );
+          window.dispatchEvent(new Event("profile-updated"));
+        }
+      } catch (error) {
+        console.error("Unable to refresh cached profile picture:", error);
+      }
+    } catch (error) {
+      console.error("Profile picture upload failed:", error);
+      setFeedback(error.message || "Unable to upload profile picture.");
+    } finally {
+      setIsUploadingAvatar(false);
+      input.value = "";
+    }
+  };
+
+  const handleToggleChange = async (setting) => {
+    const previousNotifications = profileData.notifications;
+    const notifications = {
+      ...previousNotifications,
+      [setting]: !previousNotifications[setting],
+    };
+    setProfileData(prev => ({
+      ...prev,
+      notifications,
+    }));
+
+    setIsSavingPreferences(true);
+    setFeedback("");
+    try {
+      const response = await fetch("/api/auth/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ notifications }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.error || "Unable to save notification preferences.");
+      }
+      setProfileData(prev => ({
+        ...prev,
+        notifications: result.profile.notifications,
+      }));
+    } catch (error) {
+      console.error("Notification preference update failed:", error);
+      setProfileData(prev => ({ ...prev, notifications: previousNotifications }));
+      setFeedback(error.message || "Unable to save notification preferences.");
+    } finally {
+      setIsSavingPreferences(false);
+    }
+  };
+
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
     setIsSaving(true);
-    
-    // Smooth simulated API pipeline persist state
-    setTimeout(() => {
-      setIsSaving(false);
+    setFeedback("");
+    try {
+      const response = await fetch("/api/auth/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          firstName: profileData.firstName,
+          lastName: profileData.lastName,
+          email: profileData.email,
+          phone: profileData.phone,
+          organization: profileData.organization,
+          location: profileData.location,
+          latitude: profileData.latitude,
+          longitude: profileData.longitude,
+          locationAccuracy: profileData.locationAccuracy,
+          bio: profileData.bio,
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.error || "Unable to update profile.");
+      }
+      setProfileData(result.profile);
       setShowSuccessToast(true);
       setTimeout(() => setShowSuccessToast(false), 3000);
-    }, 900);
+    } catch (error) {
+      console.error("Profile update failed:", error);
+      setFeedback(error.message || "Unable to update profile.");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const tabs = [
@@ -68,6 +273,15 @@ export default function ProfilePage() {
     { id: "security", label: "Security & Keys", icon: Shield },
     { id: "preferences", label: "Preferences", icon: Bell },
   ];
+  const hasLocationCoordinates =
+    Number.isFinite(profileData.latitude) &&
+    Number.isFinite(profileData.longitude);
+  const mapEmbedUrl = hasLocationCoordinates
+    ? getOpenStreetMapEmbedUrl(profileData.latitude, profileData.longitude)
+    : "";
+  const mapPageUrl = hasLocationCoordinates
+    ? `https://www.openstreetmap.org/?mlat=${profileData.latitude}&mlon=${profileData.longitude}#map=16/${profileData.latitude}/${profileData.longitude}`
+    : "";
 
   return (
     <div className="min-h-full bg-slate-50/50 p-0 dark:bg-slate-950 text-slate-900 dark:text-slate-50 relative selection:bg-purple-500/10">
@@ -94,13 +308,32 @@ export default function ProfilePage() {
           <div className="px-6 pb-6 relative flex flex-col sm:flex-row items-center sm:items-end gap-4 -mt-14 sm:-mt-16 text-center sm:text-left">
             <div className="relative group/avatar">
               <img
-                src="https://i.pravatar.cc/150?img=12"
+                src={profileData.avatarUrl || "/images/profile/default-user.png"}
                 alt="Profile Avatar"
-                className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl object-cover ring-4 ring-white dark:ring-slate-900 bg-white shadow-md transition-transform duration-300 group-hover/avatar:scale-[1.02]"
+                className="h-24 w-24 rounded-full bg-white object-cover shadow-lg ring-4 ring-white transition-transform duration-300 group-hover/avatar:scale-[1.02] dark:ring-slate-900 sm:h-28 sm:w-28"
               />
-              <button className="absolute bottom-1 right-1 p-1.5 rounded-lg bg-slate-900 text-white hover:bg-purple-600 dark:bg-slate-800 dark:hover:bg-purple-600 shadow transition-colors" title="Change Avatar">
-                <Camera size={14} />
+              <button
+                type="button"
+                onClick={() => avatarInputRef.current?.click()}
+                disabled={isLoading || isUploadingAvatar}
+                aria-label="Change profile picture"
+                title="Change profile picture"
+                className="absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full bg-purple-600 text-white shadow-lg ring-4 ring-white transition-all hover:scale-105 hover:bg-purple-700 disabled:cursor-wait disabled:opacity-70 dark:ring-slate-900"
+              >
+                {isUploadingAvatar ? (
+                  <span className="block h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                ) : (
+                  <Camera size={14} />
+                )}
               </button>
+              <input
+                ref={avatarInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleAvatarChange}
+                className="hidden"
+                aria-label="Choose a profile picture"
+              />
             </div>
 
             <div className="flex-1 space-y-1 sm:mb-2">
@@ -144,10 +377,20 @@ export default function ProfilePage() {
 
         {/* --- MAIN INTERACTIVE WORKSPACE --- */}
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-6 transition-all duration-300">
-          
+          {isLoading && (
+            <p className="mb-5 text-sm text-slate-500" role="status">Loading your profile...</p>
+          )}
+          {loadError && (
+            <p className="mb-5 text-sm text-rose-600" role="alert">{loadError}</p>
+          )}
+          {feedback && (
+            <p className="mb-5 text-sm text-rose-600" role="alert">{feedback}</p>
+          )}
+
           {/* TAB CONTENT: GENERAL PROFILE */}
           {activeTab === "general" && (
-            <form onSubmit={handleFormSubmit} className="space-y-6 animate-fadeIn">
+            <form onSubmit={handleFormSubmit} className="animate-fadeIn">
+              <fieldset disabled={isLoading || isSaving} className="space-y-6">
               <div>
                 <h3 className="text-base font-bold">Personal Account Profiles</h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400">Modify system identity metadata data channels across directories.</p>
@@ -161,6 +404,7 @@ export default function ProfilePage() {
                     name="firstName"
                     value={profileData.firstName}
                     onChange={handleInputChange}
+                    maxLength={80}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-transparent text-sm focus:outline-none focus:border-purple-500 focus:ring-4 focus:ring-purple-100 dark:focus:ring-purple-950/20 dark:border-slate-800"
                     required
                   />
@@ -172,6 +416,7 @@ export default function ProfilePage() {
                     name="lastName"
                     value={profileData.lastName}
                     onChange={handleInputChange}
+                    maxLength={120}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-transparent text-sm focus:outline-none focus:border-purple-500 focus:ring-4 focus:ring-purple-100 dark:focus:ring-purple-950/20 dark:border-slate-800"
                     required
                   />
@@ -188,6 +433,7 @@ export default function ProfilePage() {
                       name="email"
                       value={profileData.email}
                       onChange={handleInputChange}
+                      maxLength={254}
                       className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 bg-transparent text-sm focus:outline-none focus:border-purple-500 focus:ring-4 focus:ring-purple-100 dark:focus:ring-purple-950/20 dark:border-slate-800"
                       required
                     />
@@ -200,6 +446,7 @@ export default function ProfilePage() {
                     name="phone"
                     value={profileData.phone}
                     onChange={handleInputChange}
+                    maxLength={30}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-transparent text-sm focus:outline-none focus:border-purple-500 focus:ring-4 focus:ring-purple-100 dark:focus:ring-purple-950/20 dark:border-slate-800"
                   />
                 </div>
@@ -215,21 +462,79 @@ export default function ProfilePage() {
                       name="organization"
                       value={profileData.organization}
                       onChange={handleInputChange}
+                      maxLength={160}
                       className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-200 bg-transparent text-sm focus:outline-none focus:border-purple-500 dark:border-slate-800"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500 mb-1.5">Geographic Location</label>
-                  <input
-                    type="text"
-                    name="location"
-                    value={profileData.location}
-                    onChange={handleInputChange}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-transparent text-sm focus:outline-none focus:border-purple-500 dark:border-slate-800"
-                  />
+                  <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">Geographic Location</label>
+                  <div className="relative">
+                    <input
+                      type="text"
+                      name="location"
+                      value={profileData.location}
+                      onChange={handleInputChange}
+                      maxLength={120}
+                      placeholder="Enter a location or use current location"
+                      className="w-full rounded-xl border border-slate-200 bg-transparent py-2.5 pl-3.5 pr-12 text-sm focus:border-purple-500 focus:outline-none dark:border-slate-800"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleLocate}
+                      disabled={isLoading || isLocating}
+                      aria-label={isLocating ? "Locating current device" : "Use current location"}
+                      title={isLocating ? "Locating..." : "Use current location"}
+                      className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-purple-50 text-purple-600 transition-colors hover:bg-purple-100 disabled:cursor-wait disabled:opacity-60 dark:bg-purple-500/10 dark:text-purple-400 dark:hover:bg-purple-500/20"
+                    >
+                      {isLocating ? (
+                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-purple-300 border-t-purple-600" />
+                      ) : (
+                        <LocateFixed size={16} />
+                      )}
+                    </button>
+                  </div>
+                  <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                    Your browser will request location permission. The map uses OpenStreetMap; coordinates save when you synchronize your profile.
+                  </p>
                 </div>
               </div>
+
+              {hasLocationCoordinates && (
+                <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-800 dark:bg-slate-950/40">
+                    <div className="text-xs text-slate-600 dark:text-slate-300">
+                      <p className="font-semibold">Current device coordinates</p>
+                      <p className="mt-1 font-mono">
+                        Lat {profileData.latitude.toFixed(6)}, Lng {profileData.longitude.toFixed(6)}
+                      </p>
+                      {Number.isFinite(profileData.locationAccuracy) && (
+                        <p className="mt-1 text-slate-500 dark:text-slate-400">
+                          Device accuracy: ±{Math.round(profileData.locationAccuracy)} m
+                        </p>
+                      )}
+                    </div>
+                    <a
+                      href={mapPageUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs font-semibold text-purple-600 hover:underline dark:text-purple-400"
+                    >
+                      Open larger map
+                    </a>
+                  </div>
+                  <iframe
+                    title="Map showing your current location"
+                    src={mapEmbedUrl}
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    className="h-64 w-full border-0"
+                  />
+                  <p className="px-4 py-2 text-[11px] text-slate-500 dark:text-slate-400">
+                    Map © OpenStreetMap contributors. Coordinates are saved to your profile when you synchronize it.
+                  </p>
+                </div>
+              )}
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500 mb-1.5">Professional Bio Statement</label>
@@ -238,6 +543,7 @@ export default function ProfilePage() {
                   rows="4"
                   value={profileData.bio}
                   onChange={handleInputChange}
+                  maxLength={500}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-transparent text-sm focus:outline-none focus:border-purple-500 dark:border-slate-800 resize-none leading-relaxed"
                 />
               </div>
@@ -252,7 +558,7 @@ export default function ProfilePage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={isSaving}
+                  disabled={isSaving || isLoading}
                   className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-purple-600 hover:bg-purple-700 rounded-xl shadow-md active:scale-95 disabled:opacity-50 transition-all min-w-[130px]"
                 >
                   {isSaving ? (
@@ -262,6 +568,7 @@ export default function ProfilePage() {
                   )}
                 </button>
               </div>
+              </fieldset>
             </form>
           )}
 
@@ -323,7 +630,11 @@ export default function ProfilePage() {
                     <span className="text-xs text-slate-400">Receive real-time alerts upon anomalous session intrusions.</span>
                   </div>
                   <button
+                    type="button"
                     onClick={() => handleToggleChange("securityAlerts")}
+                    disabled={isSavingPreferences || isLoading}
+                    aria-label="Toggle critical security vulnerability advisories"
+                    aria-pressed={profileData.notifications.securityAlerts}
                     className={`w-11 h-6 rounded-full transition-colors relative outline-none shrink-0 ${profileData.notifications.securityAlerts ? "bg-purple-600" : "bg-slate-200 dark:bg-slate-800"}`}
                   >
                     <span className={`absolute top-1 left-1 bg-white w-4 h-4 rounded-md transition-transform duration-200 shadow-sm ${profileData.notifications.securityAlerts ? "translate-x-5" : ""}`} />
@@ -336,7 +647,11 @@ export default function ProfilePage() {
                     <span className="text-xs text-slate-400">Notify upon successful container orchestration and node instances.</span>
                   </div>
                   <button
+                    type="button"
                     onClick={() => handleToggleChange("pipelineUpdates")}
+                    disabled={isSavingPreferences || isLoading}
+                    aria-label="Toggle continuous deployment pipeline outputs"
+                    aria-pressed={profileData.notifications.pipelineUpdates}
                     className={`w-11 h-6 rounded-full transition-colors relative outline-none shrink-0 ${profileData.notifications.pipelineUpdates ? "bg-purple-600" : "bg-slate-200 dark:bg-slate-800"}`}
                   >
                     <span className={`absolute top-1 left-1 bg-white w-4 h-4 rounded-md transition-transform duration-200 shadow-sm ${profileData.notifications.pipelineUpdates ? "translate-x-5" : ""}`} />
@@ -349,7 +664,11 @@ export default function ProfilePage() {
                     <span className="text-xs text-slate-400">Receive aggregated system throughput analytics reports.</span>
                   </div>
                   <button
+                    type="button"
                     onClick={() => handleToggleChange("weeklyDigest")}
+                    disabled={isSavingPreferences || isLoading}
+                    aria-label="Toggle weekly operations digest"
+                    aria-pressed={profileData.notifications.weeklyDigest}
                     className={`w-11 h-6 rounded-full transition-colors relative outline-none shrink-0 ${profileData.notifications.weeklyDigest ? "bg-purple-600" : "bg-slate-200 dark:bg-slate-800"}`}
                   >
                     <span className={`absolute top-1 left-1 bg-white w-4 h-4 rounded-md transition-transform duration-200 shadow-sm ${profileData.notifications.weeklyDigest ? "translate-x-5" : ""}`} />

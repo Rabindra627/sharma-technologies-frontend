@@ -39,6 +39,11 @@ const BlogSchema = new mongoose.Schema(
     type: Boolean,
     default: false,
   },
+  assignedUserIds: {
+    type: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+    default: [],
+    select: false,
+  },
   },
   {
     timestamps: true,

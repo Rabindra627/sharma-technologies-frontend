@@ -1,8 +1,13 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import { useDashboardAccess } from "@/app/dashboard/DashboardSettingsContext";
+import RecordAssignmentEditor from "@/app/dashboard/RecordAssignmentEditor";
+import useDashboardUsers from "@/app/dashboard/useDashboardUsers";
 
 export default function EnquiriesPage() {
+  const { isAdmin } = useDashboardAccess();
+  const { users: dashboardUsers, error: usersError } = useDashboardUsers();
   const [enquiries, setEnquiries] = useState([]);
   const [selectedEnquiry, setSelectedEnquiry] = useState(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -548,6 +553,31 @@ export default function EnquiriesPage() {
                   ))}
                 </div>
               </div>
+
+              {isAdmin && (
+                <RecordAssignmentEditor
+                  key={selectedEnquiry._id || selectedEnquiry.id}
+                  module="inquiries"
+                  recordId={selectedEnquiry._id || selectedEnquiry.id}
+                  assignedUserIds={selectedEnquiry.assignedUserIds || []}
+                  users={dashboardUsers}
+                  usersError={usersError}
+                  onSaved={(data) => {
+                    setSelectedEnquiry((current) => ({
+                      ...current,
+                      assignedUserIds: data.assignedUserIds,
+                    }));
+                    setEnquiries((current) =>
+                      current.map((enquiry) =>
+                        (enquiry._id || enquiry.id) ===
+                        (selectedEnquiry._id || selectedEnquiry.id)
+                          ? { ...enquiry, assignedUserIds: data.assignedUserIds }
+                          : enquiry
+                      )
+                    );
+                  }}
+                />
+              )}
             </div>
 
             {/* Drawer Actions Footer */}

@@ -5,6 +5,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import toast from 'react-hot-toast';
 import {
+  useDashboardAccess,
+  useDashboardSettings,
+} from "@/app/dashboard/DashboardSettingsContext";
+import {
   LayoutDashboard,
   Mail,
   Users,
@@ -24,6 +28,8 @@ export default function Sidebar({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const settings = useDashboardSettings();
+  const access = useDashboardAccess();
   
   // Track open states for submenus
   const [openSubmenus, setOpenSubmenus] = useState({});
@@ -42,15 +48,16 @@ export default function Sidebar({
     { 
       name: "Dashboard", 
       link: "/dashboard", 
-      icon: LayoutDashboard 
+      icon: LayoutDashboard,
+      adminOnly: true,
     },
     { 
       name: "User Management", 
       icon: Users,
       hasSubmenu: true,
       subItems: [
-        { name: "All Users", link: "/dashboard/manage-users" },
-        { name: "Roles & Permissions", link: "/dashboard/manage-users/roles" },
+        { name: "All Users", link: "/dashboard/manage-users", adminOnly: true },
+        { name: "Roles & Permissions", link: "/dashboard/manage-users/roles", adminOnly: true },
       ]
     },
     { 
@@ -58,7 +65,7 @@ export default function Sidebar({
       icon: Mail,
       hasSubmenu : true,
       subItems : [
-        {name : "Active Enquiry", link: "/dashboard/inquiries"}
+        {name : "Active Enquiry", link: "/dashboard/inquiries", module: "inquiries"}
       ] 
     },
     {
@@ -66,7 +73,7 @@ export default function Sidebar({
       icon: Briefcase,
       hasSubmenu: true,
       subItems: [
-        { name: "Applications", link: "/dashboard/careers" },
+        { name: "Applications", link: "/dashboard/careers", module: "careers" },
       ],
     },
     { 
@@ -74,8 +81,8 @@ export default function Sidebar({
       icon: FolderKanban,
       hasSubmenu: true,
       subItems: [
-        { name: "Active Projects", link: "/dashboard/projects" },
-        { name: "Archived", link: "/dashboard/projects/archived" },
+        { name: "Active Projects", link: "/dashboard/projects", module: "projects" },
+        { name: "Archived", link: "/dashboard/projects/archived", module: "projects" },
       ]
     },
     { 
@@ -83,7 +90,7 @@ export default function Sidebar({
       icon: Briefcase ,
       hasSubmenu : true,
       subItems: [
-        {name: 'All Clients', link: "/dashboard/clients"}
+        {name: 'All Clients', link: "/dashboard/clients", module: "clients"}
       ]
     },
     { 
@@ -91,11 +98,25 @@ export default function Sidebar({
       icon: SquarePen ,
       hasSubmenu : true,
       subItems: [
-        {name: "All Blogs", link: "/dashboard/blogs"},
-        {name: "Comment moderation", link: "/dashboard/blogs/comments"},
+        {name: "All Blogs", link: "/dashboard/blogs", module: "blogs"},
+        {name: "Comment moderation", link: "/dashboard/blogs/comments", module: "blogs"},
       ]
     },
   ];
+
+  const visibleMenu = menu
+    .map((item) => {
+      if (item.adminOnly && !access.isAdmin) return null;
+      if (!item.hasSubmenu) return item;
+      const subItems = item.subItems.filter(
+        (sub) =>
+          sub.adminOnly
+            ? access.isAdmin
+            : access.isAdmin || access.modules.includes(sub.module)
+      );
+      return subItems.length ? { ...item, subItems } : null;
+    })
+    .filter(Boolean);
 
   const onLogout = async (e) => {
     e.preventDefault();
@@ -144,7 +165,7 @@ export default function Sidebar({
           <div className="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-xl bg-slate-50">
             <img
               src="/images/sharma-tech.png"
-              alt="Sharma Technologies"
+              alt={settings.siteName}
               className="w-8 h-8 rounded-lg object-cover"
             />
           </div>
@@ -155,14 +176,14 @@ export default function Sidebar({
             }`}
           >            
             <p className="text-xs font-semibold tracking-wide text-slate-600">
-              Sharma Technologies
+              {settings.siteName}
             </p>
           </div>
         </div>
 
         {/* Menu Navigation */}
         <nav className="px-3 py-4 space-y-1.5">
-          {menu.map((item) => {
+          {visibleMenu.map((item) => {
             const Icon = item.icon;
             const isSubmenuOpen = !!openSubmenus[item.name];
             

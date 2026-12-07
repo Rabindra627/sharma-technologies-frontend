@@ -1,13 +1,40 @@
 import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 import Project from "@/models/Project";
-import { requireDashboardAdmin } from "@/lib/dashboardAdminAuth";
+import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 import { validateProjectPayload } from "@/lib/projectPayload";
+import User from "@/models/User";
+
+async function validateProjectAssignments(data) {
+  const assignedUserIds = data.assignedUserIds || [];
+  if (
+    data.managerUserId &&
+    !assignedUserIds.some(
+      (userId) => userId.toString() === data.managerUserId.toString()
+    )
+  ) {
+    return "The project manager must also be assigned as a team member.";
+  }
+  const userIds = [
+    ...new Set(
+      [...assignedUserIds, data.managerUserId].filter(Boolean).map(String)
+    ),
+  ];
+  if (!userIds.length) return null;
+
+  const users = await User.find({
+    _id: { $in: userIds },
+    active: { $ne: false },
+  }).select("_id");
+  return users.length === userIds.length
+    ? null
+    : "Every manager and team member must be an active user.";
+}
 
 export async function PATCH(request, { params }) {
   try {
-    const authError = await requireDashboardAdmin(request);
-    if (authError) return authError;
+    const access = await requireDashboardModule(request, "projects");
+    if (access.response) return access.response;
 
     const { id } = await params;
     if (!mongoose.isValidObjectId(id)) {
@@ -26,10 +53,38 @@ export async function PATCH(request, { params }) {
       return NextResponse.json({ success: false, error }, { status: 422 });
     }
 
+    const existingProject = await Project.findById(id).select("+assignedUserIds");
+    if (!existingProject) {
+      return NextResponse.json({ success: false, error: "Project not found." }, { status: 404 });
+    }
+    if (
+      !access.isAdmin &&
+      !(existingProject.assignedUserIds || []).some(
+        (userId) => userId.toString() === access.user._id.toString()
+      ) &&
+      existingProject.managerUserId?.toString() !== access.user._id.toString()
+    ) {
+      return NextResponse.json({ success: false, error: "Project not found." }, { status: 404 });
+    }
+    if (!access.isAdmin) {
+      data.teamName = existingProject.teamName;
+      data.managerUserId = existingProject.managerUserId;
+      data.assignedUserIds = existingProject.assignedUserIds;
+    }
+    const assignmentError = access.isAdmin
+      ? await validateProjectAssignments(data)
+      : null;
+    if (assignmentError) {
+      return NextResponse.json(
+        { success: false, error: assignmentError },
+        { status: 400 }
+      );
+    }
+
     const project = await Project.findByIdAndUpdate(id, data, {
       new: true,
       runValidators: true,
-    });
+    }).select("+assignedUserIds");
 
     if (!project) {
       return NextResponse.json({ success: false, error: "Project not found." }, { status: 404 });
@@ -47,15 +102,24 @@ export async function PATCH(request, { params }) {
 
 export async function DELETE(request, { params }) {
   try {
-    const authError = await requireDashboardAdmin(request);
-    if (authError) return authError;
+    const access = await requireDashboardModule(request, "projects");
+    if (access.response) return access.response;
 
     const { id } = await params;
     if (!mongoose.isValidObjectId(id)) {
       return NextResponse.json({ success: false, error: "Invalid project ID." }, { status: 400 });
     }
 
-    const project = await Project.findByIdAndDelete(id);
+    const filter = access.isAdmin
+      ? { _id: id }
+      : {
+          _id: id,
+          $or: [
+            { assignedUserIds: access.user._id },
+            { managerUserId: access.user._id },
+          ],
+        };
+    const project = await Project.findOneAndDelete(filter);
     if (!project) {
       return NextResponse.json({ success: false, error: "Project not found." }, { status: 404 });
     }

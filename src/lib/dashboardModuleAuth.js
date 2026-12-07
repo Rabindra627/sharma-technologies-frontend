@@ -1,0 +1,72 @@
+import { jwtVerify } from "jose";
+import { connectDB } from "@/lib/mongodb";
+import { DASHBOARD_MODULE_IDS } from "@/lib/dashboardModules";
+import Role from "@/models/Role";
+import User from "@/models/User";
+
+export async function getDashboardAccessFromToken(token) {
+  if (!token) return { error: "unauthenticated" };
+
+  let payload;
+  try {
+    const verifiedToken = await jwtVerify(
+      token,
+      new TextEncoder().encode(process.env.JWT_SECRET)
+    );
+    payload = verifiedToken.payload;
+  } catch {
+    return { error: "unauthenticated" };
+  }
+
+  if (typeof payload.userId !== "string") {
+    return { error: "unauthenticated" };
+  }
+
+  await connectDB();
+  const user = await User.findById(payload.userId)
+    .select("name email role active roleIds")
+    .lean();
+  if (!user || user.active === false) return { error: "unauthenticated" };
+
+  const isAdmin = user.role === "ADMIN";
+  const roles = user.roleIds?.length
+    ? await Role.find({ _id: { $in: user.roleIds }, active: true })
+        .select("modules")
+        .lean()
+    : [];
+  const modules = [...new Set(roles.flatMap((role) => role.modules))].filter(
+    (module) => DASHBOARD_MODULE_IDS.includes(module)
+  );
+
+  return { user, isAdmin, modules };
+}
+
+export async function requireDashboardModule(request, module) {
+  if (!DASHBOARD_MODULE_IDS.includes(module)) {
+    throw new Error(`Unknown dashboard module: ${module}`);
+  }
+
+  const access = await getDashboardAccessFromToken(
+    request.cookies.get("token")?.value
+  );
+  if (access.error === "unauthenticated") {
+    return {
+      response: Response.json({ error: "Unauthorized" }, { status: 401 }),
+    };
+  }
+  if (!access.isAdmin && !access.modules.includes(module)) {
+    return {
+      response: Response.json(
+        { error: "You do not have access to this dashboard module." },
+        { status: 403 }
+      ),
+    };
+  }
+
+  return access;
+}
+
+export async function requireDashboardModulePage(token, module) {
+  const access = await getDashboardAccessFromToken(token);
+  return !access.error && (access.isAdmin || access.modules.includes(module));
+}

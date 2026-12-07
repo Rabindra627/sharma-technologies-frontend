@@ -1,14 +1,51 @@
 import { NextResponse } from "next/server";
 import Project from "@/models/Project";
-import { requireDashboardAdmin } from "@/lib/dashboardAdminAuth";
+import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 import { validateProjectPayload } from "@/lib/projectPayload";
+import User from "@/models/User";
+
+async function validateProjectAssignments(data) {
+  const assignedUserIds = data.assignedUserIds || [];
+  if (
+    data.managerUserId &&
+    !assignedUserIds.some(
+      (userId) => userId.toString() === data.managerUserId.toString()
+    )
+  ) {
+    return "The project manager must also be assigned as a team member.";
+  }
+  const userIds = [
+    ...new Set(
+      [...assignedUserIds, data.managerUserId].filter(Boolean).map(String)
+    ),
+  ];
+  if (!userIds.length) return null;
+
+  const users = await User.find({
+    _id: { $in: userIds },
+    active: { $ne: false },
+  }).select("_id");
+  return users.length === userIds.length
+    ? null
+    : "Every manager and team member must be an active user.";
+}
 
 export async function GET(request) {
   try {
-    const authError = await requireDashboardAdmin(request);
-    if (authError) return authError;
+    const access = await requireDashboardModule(request, "projects");
+    if (access.response) return access.response;
 
-    const projects = await Project.find({}).sort({ createdAt: -1 });
+    const filter = access.isAdmin
+      ? {}
+      : {
+          $or: [
+            { assignedUserIds: access.user._id },
+            { managerUserId: access.user._id },
+          ],
+        };
+    const projects = await Project.find(filter)
+      .select("+assignedUserIds")
+      .sort({ createdAt: -1 });
     return NextResponse.json({ success: true, data: projects }, { status: 200 });
   } catch (error) {
     console.error("Failed to load projects:", error);
@@ -18,8 +55,8 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    const authError = await requireDashboardAdmin(request);
-    if (authError) return authError;
+    const access = await requireDashboardModule(request, "projects");
+    if (access.response) return access.response;
 
     let body;
     try {
@@ -31,6 +68,18 @@ export async function POST(request) {
     const { data, error } = validateProjectPayload(body);
     if (error) {
       return NextResponse.json({ success: false, error }, { status: 422 });
+    }
+
+    if (!access.isAdmin) {
+      data.managerUserId = access.user._id;
+      data.assignedUserIds = [access.user._id];
+    }
+    const assignmentError = await validateProjectAssignments(data);
+    if (assignmentError) {
+      return NextResponse.json(
+        { success: false, error: assignmentError },
+        { status: 400 }
+      );
     }
 
     const project = await Project.create(data);

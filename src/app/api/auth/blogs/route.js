@@ -1,15 +1,19 @@
 import { NextResponse } from "next/server";
-import { requireDashboardAdmin } from "@/lib/dashboardAdminAuth";
+import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 import Blog from "@/models/Blog";
 import BlogLike from "@/models/BlogLike";
 import Comment from "@/models/Comment";
 
 export async function GET(request) {
   try {
-    const authError = await requireDashboardAdmin(request);
-    if (authError) return authError;
+    const access = await requireDashboardModule(request, "blogs");
+    if (access.response) return access.response;
 
-    const blogs = await Blog.find({})
+    const filter = access.isAdmin
+      ? {}
+      : { assignedUserIds: access.user._id };
+    const blogs = await Blog.find(filter)
+      .select("+assignedUserIds")
       .sort({ createdAt: -1 })
       .lean();
     const blogIds = blogs.map((blog) => blog._id);

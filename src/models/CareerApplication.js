@@ -92,6 +92,11 @@ const CareerApplicationSchema = new mongoose.Schema(
       enum: ["new", "reviewing", "shortlisted", "rejected", "hired"],
       default: "new",
     },
+    assignedUserIds: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+      default: [],
+      select: false,
+    },
   },
   {
     timestamps: true,

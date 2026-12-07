@@ -18,6 +18,9 @@ import {
   Users,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { useDashboardAccess } from "@/app/dashboard/DashboardSettingsContext";
+import RecordAssignmentEditor from "@/app/dashboard/RecordAssignmentEditor";
+import useDashboardUsers from "@/app/dashboard/useDashboardUsers";
 
 const PAGE_SIZE = 20;
 const APPLICATION_STATUSES = [
@@ -61,6 +64,8 @@ function formatDate(value) {
 }
 
 export default function CareerApplicationsPage() {
+  const { isAdmin } = useDashboardAccess();
+  const { users: dashboardUsers, error: usersError } = useDashboardUsers();
   const [applications, setApplications] = useState([]);
   const [counts, setCounts] = useState(EMPTY_COUNTS);
   const [pagination, setPagination] = useState({
@@ -77,6 +82,7 @@ export default function CareerApplicationsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [updatingId, setUpdatingId] = useState("");
+  const [assigningApplicationId, setAssigningApplicationId] = useState("");
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -427,6 +433,45 @@ export default function CareerApplicationsPage() {
                     </select>
                   </div>
                 </div>
+                {isAdmin && (
+                  <div className="mt-4">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setAssigningApplicationId((current) =>
+                          current === application._id ? "" : application._id
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-purple-700 hover:underline"
+                    >
+                      <Users size={14} />
+                      {assigningApplicationId === application._id
+                        ? "Close assignment"
+                        : `Responsible users (${application.assignedUserIds?.length || 0})`}
+                    </button>
+                    {assigningApplicationId === application._id && (
+                      <div className="mt-3 max-w-2xl">
+                        <RecordAssignmentEditor
+                          key={application._id}
+                          module="careers"
+                          recordId={application._id}
+                          assignedUserIds={application.assignedUserIds || []}
+                          users={dashboardUsers}
+                          usersError={usersError}
+                          onSaved={(data) =>
+                            setApplications((current) =>
+                              current.map((item) =>
+                                item._id === application._id
+                                  ? { ...item, assignedUserIds: data.assignedUserIds }
+                                  : item
+                              )
+                            )
+                          }
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
               </article>
             ))}
           </div>

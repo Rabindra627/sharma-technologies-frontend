@@ -24,6 +24,11 @@ const ContactSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    assignedUserIds: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+      default: [],
+      select: false,
+    },
   },
   {
     timestamps: true,

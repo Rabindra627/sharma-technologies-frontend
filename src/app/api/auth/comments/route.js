@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { requireDashboardAdmin } from "@/lib/dashboardAdminAuth";
+import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
+import Blog from "@/models/Blog";
 import Comment from "@/models/Comment";
 
 const COMMENT_STATUSES = ["visible", "hidden"];
@@ -11,8 +12,8 @@ function escapeRegExp(value) {
 
 export async function GET(request) {
   try {
-    const authError = await requireDashboardAdmin(request);
-    if (authError) return authError;
+    const access = await requireDashboardModule(request, "blogs");
+    if (access.response) return access.response;
 
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status") || "all";
@@ -33,6 +34,12 @@ export async function GET(request) {
     }
 
     const filter = {};
+    if (!access.isAdmin) {
+      const assignedBlogs = await Blog.find({
+        assignedUserIds: access.user._id,
+      }).select("_id");
+      filter.blog = { $in: assignedBlogs.map((blog) => blog._id) };
+    }
     if (status === "visible") filter.status = { $ne: "hidden" };
     if (status === "hidden") filter.status = "hidden";
     if (search) filter.text = new RegExp(escapeRegExp(search), "i");
@@ -47,6 +54,7 @@ export async function GET(request) {
         .lean(),
       Comment.countDocuments(filter),
       Comment.aggregate([
+        { $match: filter },
         {
           $group: {
             _id: { $ifNull: ["$status", "visible"] },

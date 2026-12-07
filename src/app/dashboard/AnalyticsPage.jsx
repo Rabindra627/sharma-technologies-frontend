@@ -1,6 +1,8 @@
 "use client";
 
+import { useMemo } from "react";
 import { motion } from "framer-motion";
+import { useDashboardSettings } from "@/app/dashboard/DashboardSettingsContext";
 import {
   FileText,
   FolderKanban,
@@ -28,16 +30,6 @@ const activityIcons = {
   user: UserPlus,
 };
 
-const amountFormatter = new Intl.NumberFormat(undefined, {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-});
-const compactAmountFormatter = new Intl.NumberFormat(undefined, {
-  notation: "compact",
-  maximumFractionDigits: 1,
-});
-
 function ChartMessage({ children }) {
   return (
     <div className="flex h-full items-center justify-center px-4 text-center text-sm text-slate-500 dark:text-slate-400">
@@ -46,7 +38,7 @@ function ChartMessage({ children }) {
   );
 }
 
-function formatActivityTime(value) {
+function formatActivityTime(value, timeZone) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) {
     return "";
@@ -55,10 +47,31 @@ function formatActivityTime(value) {
   return `Today · ${date.toLocaleTimeString(undefined, {
     hour: "numeric",
     minute: "2-digit",
+    timeZone,
   })}`;
 }
 
 export default function AnalyticsPage({ data, loading, error }) {
+  const settings = useDashboardSettings();
+  const amountFormatter = useMemo(
+    () =>
+      new Intl.NumberFormat(undefined, {
+        style: "currency",
+        currency: settings.currency,
+        maximumFractionDigits: 0,
+      }),
+    [settings.currency]
+  );
+  const compactAmountFormatter = useMemo(
+    () =>
+      new Intl.NumberFormat(undefined, {
+        style: "currency",
+        currency: settings.currency,
+        notation: "compact",
+        maximumFractionDigits: 1,
+      }),
+    [settings.currency]
+  );
   const projectBudgetByMonth = data?.projectBudgetByMonth || [];
   const projectsByCategory = data?.projectsByCategory || [];
   const activities = data?.activities || [];
@@ -107,7 +120,7 @@ export default function AnalyticsPage({ data, loading, error }) {
                   axisLine={false}
                   tick={{ fontSize: 11 }}
                   tickFormatter={(value) =>
-                    `$${compactAmountFormatter.format(Number(value) || 0)}`
+                    compactAmountFormatter.format(Number(value) || 0)
                   }
                 />
                 <Tooltip
@@ -185,7 +198,7 @@ export default function AnalyticsPage({ data, loading, error }) {
                       {activity.description}
                     </p>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {formatActivityTime(activity.createdAt)}
+                      {formatActivityTime(activity.createdAt, settings.timeZone)}
                     </p>
                   </div>
                 </div>

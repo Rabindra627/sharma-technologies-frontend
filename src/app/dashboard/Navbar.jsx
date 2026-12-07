@@ -16,6 +16,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
+import { useDashboardSettings } from "@/app/dashboard/DashboardSettingsContext";
 
 const notificationIcons = {
   blog: FileText,
@@ -25,7 +26,7 @@ const notificationIcons = {
   user: UserPlus,
 };
 
-function formatNotificationTime(value) {
+function formatNotificationTime(value, timeZone) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Time unavailable";
 
@@ -34,6 +35,7 @@ function formatNotificationTime(value) {
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    timeZone,
   });
 }
 
@@ -51,6 +53,7 @@ export default function Navbar({
   const [notificationsError, setNotificationsError] = useState("");
 
   const router = useRouter();
+  const dashboardSettings = useDashboardSettings();
   // Mock Active User Data matching your interface layout
   const currentUser = {
     name: "Rabindra Sharma",
@@ -73,6 +76,22 @@ useEffect(() => {
     }, 0);
   }
 }, []);
+
+  useEffect(() => {
+    function syncProfilePicture() {
+      const storedUser = localStorage.getItem("user");
+      if (storedUser) {
+        try {
+          setUser(JSON.parse(storedUser));
+        } catch (error) {
+          console.error("Unable to refresh cached dashboard user:", error);
+        }
+      }
+    }
+
+    window.addEventListener("profile-updated", syncProfilePicture);
+    return () => window.removeEventListener("profile-updated", syncProfilePicture);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -321,7 +340,10 @@ useEffect(() => {
                               dateTime={notification.createdAt}
                               className="mt-1 block text-[11px] text-slate-400 dark:text-slate-500"
                             >
-                              {formatNotificationTime(notification.createdAt)}
+                              {formatNotificationTime(
+                                notification.createdAt,
+                                dashboardSettings.timeZone
+                              )}
                             </time>
                           </span>
                         </Link>
@@ -365,8 +387,9 @@ useEffect(() => {
                 height={100}
                 className="
                   w-9 h-9
-                  rounded-xl
+                  rounded-full
                   object-cover
+                  ring-2 ring-slate-200 dark:ring-slate-700
                 "
               />
 
@@ -399,7 +422,7 @@ useEffect(() => {
                       alt={'profile'}
                       height={100}
                       width={100}
-                      className="w-8 h-8 rounded-lg object-cover"
+                      className="w-8 h-8 rounded-full object-cover ring-2 ring-slate-200 dark:ring-slate-700"
                     />
                     <div className="min-w-0 flex-1">
                       <span className="font-bold text-slate-800 dark:text-slate-200 block text-sm break-words">{user?.name}</span>

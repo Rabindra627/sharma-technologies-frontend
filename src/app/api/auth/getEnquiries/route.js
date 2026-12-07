@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
+import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 import Contact from "@/models/Contact"; // Adjust import path to match your project
 
 async function dbConnect() {
@@ -7,12 +8,18 @@ async function dbConnect() {
   return mongoose.connect(process.env.MONGODB_URI);
 }
 
-export async function GET() {
+export async function GET(request) {
   try {
-    await dbConnect();
+    const access = await requireDashboardModule(request, "inquiries");
+    if (access.response) return access.response;
 
-    // Fetch every single document, sorted with newest first
-    const allEnquiries = await Contact.find({}).sort({ createdAt: -1 });
+    await dbConnect();
+    const filter = access.isAdmin
+      ? {}
+      : { assignedUserIds: access.user._id };
+    const allEnquiries = await Contact.find(filter)
+      .select("+assignedUserIds")
+      .sort({ createdAt: -1 });
 
     return NextResponse.json({
       success: true,

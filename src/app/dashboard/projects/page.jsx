@@ -2,6 +2,9 @@
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import toast from "react-hot-toast";
+import { useDashboardAccess } from "@/app/dashboard/DashboardSettingsContext";
+import UserAssignmentPicker from "@/app/dashboard/UserAssignmentPicker";
+import useDashboardUsers from "@/app/dashboard/useDashboardUsers";
 
 function mapProjectRecord(project) {
   const budgetAmount = Number(project.budgetAllocation) || 0;
@@ -13,7 +16,11 @@ function mapProjectRecord(project) {
     name: project.projectName,
     category: project.category,
     status: project.initialStatus,
-    client: project.clientPartner,
+    projectType: project.projectType || "client-facing",
+    client: project.clientPartner || "",
+    teamName: project.teamName || "",
+    managerUserId: project.managerUserId ? String(project.managerUserId) : "",
+    assignedUserIds: (project.assignedUserIds || []).map(String),
     budgetAmount,
     budget: `$${budgetAmount.toLocaleString()}`,
     createdAt: project.createdAt,
@@ -44,6 +51,8 @@ function formatProjectDate(value) {
 }
 
 export default function ProjectsTablePage() {
+  const { isAdmin } = useDashboardAccess();
+  const { users: dashboardUsers, error: usersError } = useDashboardUsers();
   const [projects, setProjects] = useState([]);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -76,6 +85,10 @@ export default function ProjectsTablePage() {
     name: "",
     category: "Full Stack",
     client: "",
+    projectType: "client-facing",
+    teamName: "",
+    managerUserId: "",
+    assignedUserIds: [],
     budget: "",
     status: "IN PROGRESS"
   });
@@ -141,7 +154,17 @@ export default function ProjectsTablePage() {
 
   const handleOpenCreateModal = () => {
     setEditingProject(null);
-    setFormData({ name: "", category: "Full Stack", client: "", budget: "", status: "IN PROGRESS" });
+    setFormData({
+      name: "",
+      category: "Full Stack",
+      client: "",
+      projectType: "client-facing",
+      teamName: "",
+      managerUserId: "",
+      assignedUserIds: [],
+      budget: "",
+      status: "IN PROGRESS",
+    });
     setIsModalOpen(true);
   };
 
@@ -151,6 +174,10 @@ export default function ProjectsTablePage() {
       name: project.name,
       category: project.category,
       client: project.client,
+      projectType: project.projectType,
+      teamName: project.teamName,
+      managerUserId: project.managerUserId,
+      assignedUserIds: project.assignedUserIds,
       budget: String(project.budgetAmount),
       status: project.status
     });
@@ -181,8 +208,11 @@ export default function ProjectsTablePage() {
   // Create or update project records through the database API.
   const handleFormSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.name.trim() || !formData.client.trim()) {
-      toast.error("Project name and client partner are required.");
+    if (
+      !formData.name.trim() ||
+      (formData.projectType === "client-facing" && !formData.client.trim())
+    ) {
+      toast.error("Project name and, for client-facing projects, a client partner are required.");
       return;
     }
 
@@ -198,8 +228,12 @@ export default function ProjectsTablePage() {
         projectName: formData.name.trim(),
         category: formData.category,
         initialStatus: formData.status,
-        clientPartner: formData.client.trim(),
-        budgetAllocation
+        clientPartner: formData.projectType === "internal" ? "" : formData.client.trim(),
+        projectType: formData.projectType,
+        teamName: formData.teamName,
+        managerUserId: formData.managerUserId || null,
+        assignedUserIds: formData.assignedUserIds,
+        budgetAllocation,
       };
 
       if (editingProject) {
@@ -444,9 +478,14 @@ export default function ProjectsTablePage() {
                         <td className="py-4 px-6 font-mono text-xs font-semibold text-slate-400 dark:text-slate-500">{project.projectId}</td>
                         <td className="py-4 px-6">
                           <span className="font-semibold block text-slate-800 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">{project.name}</span>
-                          <span className="text-xs text-slate-400 dark:text-slate-500 mt-0.5 inline-block">{project.category}</span>
+                          <span className="text-xs text-slate-400 dark:text-slate-500 mt-0.5 inline-block">{project.category} · {project.projectType === "internal" ? "Internal" : "Client-facing"}</span>
+                          {project.teamName && (
+                            <span className="block text-xs text-slate-500 dark:text-slate-400 mt-1">
+                              {project.teamName} · {project.assignedUserIds.length} team members
+                            </span>
+                          )}
                         </td>
-                        <td className="py-4 px-6 text-slate-600 dark:text-slate-300">{project.client}</td>
+                        <td className="py-4 px-6 text-slate-600 dark:text-slate-300">{project.client || "Internal project"}</td>
                         <td className="py-4 px-6 font-medium text-slate-700 dark:text-slate-300">{project.budget}</td>
                         <td className="py-4 px-6">
                           <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getStatusStyle(project.status)}`}>
@@ -561,7 +600,7 @@ export default function ProjectsTablePage() {
                     <div>
                       <span className="font-bold text-slate-800 dark:text-slate-100 block text-base">{project.name}</span>
                       <span className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md text-slate-500 dark:text-slate-400 mt-1 inline-block">
-                        {project.category}
+                        {project.category} · {project.projectType === "internal" ? "Internal" : "Client-facing"}
                       </span>
                     </div>
 
@@ -605,11 +644,17 @@ export default function ProjectsTablePage() {
                   <div className="grid grid-cols-2 gap-3 text-xs border-t border-slate-100 dark:border-slate-800/60 pt-3">
                     <div>
                       <span className="text-slate-400 block mb-0.5 font-medium">Client Partner</span>
-                      <span className="text-slate-700 dark:text-slate-200 font-medium">{project.client}</span>
+                      <span className="text-slate-700 dark:text-slate-200 font-medium">{project.client || "Internal project"}</span>
                     </div>
                     <div>
                       <span className="text-slate-400 block mb-0.5 font-medium">Budget</span>
                       <span className="text-slate-900 dark:text-slate-50 font-bold text-sm">{project.budget}</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block mb-0.5 font-medium">Team</span>
+                      <span className="text-slate-700 dark:text-slate-200 font-medium">
+                        {project.teamName || "No team"} · {project.assignedUserIds.length} members
+                      </span>
                     </div>
                   </div>
 
@@ -657,7 +702,7 @@ export default function ProjectsTablePage() {
       {/* --- ADD / EDIT PROJECT MODAL DIALOG --- */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden animate-scaleIn">
+          <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl animate-scaleIn">
             
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800">
               <h3 className="text-lg font-bold text-slate-900 dark:text-slate-50">
@@ -685,6 +730,19 @@ export default function ProjectsTablePage() {
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-transparent text-sm focus:outline-none focus:border-blue-500 dark:border-slate-800 dark:bg-slate-950"
                   required
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Project Type</label>
+                <select
+                  name="projectType"
+                  value={formData.projectType}
+                  onChange={handleInputChange}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white dark:bg-slate-950 text-sm focus:outline-none focus:border-blue-500 dark:border-slate-800"
+                >
+                  <option value="client-facing">Client-facing</option>
+                  <option value="internal">Internal</option>
+                </select>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -719,18 +777,81 @@ export default function ProjectsTablePage() {
                 </div>
               </div>
 
+              {formData.projectType === "client-facing" && (
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Client Partner</label>
+                  <input
+                    type="text"
+                    name="client"
+                    value={formData.client}
+                    onChange={handleInputChange}
+                    placeholder="e.g. Acme Corp"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-transparent text-sm focus:outline-none focus:border-blue-500 dark:border-slate-800 dark:bg-slate-950"
+                    required
+                  />
+                </div>
+              )}
+
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Client Partner</label>
+                <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Team Name</label>
                 <input
                   type="text"
-                  name="client"
-                  value={formData.client}
+                  name="teamName"
+                  value={formData.teamName}
                   onChange={handleInputChange}
-                  placeholder="e.g. Acme Corp"
+                  maxLength={120}
+                  placeholder="e.g. Platform Development"
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-transparent text-sm focus:outline-none focus:border-blue-500 dark:border-slate-800 dark:bg-slate-950"
-                  required
                 />
               </div>
+
+              {isAdmin && (
+                <>
+                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                    Project Manager
+                    <select
+                      name="managerUserId"
+                      value={formData.managerUserId}
+                      onChange={(event) => {
+                        const managerUserId = event.target.value;
+                        setFormData((previous) => ({
+                          ...previous,
+                          managerUserId,
+                          assignedUserIds:
+                            managerUserId &&
+                            !previous.assignedUserIds.includes(managerUserId)
+                              ? [...previous.assignedUserIds, managerUserId]
+                              : previous.assignedUserIds,
+                        }));
+                      }}
+                      className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950"
+                    >
+                      <option value="">Unassigned</option>
+                      {dashboardUsers.map((user) => (
+                        <option key={user._id} value={String(user._id)}>
+                          {user.name} · {user.email}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <UserAssignmentPicker
+                    users={dashboardUsers}
+                    value={formData.assignedUserIds}
+                    onChange={(assignedUserIds) =>
+                      setFormData((previous) => ({
+                        ...previous,
+                        assignedUserIds:
+                          previous.managerUserId &&
+                          !assignedUserIds.includes(previous.managerUserId)
+                            ? [...assignedUserIds, previous.managerUserId]
+                            : assignedUserIds,
+                      }))
+                    }
+                    label="Project team members"
+                    error={usersError}
+                  />
+                </>
+              )}
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Budget Allocation</label>
@@ -812,8 +933,26 @@ export default function ProjectsTablePage() {
                 <p className="mt-1 text-slate-800 dark:text-slate-100">{viewingProject.category}</p>
               </div>
               <div>
+                <p className="text-xs font-semibold text-slate-400">Project type</p>
+                <p className="mt-1 text-slate-800 dark:text-slate-100">
+                  {viewingProject.projectType === "internal" ? "Internal" : "Client-facing"}
+                </p>
+              </div>
+              <div>
                 <p className="text-xs font-semibold text-slate-400">Client partner</p>
-                <p className="mt-1 text-slate-800 dark:text-slate-100">{viewingProject.client}</p>
+                <p className="mt-1 text-slate-800 dark:text-slate-100">{viewingProject.client || "Internal project"}</p>
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-slate-400">Team</p>
+                <p className="mt-1 text-slate-800 dark:text-slate-100">
+                  {viewingProject.teamName || "No team"} · {viewingProject.assignedUserIds.length} members
+                </p>
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-slate-400">Project manager</p>
+                <p className="mt-1 text-slate-800 dark:text-slate-100">
+                  {viewingProject.managerUserId ? "Assigned" : "Unassigned"}
+                </p>
               </div>
               <div>
                 <p className="text-xs font-semibold text-slate-400">Budget allocation</p>

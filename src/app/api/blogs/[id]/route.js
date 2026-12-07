@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import User from "@/models/User";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { normalizeBlogPayload } from "@/lib/blogPayload";
@@ -7,7 +8,7 @@ import {
   uploadBlogImage,
 } from "@/lib/blogImageUpload";
 import { findPublishedBlog } from "@/lib/blogLookup";
-import { requireDashboardAdmin } from "@/lib/dashboardAdminAuth";
+import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 import Blog from "@/models/Blog";
 
 export async function GET(_request, { params }) {
@@ -38,8 +39,8 @@ export async function GET(_request, { params }) {
 
 export async function PUT(request, { params }) {
   try {
-    const authError = await requireDashboardAdmin(request);
-    if (authError) return authError;
+    const access = await requireDashboardModule(request, "blogs");
+    if (access.response) return access.response;
 
     const { id } = await params;
     if (!mongoose.isValidObjectId(id)) {
@@ -81,7 +82,10 @@ export async function PUT(request, { params }) {
     }
 
     await connectDB();
-    const blog = await Blog.findById(id);
+    const filter = access.isAdmin
+      ? { _id: id }
+      : { _id: id, assignedUserIds: access.user._id };
+    const blog = await Blog.findOne(filter).select("+assignedUserIds");
     if (!blog) {
       return NextResponse.json(
         { success: false, message: "Blog post not found." },
@@ -102,7 +106,45 @@ export async function PUT(request, { params }) {
         ? blog.image
         : await uploadBlogImage(imageFile, "blogs");
 
-    blog.set({ ...data, image });
+    const updates = { ...data, image };
+    if (access.isAdmin && formData.has("assignedUserIds")) {
+      let assignedUserIds;
+      try {
+        assignedUserIds = JSON.parse(formData.get("assignedUserIds") || "[]");
+      } catch {
+        return NextResponse.json(
+          { success: false, message: "Assigned users must be a valid list." },
+          { status: 400 }
+        );
+      }
+      if (
+        !Array.isArray(assignedUserIds) ||
+        assignedUserIds.some(
+          (userId) => typeof userId !== "string" || !mongoose.isValidObjectId(userId)
+        )
+      ) {
+        return NextResponse.json(
+          { success: false, message: "Choose valid assigned users." },
+          { status: 400 }
+        );
+      }
+      const uniqueIds = [...new Set(assignedUserIds)];
+      const users = uniqueIds.length
+        ? await User.find({
+            _id: { $in: uniqueIds },
+            active: { $ne: false },
+          }).select("_id")
+        : [];
+      if (users.length !== uniqueIds.length) {
+        return NextResponse.json(
+          { success: false, message: "Assignments can only be made to active users." },
+          { status: 400 }
+        );
+      }
+      updates.assignedUserIds = uniqueIds;
+    }
+
+    blog.set(updates);
     await blog.save();
 
     return NextResponse.json(

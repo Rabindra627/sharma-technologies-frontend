@@ -1,7 +1,10 @@
 import CareerApplicationsDashboard from "./CareerApplicationsDashboard";
-import { requireDashboardAdminPage } from "@/lib/dashboardAdminPageAuth";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { requireDashboardModulePage } from "@/lib/dashboardModuleAuth";
 
 export default async function CareerApplicationsPage() {
-  await requireDashboardAdminPage();
+  const token = (await cookies()).get("token")?.value;
+  if (!(await requireDashboardModulePage(token, "careers"))) redirect("/");
   return <CareerApplicationsDashboard />;
 }

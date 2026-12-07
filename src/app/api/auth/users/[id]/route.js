@@ -1,28 +1,101 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
+import mongoose from "mongoose";
 import User from "@/models/User";
 import { connectDB } from "@/lib/mongodb";
+import { requireDashboardAdmin } from "@/lib/dashboardAdminAuth";
+import { getSystemSettings } from "@/lib/systemSettings";
+import Role from "@/models/Role";
 
-// PUT: Update an existing user
-export async function PUT(req, { params }) {
+export async function PUT(request, { params }) {
+  const authorizationError = await requireDashboardAdmin(request);
+  if (authorizationError) return authorizationError;
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ message: "Invalid request body" }, { status: 400 });
+  }
+
   try {
     const { id } = await params;
-    console.log("Updating user with ID:", id);
-    const body = await req.json();
-    const { name, email, password, role, active, avatarUrl } = body;
-
     await connectDB();
+    const existingUser = await User.findById(id).select("role mfaEnabled");
+    if (!existingUser) {
+      return NextResponse.json({ message: "User not found" }, { status: 404 });
+    }
 
     const updateFields = {};
-    if (name) updateFields.name = name;
-    if (email) updateFields.email = email;
-    if (role) updateFields.role = role;
-    if (typeof active === "boolean") updateFields.active = active;
-    if (avatarUrl !== undefined) updateFields.avatarUrl = avatarUrl;
+    if (body.name !== undefined) {
+      if (typeof body.name !== "string" || body.name.trim().length < 2 || body.name.trim().length > 100) {
+        return NextResponse.json({ message: "Enter a valid user name." }, { status: 400 });
+      }
+      updateFields.name = body.name.trim();
+    }
+    if (body.email !== undefined) {
+      if (typeof body.email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim())) {
+        return NextResponse.json({ message: "Enter a valid email address." }, { status: 400 });
+      }
+      updateFields.email = body.email.trim().toLowerCase();
+    }
+    if (body.role !== undefined) {
+      if (!["USER", "ADMIN"].includes(body.role)) {
+        return NextResponse.json({ message: "Invalid user role." }, { status: 400 });
+      }
+      if (body.role === "ADMIN" && existingUser.role !== "ADMIN") {
+        const settings = await getSystemSettings();
+        if (settings.twoFactorEnforced && !existingUser.mfaEnabled) {
+          return NextResponse.json(
+            {
+              message:
+                "Disable MFA enforcement, promote the user and have them enroll, then re-enable enforcement.",
+            },
+            { status: 409 }
+          );
+        }
+      }
+      updateFields.role = body.role;
+    }
+    if (typeof body.active === "boolean") updateFields.active = body.active;
+    if (body.roleIds !== undefined) {
+      if (
+        !Array.isArray(body.roleIds) ||
+        body.roleIds.some((roleId) => !mongoose.isValidObjectId(roleId))
+      ) {
+        return NextResponse.json({ message: "Invalid role assignments." }, { status: 400 });
+      }
 
-    // Hash new password if provided
-    if (password && password.trim() !== "") {
-      updateFields.password = await bcrypt.hash(password, 12);
+      const uniqueRoleIds = [...new Set(body.roleIds.map(String))];
+      const roles = uniqueRoleIds.length
+        ? await Role.find({ _id: { $in: uniqueRoleIds }, active: true }).select("_id")
+        : [];
+      if (roles.length !== uniqueRoleIds.length) {
+        return NextResponse.json(
+          { message: "One or more selected roles are unavailable." },
+          { status: 400 }
+        );
+      }
+      updateFields.roleIds = uniqueRoleIds;
+    }
+    if (body.avatarUrl !== undefined) {
+      if (typeof body.avatarUrl !== "string") {
+        return NextResponse.json({ message: "Invalid avatar URL." }, { status: 400 });
+      }
+      updateFields.avatarUrl = body.avatarUrl;
+    }
+    if (body.password !== undefined && body.password !== "") {
+      if (
+        typeof body.password !== "string" ||
+        body.password.length < 6 ||
+        Buffer.byteLength(body.password, "utf8") > 72
+      ) {
+        return NextResponse.json(
+          { message: "Password must be at least 6 characters and no more than 72 bytes." },
+          { status: 400 }
+        );
+      }
+      updateFields.password = await bcrypt.hash(body.password, 12);
     }
 
     const updatedUser = await User.findByIdAndUpdate(id, updateFields, {
@@ -30,39 +103,32 @@ export async function PUT(req, { params }) {
       runValidators: true,
     }).select("-password");
 
-    if (!updatedUser) {
-      return NextResponse.json({ message: "User not found" }, { status: 404 });
-    }
-
     return NextResponse.json(updatedUser, { status: 200 });
   } catch (error) {
-    return NextResponse.json(
-      { message: "Failed to update user", error: error.message },
-      { status: 500 }
-    );
+    if (error?.code === 11000) {
+      return NextResponse.json({ message: "Email is already in use." }, { status: 409 });
+    }
+    console.error("User update error:", error);
+    return NextResponse.json({ message: "Failed to update user" }, { status: 500 });
   }
 }
 
-// DELETE: Remove a user
-export async function DELETE(req, { params }) {
-  try {
-    const { id } = params;
-    await connectDB();
+export async function DELETE(request, { params }) {
+  const authorizationError = await requireDashboardAdmin(request);
+  if (authorizationError) return authorizationError;
 
+  try {
+    const { id } = await params;
+    await connectDB();
     const deletedUser = await User.findByIdAndDelete(id);
 
     if (!deletedUser) {
       return NextResponse.json({ message: "User not found" }, { status: 404 });
     }
 
-    return NextResponse.json(
-      { message: "User deleted successfully" },
-      { status: 200 }
-    );
+    return NextResponse.json({ message: "User deleted successfully" }, { status: 200 });
   } catch (error) {
-    return NextResponse.json(
-      { message: "Failed to delete user", error: error.message },
-      { status: 500 }
-    );
+    console.error("User deletion error:", error);
+    return NextResponse.json({ message: "Failed to delete user" }, { status: 500 });
   }
 }
