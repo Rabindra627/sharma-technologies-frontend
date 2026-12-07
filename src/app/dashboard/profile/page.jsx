@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { 
   User, 
   Shield, 
@@ -14,6 +15,7 @@ import {
   Building,
   CheckCircle2
 } from "lucide-react";
+import { useDashboardSettings } from "@/app/dashboard/DashboardSettingsContext";
 
 function getOpenStreetMapEmbedUrl(latitude, longitude) {
   const mapLatitude = Math.max(-85.05, Math.min(85.05, latitude));
@@ -28,6 +30,7 @@ function getOpenStreetMapEmbedUrl(latitude, longitude) {
 }
 
 export default function ProfilePage() {
+  const { siteName, profileBannerUrl } = useDashboardSettings();
   const [activeTab, setActiveTab] = useState("preferences");
   const [isSaving, setIsSaving] = useState(false);
   const [isLocating, setIsLocating] = useState(false);
@@ -282,6 +285,16 @@ export default function ProfilePage() {
   const mapPageUrl = hasLocationCoordinates
     ? `https://www.openstreetmap.org/?mlat=${profileData.latitude}&mlon=${profileData.longitude}#map=16/${profileData.latitude}/${profileData.longitude}`
     : "";
+  const safeBannerUrl = (() => {
+    try {
+      const url = new URL(profileBannerUrl);
+      return url.protocol === "https:" && url.hostname === "res.cloudinary.com"
+        ? url.href
+        : "";
+    } catch {
+      return "";
+    }
+  })();
 
   return (
     <div className="min-h-full bg-slate-50/50 p-0 dark:bg-slate-950 text-slate-900 dark:text-slate-50 relative selection:bg-purple-500/10">
@@ -299,9 +312,42 @@ export default function ProfilePage() {
         {/* Profile Card Header Layout */}
         <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden group">
           {/* Cover Photo Backdrop */}
-          <div className="h-32 sm:h-44 bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 relative overflow-hidden">
-            <div className="absolute inset-0 bg-black/10 mix-blend-overlay" />
-            <div className="absolute -bottom-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-2xl" />
+          <div
+            className={`h-32 sm:h-44 relative overflow-hidden ${
+              safeBannerUrl
+                ? "bg-slate-800 bg-cover bg-center"
+                : "bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600"
+            }`}
+            style={
+              safeBannerUrl
+                ? {
+                    backgroundImage: `linear-gradient(90deg, rgba(15, 23, 42, .42), rgba(15, 23, 42, .08)), url("${safeBannerUrl}")`,
+                  }
+                : undefined
+            }
+          >
+            {!safeBannerUrl && (
+              <>
+                <div className="absolute inset-0 bg-black/10 mix-blend-overlay" />
+                <div className="absolute -bottom-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-2xl" />
+              </>
+            )}
+            <div className="absolute left-5 top-4 flex items-center gap-3 rounded-2xl border border-white/25 bg-slate-950/20 px-3 py-2 text-white shadow-lg backdrop-blur-md">
+              <Image
+                src="/images/sharma-tech.png"
+                alt=""
+                width={40}
+                height={40}
+                priority
+                className="h-10 w-10 rounded-xl bg-white object-contain p-1"
+              />
+              <div>
+                <p className="text-sm font-bold leading-tight">{siteName || "Sharma Technologies"}</p>
+                <p className="mt-0.5 text-[10px] font-medium uppercase tracking-[0.16em] text-white/80">
+                  Company profile
+                </p>
+              </div>
+            </div>
           </div>
 
           {/* User Core Bio Data Bar */}

@@ -7,6 +7,7 @@ const DashboardAccessContext = createContext(null);
 
 export const initialDashboardSettings = {
   siteName: "Sharma Technologies",
+  profileBannerUrl: "",
   theme: "system",
   publicRegistration: true,
   currency: "USD",
@@ -59,6 +60,46 @@ export function DashboardSettingsProvider({ children }) {
     return () => {
       active = false;
       controller.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+
+    async function loadCompanyBranding() {
+      try {
+        const response = await fetch("/api/auth/branding", {
+          cache: "no-store",
+          credentials: "include",
+          signal: controller.signal,
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.error || "Unable to load company branding.");
+        }
+        if (active) {
+          setSettings((current) => ({
+            ...current,
+            siteName: result.siteName || "Sharma Technologies",
+            profileBannerUrl: result.profileBannerUrl || "",
+          }));
+        }
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          console.error("Company branding load failed:", error);
+        }
+      }
+    }
+
+    loadCompanyBranding();
+    const intervalId = window.setInterval(loadCompanyBranding, 60_000);
+    window.addEventListener("focus", loadCompanyBranding);
+    return () => {
+      active = false;
+      controller.abort();
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", loadCompanyBranding);
     };
   }, []);
 

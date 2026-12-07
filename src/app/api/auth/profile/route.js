@@ -1,11 +1,9 @@
-import { jwtVerify } from "jose";
 import {
   BlogImageValidationError,
   MAX_BLOG_IMAGE_BYTES,
   uploadBlogImage,
 } from "@/lib/blogImageUpload";
-import { connectDB } from "@/lib/mongodb";
-import { requireDashboardAdmin } from "@/lib/dashboardAdminAuth";
+import { getDashboardAccessFromToken } from "@/lib/dashboardModuleAuth";
 import User from "@/models/User";
 
 const MAX_PROFILE_UPLOAD_REQUEST_BYTES = MAX_BLOG_IMAGE_BYTES + 512 * 1024;
@@ -42,19 +40,17 @@ function serializeProfile(user) {
   };
 }
 
-async function getAuthenticatedAdmin(request) {
-  const authorizationError = await requireDashboardAdmin(request);
-  if (authorizationError) {
-    return { response: authorizationError };
+async function getAuthenticatedUser(request) {
+  const access = await getDashboardAccessFromToken(
+    request.cookies.get("token")?.value
+  );
+  if (access.error) {
+    return {
+      response: Response.json({ error: "Unauthorized" }, { status: 401 }),
+    };
   }
 
-  const token = request.cookies.get("token")?.value;
-  const { payload } = await jwtVerify(
-    token,
-    new TextEncoder().encode(process.env.JWT_SECRET)
-  );
-  await connectDB();
-  const user = await User.findById(payload.userId).select(
+  const user = await User.findById(access.user._id).select(
     "name email phone role active avatarUrl organization location latitude longitude locationAccuracy bio preferences"
   );
 
@@ -69,7 +65,7 @@ async function getAuthenticatedAdmin(request) {
 
 export async function GET(request) {
   try {
-    const result = await getAuthenticatedAdmin(request);
+    const result = await getAuthenticatedUser(request);
     if (result.response) return result.response;
 
     return Response.json(
@@ -84,7 +80,7 @@ export async function GET(request) {
 
 export async function POST(request) {
   try {
-    const result = await getAuthenticatedAdmin(request);
+    const result = await getAuthenticatedUser(request);
     if (result.response) return result.response;
 
     const contentLength = Number(request.headers.get("content-length") || 0);
@@ -141,7 +137,7 @@ export async function POST(request) {
 }
 
 export async function PATCH(request) {
-  const result = await getAuthenticatedAdmin(request).catch((error) => {
+  const result = await getAuthenticatedUser(request).catch((error) => {
     console.error("Profile authorization error:", error);
     return {
       response: Response.json(

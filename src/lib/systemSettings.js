@@ -3,6 +3,7 @@ import SystemSettings from "@/models/SystemSettings";
 
 export const DEFAULT_SYSTEM_SETTINGS = {
   siteName: "Sharma Technologies",
+  profileBannerUrl: "",
   theme: "system",
   publicRegistration: true,
   currency: "USD",
@@ -24,6 +25,7 @@ export async function getSystemSettings() {
 export function serializeSystemSettings(settings) {
   return {
     siteName: settings.siteName,
+    profileBannerUrl: settings.profileBannerUrl || "",
     theme: settings.theme,
     publicRegistration: settings.publicRegistration,
     currency: settings.currency,

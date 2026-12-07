@@ -12,6 +12,11 @@ const SystemSettingsSchema = new mongoose.Schema(
       maxlength: 80,
       default: "Sharma Technologies",
     },
+    profileBannerUrl: {
+      type: String,
+      trim: true,
+      default: "",
+    },
     theme: {
       type: String,
       enum: ["light", "dark", "system"],

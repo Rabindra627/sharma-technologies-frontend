@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { 
   Settings, 
   Globe, 
@@ -10,7 +10,9 @@ import {
   Check, 
   Moon,
   Sun,
-  Laptop
+  Laptop,
+  ImagePlus,
+  Trash2
 } from "lucide-react";
 import { initialDashboardSettings } from "@/app/dashboard/DashboardSettingsContext";
 
@@ -24,6 +26,10 @@ export default function SettingsPage() {
   const [mfaSecret, setMfaSecret] = useState("");
   const [mfaCode, setMfaCode] = useState("");
   const [isMfaUpdating, setIsMfaUpdating] = useState(false);
+  const [bannerFile, setBannerFile] = useState(null);
+  const [bannerPreviewUrl, setBannerPreviewUrl] = useState("");
+  const [isBannerUpdating, setIsBannerUpdating] = useState(false);
+  const bannerInputRef = useRef(null);
   const [billingData, setBillingData] = useState({
     configured: false,
     customerReady: false,
@@ -35,6 +41,12 @@ export default function SettingsPage() {
     ...initialDashboardSettings,
     sessionTimeoutMinutes: String(initialDashboardSettings.sessionTimeoutMinutes),
   });
+
+  useEffect(() => {
+    return () => {
+      if (bannerPreviewUrl) URL.revokeObjectURL(bannerPreviewUrl);
+    };
+  }, [bannerPreviewUrl]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -115,6 +127,98 @@ export default function SettingsPage() {
   const handleSelectChange = (e) => {
     const { name, value } = e.target;
     setSettingsState(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleBannerFileChange = (event) => {
+    const file = event.currentTarget.files?.[0] || null;
+    setBannerFile(file);
+    setBannerPreviewUrl(file ? URL.createObjectURL(file) : "");
+  };
+
+  const saveCompanyBanner = async () => {
+    if (!bannerFile) {
+      setMessage({ type: "error", text: "Choose an image before uploading." });
+      return;
+    }
+
+    setIsBannerUpdating(true);
+    setMessage(null);
+    try {
+      const formData = new FormData();
+      formData.append("banner", bannerFile);
+      const response = await fetch("/api/auth/branding", {
+        method: "POST",
+        credentials: "include",
+        body: formData,
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.error || "Unable to upload the company banner.");
+      }
+
+      const nextSettings = {
+        ...result.settings,
+        sessionTimeoutMinutes: String(result.settings.sessionTimeoutMinutes),
+      };
+      setSettingsState(nextSettings);
+      setBannerFile(null);
+      setBannerPreviewUrl("");
+      if (bannerInputRef.current) bannerInputRef.current.value = "";
+      window.dispatchEvent(
+        new CustomEvent("system-settings-updated", { detail: result.settings })
+      );
+      setMessage({
+        type: "success",
+        text: "Company banner updated for all dashboard users.",
+      });
+    } catch (error) {
+      console.error("Company banner upload failed:", error);
+      setMessage({
+        type: "error",
+        text: error.message || "Unable to upload the company banner.",
+      });
+    } finally {
+      setIsBannerUpdating(false);
+    }
+  };
+
+  const removeCompanyBanner = async () => {
+    setIsBannerUpdating(true);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/auth/branding", {
+        method: "DELETE",
+        credentials: "include",
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.error || "Unable to remove the company banner.");
+      }
+
+      const nextSettings = {
+        ...result.settings,
+        sessionTimeoutMinutes: String(result.settings.sessionTimeoutMinutes),
+      };
+      setSettingsState(nextSettings);
+      setBannerFile(null);
+      setBannerPreviewUrl("");
+      if (bannerInputRef.current) bannerInputRef.current.value = "";
+      window.dispatchEvent(
+        new CustomEvent("system-settings-updated", { detail: result.settings })
+      );
+      setMessage({
+        type: "success",
+        text: "Company banner removed. The default branded cover is now active.",
+      });
+    } catch (error) {
+      console.error("Company banner removal failed:", error);
+      setMessage({
+        type: "error",
+        text: error.message || "Unable to remove the company banner.",
+      });
+    } finally {
+      setIsBannerUpdating(false);
+    }
   };
 
   const handleSaveChanges = async (e, section) => {
@@ -336,6 +440,68 @@ export default function SettingsPage() {
                     className="w-full max-w-md px-3.5 py-2.5 rounded-xl border border-slate-200 bg-transparent text-sm focus:outline-none focus:border-purple-500 focus:ring-4 focus:ring-purple-100 dark:focus:ring-purple-950/20 dark:border-slate-800"
                   />
                 </div>
+
+                <section className="max-w-2xl space-y-3 rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
+                  <div>
+                    <h4 className="text-sm font-bold">Shared profile banner</h4>
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                      This company banner appears in every dashboard user’s profile header. Use a wide image with the Sharma Technologies logo.
+                    </p>
+                  </div>
+                  <div
+                    role="img"
+                    aria-label="Preview of the shared company profile banner"
+                    className="flex h-28 items-center rounded-xl bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 bg-cover bg-center px-4"
+                    style={
+                      (bannerPreviewUrl || settingsState.profileBannerUrl)
+                        ? {
+                            backgroundImage: `linear-gradient(90deg, rgba(15, 23, 42, .42), rgba(15, 23, 42, .08)), url("${bannerPreviewUrl || settingsState.profileBannerUrl}")`,
+                          }
+                        : undefined
+                    }
+                  >
+                    <span className="rounded-xl border border-white/25 bg-slate-950/25 px-3 py-2 text-sm font-bold text-white backdrop-blur-sm">
+                      Sharma Technologies
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      ref={bannerInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={handleBannerFileChange}
+                      disabled={isLoading || isBannerUpdating}
+                      className="min-w-0 flex-1 text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-xs file:font-semibold dark:file:bg-slate-800"
+                    />
+                    <button
+                      type="button"
+                      onClick={saveCompanyBanner}
+                      disabled={!bannerFile || isBannerUpdating || isLoading}
+                      className="inline-flex items-center gap-2 rounded-xl bg-purple-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {isBannerUpdating ? (
+                        <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                      ) : (
+                        <ImagePlus size={14} />
+                      )}
+                      Upload banner
+                    </button>
+                    {settingsState.profileBannerUrl && (
+                      <button
+                        type="button"
+                        onClick={removeCompanyBanner}
+                        disabled={isBannerUpdating || isLoading}
+                        className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800"
+                      >
+                        <Trash2 size={14} />
+                        Use default
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    JPG, PNG, or WebP up to 5 MB. Admin-only upload.
+                  </p>
+                </section>
 
                 {/* Theme Mode Selector Matrix */}
                 <div className="space-y-3">
