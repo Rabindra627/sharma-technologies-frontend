@@ -99,7 +99,8 @@ export default function Sidebar({
       if (
         item.module &&
         !access.isAdmin &&
-        !access.modules.includes(item.module)
+        !access.modules.includes(item.module) &&
+        !(item.module === "dashboard" && access.modules.length > 0)
       ) {
         return null;
       }

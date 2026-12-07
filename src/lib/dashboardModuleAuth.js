@@ -67,7 +67,10 @@ export async function requireDashboardModule(request, module) {
       response: Response.json({ error: "Unauthorized" }, { status: 401 }),
     };
   }
-  if (!access.isAdmin && !access.modules.includes(module)) {
+  const hasModuleAccess =
+    access.modules.includes(module) ||
+    (module === "dashboard" && access.modules.length > 0);
+  if (!access.isAdmin && !hasModuleAccess) {
     return {
       response: Response.json(
         { error: "You do not have access to this dashboard module." },

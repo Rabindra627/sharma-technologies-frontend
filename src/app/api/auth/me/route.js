@@ -20,7 +20,9 @@ export async function GET(request) {
     const moduleNavigation = access.availableModules
       .filter(
         (module) =>
-          access.isAdmin || access.modules.includes(module.id)
+          access.isAdmin ||
+          access.modules.includes(module.id) ||
+          (module.id === "dashboard" && access.modules.length > 0)
       )
       .map((module) => ({
         id: module.id,
