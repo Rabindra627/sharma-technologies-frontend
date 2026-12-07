@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { CAREER_AREAS } from "@/lib/career";
+import { requireCareerCandidate } from "@/lib/careerApplicantAuth";
 import CareerApplication from "@/models/CareerApplication";
 import JobPost from "@/models/JobPost";
 
@@ -89,20 +90,44 @@ export async function POST(request) {
     return badRequest("Check the format of your application details.");
   }
 
-  const fullName = String(formData.get("fullName") || "")
+  const submittedName = String(formData.get("fullName") || "")
     .trim()
     .replace(/\s+/g, " ");
-  const email = String(formData.get("email") || "")
+  const submittedEmail = String(formData.get("email") || "")
     .trim()
     .toLowerCase();
   const phone = String(formData.get("phone") || "").trim();
-  const areaOfInterest = String(formData.get("areaOfInterest") || "").trim();
   const jobPostId = String(formData.get("jobPostId") || "").trim();
+  const areaOfInterest = String(
+    formData.get("areaOfInterest") || (jobPostId ? "Other" : "")
+  ).trim();
   const portfolioUrl = String(formData.get("portfolioUrl") || "").trim();
   const linkedinUrl = String(formData.get("linkedinUrl") || "").trim();
   const message = String(formData.get("message") || "").trim();
   const privacyConsent = formData.get("privacyConsent") === "true";
   const resumeFile = formData.get("resumeFile");
+
+  if (jobPostId && !mongoose.isValidObjectId(jobPostId)) {
+    return badRequest("Choose a valid job opening.");
+  }
+
+  let candidate = null;
+  if (jobPostId) {
+    try {
+      const access = await requireCareerCandidate(request);
+      if (access.response) return access.response;
+      candidate = access.candidate;
+    } catch (error) {
+      console.error("Career applicant verification failed:", error);
+      return NextResponse.json(
+        { success: false, error: "Unable to verify your candidate account." },
+        { status: 500 }
+      );
+    }
+  }
+
+  const fullName = candidate?.name || submittedName;
+  const email = candidate?.email?.trim().toLowerCase() || submittedEmail;
 
   if (fullName.length < 2 || fullName.length > 100) {
     return badRequest("Enter a name between 2 and 100 characters.");
@@ -115,9 +140,6 @@ export async function POST(request) {
   }
   if (!CAREER_AREAS.includes(areaOfInterest)) {
     return badRequest("Choose a valid area of interest.");
-  }
-  if (jobPostId && !mongoose.isValidObjectId(jobPostId)) {
-    return badRequest("Choose a valid job opening.");
   }
   if (
     portfolioUrl.length > 2048 ||
@@ -192,6 +214,7 @@ export async function POST(request) {
       phone,
       areaOfInterest,
       jobPost: jobPost?._id || null,
+      candidateUser: candidate?._id || null,
       jobTitle: jobPost?.title || "",
       portfolioUrl,
       linkedinUrl,

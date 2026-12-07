@@ -64,6 +64,11 @@ const CareerApplicationSchema = new mongoose.Schema(
       ref: "JobPost",
       default: null,
     },
+    candidateUser: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
     jobTitle: {
       type: String,
       trim: true,

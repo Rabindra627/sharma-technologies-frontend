@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
+import Link from "next/link";
 import {
   FaArrowRight,
   FaBriefcase,
@@ -19,7 +20,6 @@ const initialForm = {
   fullName: "",
   email: "",
   phone: "",
-  jobPostId: "",
   areaOfInterest: "",
   portfolioUrl: "",
   linkedinUrl: "",
@@ -118,13 +118,6 @@ export default function CareerPageContent() {
   const handleChange = (event) => {
     const { name, value } = event.target;
     setForm((current) => ({ ...current, [name]: value }));
-  };
-
-  const chooseJob = (job) => {
-    setForm((current) => ({ ...current, jobPostId: job._id }));
-    document
-      .getElementById("application")
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const handleResumeChange = (event) => {
@@ -261,7 +254,7 @@ export default function CareerPageContent() {
             </h2>
           </div>
           <p className="max-w-xl text-sm leading-6 text-slate-600">
-            {t("Explore active roles and apply directly, or send a general application below.")}
+            {t("Review each opening and its requirements. Sign in to apply for a posted role.")}
           </p>
         </div>
 
@@ -278,79 +271,41 @@ export default function CareerPageContent() {
             {t("There are no active openings right now. You can still submit a general application.")}
           </p>
         ) : (
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm divide-y divide-slate-200">
             {jobPosts.map((job) => (
               <article
                 key={job._id}
-                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-200 hover:shadow-lg sm:p-6"
+                className="flex flex-col gap-5 p-5 transition-colors hover:bg-blue-50/30 sm:p-6 lg:flex-row lg:items-center lg:justify-between"
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-3">
                     <h3 className="text-xl font-bold text-slate-950">{job.title}</h3>
-                    {job.department && (
-                      <p className="mt-1 text-sm font-medium text-slate-500">
-                        {job.department}
-                      </p>
-                    )}
+                    <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
+                      {t(EMPLOYMENT_TYPE_LABELS[job.employmentType] || job.employmentType)}
+                    </span>
                   </div>
-                  <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
-                    {t(EMPLOYMENT_TYPE_LABELS[job.employmentType] || job.employmentType)}
-                  </span>
+                  {job.department && (
+                    <p className="mt-1 text-sm font-medium text-slate-500">
+                      {job.department}
+                    </p>
+                  )}
+                  <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-600">
+                    {job.summary}
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium text-slate-500">
+                    <span>{job.location}</span>
+                    <span>{t(WORK_MODE_LABELS[job.workMode] || job.workMode)}</span>
+                    {job.experienceLevel && <span>{job.experienceLevel}</span>}
+                    {job.salaryRange && <span>{job.salaryRange}</span>}
+                  </div>
                 </div>
 
-                <div className="mt-4 flex flex-wrap gap-2 text-xs font-medium text-slate-600">
-                  <span className="rounded-lg bg-slate-100 px-2.5 py-1.5">
-                    {job.location}
-                  </span>
-                  <span className="rounded-lg bg-slate-100 px-2.5 py-1.5">
-                    {t(WORK_MODE_LABELS[job.workMode] || job.workMode)}
-                  </span>
-                  {job.experienceLevel && (
-                    <span className="rounded-lg bg-slate-100 px-2.5 py-1.5">
-                      {job.experienceLevel}
-                    </span>
-                  )}
-                  {job.salaryRange && (
-                    <span className="rounded-lg bg-slate-100 px-2.5 py-1.5">
-                      {job.salaryRange}
-                    </span>
-                  )}
-                </div>
-
-                <p className="mt-4 text-sm font-medium leading-6 text-slate-700">
-                  {job.summary}
-                </p>
-                <p className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600">
-                  {job.description}
-                </p>
-                {job.responsibilities && (
-                  <div className="mt-4">
-                    <h4 className="text-sm font-bold text-slate-800">
-                      {t("Responsibilities")}
-                    </h4>
-                    <p className="mt-1 whitespace-pre-line text-sm leading-6 text-slate-600">
-                      {job.responsibilities}
-                    </p>
-                  </div>
-                )}
-                {job.requirements && (
-                  <div className="mt-4">
-                    <h4 className="text-sm font-bold text-slate-800">
-                      {t("Requirements")}
-                    </h4>
-                    <p className="mt-1 whitespace-pre-line text-sm leading-6 text-slate-600">
-                      {job.requirements}
-                    </p>
-                  </div>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => chooseJob(job)}
-                  className="mt-5 inline-flex min-h-10 items-center justify-center rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-800"
+                <Link
+                  href={`/career/apply/${encodeURIComponent(job._id)}`}
+                  className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-800"
                 >
                   {t("Apply for this job")}
-                </button>
+                </Link>
               </article>
             ))}
           </div>
@@ -464,29 +419,6 @@ export default function CareerPageContent() {
                     className={inputClassName}
                     placeholder="+977 ..."
                   />
-                </div>
-                <div>
-                  <label
-                    htmlFor="career-job-post"
-                    className="mb-2 block text-sm font-semibold text-slate-700"
-                  >
-                    {t("Position of interest")}{" "}
-                    <span className="font-normal text-slate-400">{t("(optional)")}</span>
-                  </label>
-                  <select
-                    id="career-job-post"
-                    name="jobPostId"
-                    value={form.jobPostId}
-                    onChange={handleChange}
-                    className={inputClassName}
-                  >
-                    <option value="">{t("General application")}</option>
-                    {jobPosts.map((job) => (
-                      <option key={job._id} value={job._id}>
-                        {job.title}
-                      </option>
-                    ))}
-                  </select>
                 </div>
                 <div>
                   <label

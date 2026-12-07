@@ -22,6 +22,7 @@ export async function GET(request) {
         id: access.user._id,
         name: access.user.name,
         email: access.user.email,
+        phone: access.user.phone || "",
         role: access.user.role,
         isAdmin: access.isAdmin,
         modules: access.modules,
