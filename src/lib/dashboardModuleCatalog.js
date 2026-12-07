@@ -1,5 +1,6 @@
 import { connectDB } from "@/lib/mongodb";
 import { DASHBOARD_MODULES } from "@/lib/dashboardModules";
+import { ensureDashboardAccessMigration } from "@/lib/dashboardAccessMigration";
 import DashboardModule from "@/models/DashboardModule";
 
 let initialization;
@@ -25,7 +26,7 @@ async function initializeDashboardModules() {
 }
 
 export async function getActiveDashboardModules() {
-  await connectDB();
+  await ensureDashboardAccessMigration();
   if (!initialization) {
     initialization = initializeDashboardModules().catch((error) => {
       initialization = null;

@@ -1,4 +1,5 @@
 import { connectDB } from "@/lib/mongodb";
+import { ensureDashboardAccessMigration } from "@/lib/dashboardAccessMigration";
 import AccountType from "@/models/AccountType";
 import Role from "@/models/Role";
 
@@ -19,6 +20,7 @@ function createKey(name) {
 }
 
 async function ensureInitialAccountTypes() {
+  await ensureDashboardAccessMigration();
   await connectDB();
 
   for (const name of INITIAL_ACCOUNT_TYPES) {

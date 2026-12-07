@@ -48,10 +48,6 @@ export async function middleware(request) {
         return NextResponse.redirect(new URL("/unauthorized", request.url));
       }
 
-      if (path.startsWith("/dashboard") && payload.role !== "ADMIN") {
-        return NextResponse.redirect(new URL("/unauthorized", request.url));
-      }
-
       if (
         (path.startsWith("/blogs") ||
          path.startsWith("/comments") ||
