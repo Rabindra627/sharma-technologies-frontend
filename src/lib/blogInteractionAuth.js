@@ -60,8 +60,3 @@ export async function requireBlogUser(request) {
 
   return { user: result.user, error: null };
 }
-
-export async function getOptionalBlogUserId(request) {
-  const result = await resolveBlogUser(request);
-  return result.access === "authorized" ? result.user._id : null;
-}

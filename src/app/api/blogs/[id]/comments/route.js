@@ -6,8 +6,11 @@ import Comment from "@/models/Comment";
 
 const MAX_COMMENT_LENGTH = 500;
 
-export async function GET(_request, { params }) {
+export async function GET(request, { params }) {
   try {
+    const { error: authError } = await requireBlogUser(request);
+    if (authError) return authError;
+
     await connectDB();
     const { id } = await params;
     if (!id) {

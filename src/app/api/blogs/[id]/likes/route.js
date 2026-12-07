@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
-import { getOptionalBlogUserId, requireBlogUser } from "@/lib/blogInteractionAuth";
+import { requireBlogUser } from "@/lib/blogInteractionAuth";
 import { findPublishedBlog } from "@/lib/blogLookup";
 import BlogLike from "@/models/BlogLike";
 
 export async function GET(request, { params }) {
   try {
+    const { user, error: authError } = await requireBlogUser(request);
+    if (authError) return authError;
+
     await connectDB();
     const { id } = await params;
     if (!id) {
@@ -23,12 +26,9 @@ export async function GET(request, { params }) {
       );
     }
 
-    const userId = await getOptionalBlogUserId(request);
     const [count, liked] = await Promise.all([
       BlogLike.countDocuments({ blog: blog._id }),
-      userId
-        ? BlogLike.exists({ blog: blog._id, user: userId })
-        : Promise.resolve(false),
+      BlogLike.exists({ blog: blog._id, user: user._id }),
     ]);
 
     return NextResponse.json(
