@@ -51,15 +51,41 @@ export default function Navbar({
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef(null);
   const notificationsRef = useRef(null);
+  const notificationTabRefs = useRef({});
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [notificationsLoading, setNotificationsLoading] = useState(true);
   const [notificationsError, setNotificationsError] = useState("");
+  const [notificationTab, setNotificationTab] = useState("all");
+  const [updatingNotificationId, setUpdatingNotificationId] = useState(null);
 
   const router = useRouter();
   const dashboardSettings = useDashboardSettings();
   const access = useDashboardAccess();
   const { language, locale, t } = useDashboardTranslation();
+  const unreadNotificationCount = notifications.filter(
+    (notification) => notification.status === "unread"
+  ).length;
+  const inProgressNotificationCount = notifications.filter(
+    (notification) => notification.status === "in_progress"
+  ).length;
+  const visibleNotifications =
+    notificationTab === "unread"
+      ? notifications.filter((notification) => notification.status === "unread")
+      : notificationTab === "in_progress"
+        ? notifications.filter(
+            (notification) => notification.status === "in_progress"
+          )
+        : notifications;
+  const notificationTabs = [
+    { value: "all", label: t("All"), count: notifications.length },
+    { value: "unread", label: t("Unread"), count: unreadNotificationCount },
+    {
+      value: "in_progress",
+      label: t("In Progress"),
+      count: inProgressNotificationCount,
+    },
+  ];
   // Mock Active User Data matching your interface layout
   const currentUser = {
     name: "Rabindra Sharma",
@@ -107,6 +133,75 @@ useEffect(() => {
     }, 0);
   }
 }, []);
+
+async function updateNotificationStatus(stateId, status) {
+  const notification = notifications.find((item) => item.stateId === stateId);
+  if (
+    !notification ||
+    notification.status === status ||
+    updatingNotificationId
+  ) {
+    return;
+  }
+
+  const previousStatus = notification.status;
+  setUpdatingNotificationId(stateId);
+  setNotifications((current) =>
+    current.map((item) =>
+      item.stateId === stateId ? { ...item, status } : item
+    )
+  );
+
+  try {
+    const response = await fetch("/api/auth/notifications", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ stateId, status }),
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      throw new Error(result.error || "Unable to update notification status.");
+    }
+    if (result.notification?.status !== status) {
+      throw new Error("The notification status response was invalid.");
+    }
+  } catch (error) {
+    console.error("Dashboard notification status update failed:", error);
+    setNotifications((current) =>
+      current.map((item) =>
+        item.stateId === stateId
+          ? { ...item, status: previousStatus }
+          : item
+      )
+    );
+    toast.error(error.message || t("Unable to update notification status."));
+  } finally {
+    setUpdatingNotificationId(null);
+  }
+}
+
+function handleNotificationTabKeyDown(event, currentIndex) {
+  let nextIndex;
+  if (event.key === "ArrowRight") {
+    nextIndex = (currentIndex + 1) % notificationTabs.length;
+  } else if (event.key === "ArrowLeft") {
+    nextIndex =
+      (currentIndex - 1 + notificationTabs.length) %
+      notificationTabs.length;
+  } else if (event.key === "Home") {
+    nextIndex = 0;
+  } else if (event.key === "End") {
+    nextIndex = notificationTabs.length - 1;
+  } else {
+    return;
+  }
+
+  event.preventDefault();
+  const nextTab = notificationTabs[nextIndex].value;
+  setNotificationTab(nextTab);
+  notificationTabRefs.current[nextTab]?.focus();
+}
 
   useEffect(() => {
     function syncProfilePicture() {
@@ -315,13 +410,13 @@ useEffect(() => {
                 setIsOpen(false);
                 setIsNotificationsOpen((open) => !open);
               }}
-              aria-label={`Notifications${notifications.length ? `, ${notifications.length} recent` : ""}`}
+              aria-label={`${t("Notifications")}${unreadNotificationCount ? `, ${unreadNotificationCount} ${t("Unread").toLowerCase()}` : ""}`}
               aria-expanded={isNotificationsOpen}
               aria-haspopup="dialog"
               className="relative rounded-2xl bg-slate-100 p-3 transition-colors hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
             >
               <Bell size={20} className="text-slate-700 dark:text-slate-200" />
-              {notifications.length > 0 && (
+              {unreadNotificationCount > 0 && (
                 <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full border-2 border-slate-100 bg-red-500 dark:border-slate-800" />
               )}
             </button>
@@ -349,54 +444,169 @@ useEffect(() => {
                 </div>
 
                 <div className="max-h-[min(60vh,28rem)] overflow-y-auto p-2">
-                  {notificationsLoading ? (
-                    <p className="px-3 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
-                      {t("Loading notifications…")}
-                    </p>
-                  ) : notificationsError ? (
-                    <p role="alert" className="px-3 py-8 text-center text-sm text-rose-600 dark:text-rose-400">
-                      {notificationsError}
-                    </p>
-                  ) : notifications.length === 0 ? (
-                    <p className="px-3 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
-                      {t("No recent activity. New updates will appear here.")}
-                    </p>
-                  ) : (
-                    notifications.map((notification) => {
-                      const Icon = notificationIcons[notification.type] || Bell;
+                  <div
+                    role="tablist"
+                    aria-label={t("Notification filters")}
+                    aria-orientation="horizontal"
+                    className="mb-2 flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800"
+                  >
+                    {notificationTabs.map((tab, index) => {
+                      const isSelected = notificationTab === tab.value;
 
                       return (
-                        <Link
-                          key={notification.id}
-                          href={notification.href}
-                          onClick={() => setIsNotificationsOpen(false)}
-                          className="flex min-w-0 items-start gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/70"
+                        <button
+                          key={tab.value}
+                          ref={(element) => {
+                            notificationTabRefs.current[tab.value] = element;
+                          }}
+                          id={`notification-filter-${tab.value}`}
+                          type="button"
+                          role="tab"
+                          aria-selected={isSelected}
+                          aria-controls="notification-filter-panel"
+                          tabIndex={isSelected ? 0 : -1}
+                          onClick={() => setNotificationTab(tab.value)}
+                          onKeyDown={(event) =>
+                            handleNotificationTabKeyDown(event, index)
+                          }
+                          className={`flex-1 rounded-lg px-2 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 ${
+                            isSelected
+                              ? "bg-white text-violet-700 shadow-sm dark:bg-slate-900 dark:text-violet-300"
+                              : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                          }`}
                         >
-                          <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300">
-                            <Icon size={16} aria-hidden="true" />
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
-                              {notification.title}
-                            </span>
-                            <span className="mt-0.5 block truncate text-xs text-slate-500 dark:text-slate-400">
-                              {notification.description}
-                            </span>
-                            <time
-                              dateTime={notification.createdAt}
-                              className="mt-1 block text-[11px] text-slate-400 dark:text-slate-500"
-                            >
-                              {formatNotificationTime(
-                                notification.createdAt,
-                                dashboardSettings.timeZone,
-                                locale
-                              )}
-                            </time>
-                          </span>
-                        </Link>
+                          {tab.label}
+                          <span className="ml-1 opacity-70">{tab.count}</span>
+                        </button>
                       );
-                    })
-                  )}
+                    })}
+                  </div>
+
+                  <div
+                    id="notification-filter-panel"
+                    role="tabpanel"
+                    aria-labelledby={`notification-filter-${notificationTab}`}
+                    tabIndex={0}
+                    className="outline-none"
+                  >
+                    {notificationsLoading ? (
+                      <p className="px-3 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                        {t("Loading notifications…")}
+                      </p>
+                    ) : notificationsError ? (
+                      <p
+                        role="alert"
+                        className="px-3 py-8 text-center text-sm text-rose-600 dark:text-rose-400"
+                      >
+                        {notificationsError}
+                      </p>
+                    ) : visibleNotifications.length === 0 ? (
+                      <p className="px-3 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                        {t(
+                          notificationTab === "unread"
+                            ? "No unread notifications."
+                            : notificationTab === "in_progress"
+                              ? "No notifications in progress."
+                              : "No recent activity. New updates will appear here."
+                        )}
+                      </p>
+                    ) : (
+                      visibleNotifications.map((notification) => {
+                        const Icon =
+                          notificationIcons[notification.type] || Bell;
+                        const statusLabels = {
+                          unread: t("Unread"),
+                          read: t("Read"),
+                          in_progress: t("In Progress"),
+                          completed: t("Completed"),
+                          not_applicable: t("Not applicable"),
+                        };
+
+                        return (
+                          <div
+                            key={notification.stateId}
+                            className="rounded-xl px-3 py-3 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/70"
+                          >
+                            <Link
+                              href={notification.href}
+                              onClick={() => {
+                                if (notification.status === "unread") {
+                                  updateNotificationStatus(
+                                    notification.stateId,
+                                    "read"
+                                  );
+                                }
+                                setIsNotificationsOpen(false);
+                              }}
+                              className="flex min-w-0 items-start gap-3"
+                            >
+                              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300">
+                                <Icon size={16} aria-hidden="true" />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
+                                  {notification.title}
+                                </span>
+                                <span className="mt-0.5 block truncate text-xs text-slate-500 dark:text-slate-400">
+                                  {notification.description}
+                                </span>
+                                <time
+                                  dateTime={notification.createdAt}
+                                  className="mt-1 block text-[11px] text-slate-400 dark:text-slate-500"
+                                >
+                                  {formatNotificationTime(
+                                    notification.createdAt,
+                                    dashboardSettings.timeZone,
+                                    locale
+                                  )}
+                                </time>
+                              </span>
+                            </Link>
+                            <div className="mt-2 flex items-center justify-between gap-2 pl-12">
+                              <span
+                                className={`rounded-full px-2 py-1 text-[10px] font-semibold ${
+                                  notification.status === "unread"
+                                    ? "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300"
+                                    : notification.status === "in_progress"
+                                      ? "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300"
+                                      : notification.status === "completed"
+                                        ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300"
+                                        : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                                }`}
+                              >
+                                {statusLabels[notification.status] ||
+                                  t("Unread")}
+                              </span>
+                              <select
+                                aria-label={`${t("Update notification status")}: ${notification.title}`}
+                                value={notification.status}
+                                disabled={updatingNotificationId !== null}
+                                onChange={(event) =>
+                                  updateNotificationStatus(
+                                    notification.stateId,
+                                    event.target.value
+                                  )
+                                }
+                                className="max-w-36 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-600 outline-none focus:border-violet-400 focus:ring-2 focus:ring-violet-500/10 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                              >
+                                <option value="unread">{t("Unread")}</option>
+                                <option value="read">{t("Read")}</option>
+                                <option value="in_progress">
+                                  {t("In Progress")}
+                                </option>
+                                <option value="completed">
+                                  {t("Completed")}
+                                </option>
+                                <option value="not_applicable">
+                                  {t("Not applicable")}
+                                </option>
+                              </select>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
                 </div>
               </div>
             )}
