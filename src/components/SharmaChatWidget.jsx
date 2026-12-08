@@ -3,7 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { FaPaperPlane, FaRobot, FaTimes } from "react-icons/fa";
+import {
+  FaMicrophone,
+  FaPaperPlane,
+  FaRobot,
+  FaStop,
+  FaTimes,
+} from "react-icons/fa";
 
 function formatTime(value) {
   const date = new Date(value);
@@ -22,6 +28,20 @@ export default function SharmaChatWidget() {
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState("");
   const endOfMessagesRef = useRef(null);
+  const recognitionRef = useRef(null);
+  const [isListening, setIsListening] = useState(false);
+  const [voiceError, setVoiceError] = useState("");
+
+  useEffect(
+    () => () => {
+      recognitionRef.current?.abort();
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (!isOpen && recognitionRef.current) recognitionRef.current.stop();
+  }, [isOpen]);
 
   useEffect(() => {
     let active = true;
@@ -89,6 +109,7 @@ export default function SharmaChatWidget() {
     event.preventDefault();
     const text = message.trim();
     if (!text || isSending) return;
+    if (recognitionRef.current) recognitionRef.current.stop();
     setIsSending(true);
     setError("");
 
@@ -116,6 +137,65 @@ export default function SharmaChatWidget() {
       setError(sendError.message || "Unable to send your message.");
     } finally {
       setIsSending(false);
+    }
+  }
+
+  function toggleVoiceRecognition() {
+    if (isListening) {
+      recognitionRef.current?.stop();
+      return;
+    }
+
+    const SpeechRecognition =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setVoiceError("Voice input is not supported by this browser.");
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = navigator.language || "en-US";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    recognition.onstart = () => {
+      setIsListening(true);
+      setVoiceError("");
+    };
+    recognition.onresult = (event) => {
+      const transcript = event.results[0]?.[0]?.transcript?.trim();
+      if (transcript) {
+        setMessage((current) =>
+          current.trim() ? `${current.trim()} ${transcript}` : transcript
+        );
+      }
+    };
+    recognition.onerror = (event) => {
+      const messages = {
+        "not-allowed": "Allow microphone access in your browser to use voice input.",
+        "service-not-allowed": "Voice recognition is unavailable for this browser.",
+        "no-speech": "No speech was detected. Try speaking again.",
+        "audio-capture": "No microphone was found. Check your audio device.",
+      };
+      setVoiceError(
+        messages[event.error] || "Voice input could not be completed. Try again."
+      );
+      setIsListening(false);
+    };
+    recognition.onend = () => {
+      setIsListening(false);
+      if (recognitionRef.current === recognition) recognitionRef.current = null;
+    };
+
+    recognitionRef.current = recognition;
+    setVoiceError("");
+    try {
+      recognition.start();
+    } catch (recognitionError) {
+      console.error("Voice recognition could not start:", recognitionError);
+      recognitionRef.current = null;
+      setIsListening(false);
+      setVoiceError("Voice input could not start. Please try again.");
     }
   }
 
@@ -263,6 +343,16 @@ export default function SharmaChatWidget() {
                 {error}
               </p>
             )}
+            {isListening && (
+              <p aria-live="polite" className="text-xs font-medium text-blue-700">
+                Listening… speak your question, then review it before sending.
+              </p>
+            )}
+            {voiceError && (
+              <p role="alert" className="text-xs text-rose-600">
+                {voiceError}
+              </p>
+            )}
             <div className="flex items-end gap-2">
               <label className="sr-only" htmlFor="assistant-message">
                 Your question
@@ -275,8 +365,27 @@ export default function SharmaChatWidget() {
                 rows={2}
                 required
                 placeholder="Ask us anything..."
-                className="max-h-28 min-h-11 flex-1 resize-y rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-blue-500"
+                className="max-h-28 min-h-11 min-w-0 flex-1 resize-y rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-blue-500"
               />
+              <button
+                type="button"
+                onClick={toggleVoiceRecognition}
+                disabled={isSending}
+                aria-label={isListening ? "Stop voice input" : "Start voice input"}
+                aria-pressed={isListening}
+                title={isListening ? "Stop listening" : "Ask by voice"}
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50 ${
+                  isListening
+                    ? "border-rose-200 bg-rose-50 text-rose-700"
+                    : "border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                }`}
+              >
+                {isListening ? (
+                  <FaStop aria-hidden="true" />
+                ) : (
+                  <FaMicrophone aria-hidden="true" />
+                )}
+              </button>
               <button
                 type="submit"
                 disabled={isSending || !message.trim()}
