@@ -185,22 +185,24 @@ export default function Navbar() {
             return;
           }
 
-          if (
-            dashboardUser.isAdmin ||
-            (dashboardUser.moduleNavigation || []).length > 0
-          ) {
-            continueAfterLoginRef.current = false;
-            router.push("/dashboard");
-          } else if (continueAfterLoginRef.current) {
-            continueAfterLoginRef.current = false;
+          const shouldContinueRequestedAction =
+            continueAfterLoginRef.current && dashboardUser.role === "USER";
+          continueAfterLoginRef.current = false;
+
+          if (shouldContinueRequestedAction) {
             window.dispatchEvent(
               new CustomEvent("sharma:login-complete", {
-                detail: { role: data.user?.role },
+                detail: { role: dashboardUser.role },
               })
             );
             router.refresh();
+          } else if (
+            dashboardUser.isAdmin ||
+            (dashboardUser.moduleNavigation || []).length > 0
+          ) {
+            router.push("/dashboard");
           } else {
-            router.push("/");            
+            router.push("/");
           }
         } else {
           toast.success(t(data.message || "Account created successfully"));
