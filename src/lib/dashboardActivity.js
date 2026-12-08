@@ -105,6 +105,7 @@ export async function getDashboardActivities(from, to, access = null) {
       const records = await source.Model.find(query)
         .select(`_id createdAt updatedAt ${source.select}`)
         .sort({ updatedAt: -1, createdAt: -1 })
+        .limit(30)
         .lean();
 
       return records.flatMap((record) => {
@@ -140,5 +141,6 @@ export async function getDashboardActivities(from, to, access = null) {
 
   return sourceActivities
     .flat()
-    .sort((first, second) => new Date(second.createdAt) - new Date(first.createdAt));
+    .sort((first, second) => new Date(second.createdAt) - new Date(first.createdAt))
+    .slice(0, 30);
 }

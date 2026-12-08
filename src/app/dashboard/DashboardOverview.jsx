@@ -3,17 +3,23 @@
 import { useEffect, useRef, useState } from "react";
 import AnalyticsPage from "@/app/dashboard/AnalyticsPage";
 import DashboardCards from "@/app/dashboard/DashboardCards";
-import { useDashboardTranslation } from "@/app/dashboard/DashboardSettingsContext";
+import {
+  useDashboardAccess,
+  useDashboardTranslation,
+} from "@/app/dashboard/DashboardSettingsContext";
 
 export default function DashboardOverview() {
   const { t } = useDashboardTranslation();
+  const { isAdmin, loading: accessLoading } = useDashboardAccess();
   const [data, setData] = useState(null);
-  const [period, setPeriod] = useState("today");
+  const [selectedPeriod, setSelectedPeriod] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const periodTabRefs = useRef({});
+  const period = selectedPeriod || (isAdmin ? "all" : "today");
 
   useEffect(() => {
+    if (accessLoading) return undefined;
     let active = true;
     let hasLoaded = false;
     let currentController;
@@ -85,9 +91,10 @@ export default function DashboardOverview() {
       window.removeEventListener("focus", fetchDashboardData);
       document.removeEventListener("visibilitychange", refreshWhenVisible);
     };
-  }, [period]);
+  }, [period, accessLoading]);
 
   const periodOptions = [
+    { value: "all", label: t("All time") },
     { value: "today", label: t("Today") },
     { value: "week", label: t("This week") },
     { value: "month", label: t("This month") },
@@ -112,7 +119,7 @@ export default function DashboardOverview() {
 
     event.preventDefault();
     const nextPeriod = periodOptions[nextIndex].value;
-    setPeriod(nextPeriod);
+    setSelectedPeriod(nextPeriod);
     periodTabRefs.current[nextPeriod]?.focus();
   }
 
@@ -156,7 +163,7 @@ export default function DashboardOverview() {
                   aria-selected={isSelected}
                   aria-controls="dashboard-period-panel"
                   tabIndex={isSelected ? 0 : -1}
-                  onClick={() => setPeriod(option.value)}
+                  onClick={() => setSelectedPeriod(option.value)}
                   onKeyDown={(event) => handlePeriodTabKeyDown(event, index)}
                   className={`shrink-0 rounded-lg px-3 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-slate-800 ${
                     isSelected

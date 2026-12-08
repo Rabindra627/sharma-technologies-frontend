@@ -1,4 +1,5 @@
 export const DASHBOARD_PERIODS = [
+  "all",
   "today",
   "week",
   "month",
@@ -78,6 +79,14 @@ function getZonedMidnightUtc(date, timeZone) {
 
 export function getDashboardDateRange(period, timeZone, now = new Date()) {
   if (!DASHBOARD_PERIODS.includes(period)) return null;
+  if (period === "all") {
+    return {
+      period,
+      timeZone,
+      from: new Date(0),
+      to: new Date(now.getTime() + 1),
+    };
+  }
 
   const currentDate = getZonedDateParts(now, timeZone);
   let startDate = {
@@ -125,7 +134,9 @@ export function buildDashboardBudgetBuckets(
   timeZone
 ) {
   const granularity =
-    period === "quarter" || period === "year" ? "month" : "day";
+    period === "all" || period === "quarter" || period === "year"
+      ? "month"
+      : "day";
   const finalDate = new Date(range.to.getTime() - 1);
   const firstParts = getZonedDateParts(range.from, timeZone);
   const lastParts = getZonedDateParts(finalDate, timeZone);

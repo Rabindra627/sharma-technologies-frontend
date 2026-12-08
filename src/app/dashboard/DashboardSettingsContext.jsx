@@ -43,6 +43,7 @@ function applyDashboardSettings(settings) {
 export function DashboardSettingsProvider({ children }) {
   const [settings, setSettings] = useState(initialDashboardSettings);
   const [access, setAccess] = useState(null);
+  const [accessLoading, setAccessLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -64,6 +65,8 @@ export function DashboardSettingsProvider({ children }) {
         if (error.name !== "AbortError") {
           console.error("Dashboard access load failed:", error);
         }
+      } finally {
+        if (active) setAccessLoading(false);
       }
     }
 
@@ -177,7 +180,7 @@ export function DashboardSettingsProvider({ children }) {
   }, [settings]);
 
   return (
-    <DashboardAccessContext.Provider value={access}>
+    <DashboardAccessContext.Provider value={{ access, loading: accessLoading }}>
       <DashboardSettingsContext.Provider value={settings}>
         {children}
       </DashboardSettingsContext.Provider>
@@ -191,8 +194,11 @@ export function useDashboardSettings() {
 }
 
 export function useDashboardAccess() {
-  const access = useContext(DashboardAccessContext);
-  return access || { isAdmin: false, modules: [] };
+  const context = useContext(DashboardAccessContext);
+  return {
+    ...(context?.access || { isAdmin: false, modules: [] }),
+    loading: context?.loading ?? false,
+  };
 }
 
 export function useDashboardTranslation() {

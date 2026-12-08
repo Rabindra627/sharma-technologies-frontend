@@ -65,7 +65,9 @@ export async function GET(request) {
     const access = await requireDashboardModule(request, "dashboard");
     if (access.response) return access.response;
 
-    const period = new URL(request.url).searchParams.get("period") || "today";
+    const period =
+      new URL(request.url).searchParams.get("period") ||
+      (access.isAdmin ? "all" : "today");
     const settings = await getSystemSettings();
     const dateRange = getDashboardDateRange(period, settings.timeZone);
     if (!dateRange) {
@@ -105,7 +107,9 @@ export async function GET(request) {
       ? {}
       : { assignedUserIds: access.user._id };
     const bucketGranularity =
-      period === "quarter" || period === "year" ? "month" : "day";
+      period === "all" || period === "quarter" || period === "year"
+        ? "month"
+        : "day";
     const bucketFormat =
       bucketGranularity === "day" ? "%Y-%m-%d" : "%Y-%m";
     const [
