@@ -28,6 +28,7 @@ export default function SharmaChatWidget() {
   const [message, setMessage] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState("");
+  const messageRef = useRef("");
   const endOfMessagesRef = useRef(null);
   const recognitionRef = useRef(null);
   const voiceBaseMessageRef = useRef("");
@@ -42,10 +43,17 @@ export default function SharmaChatWidget() {
     latestChatDetailsRef.current = { conversation, name, email };
   }, [conversation, email, name]);
 
+  function updateMessage(value) {
+    messageRef.current = value;
+    setMessage(value);
+  }
+
   useEffect(
     () => () => {
       sendVoiceOnEndRef.current = false;
-      recognitionRef.current?.abort();
+      const recognition = recognitionRef.current;
+      recognitionRef.current = null;
+      recognition?.abort();
     },
     []
   );
@@ -53,8 +61,10 @@ export default function SharmaChatWidget() {
   useEffect(() => {
     if (!isOpen && recognitionRef.current) {
       sendVoiceOnEndRef.current = false;
-      recognitionRef.current.abort();
+      const recognition = recognitionRef.current;
       recognitionRef.current = null;
+      recognition.abort();
+      setIsListening(false);
     }
   }, [isOpen]);
 
@@ -148,7 +158,9 @@ export default function SharmaChatWidget() {
       setConversation(result.data);
       setName(result.data.visitorName);
       setEmail(result.data.visitorEmail);
-      setMessage("");
+      updateMessage("");
+      voiceBaseMessageRef.current = "";
+      voiceTranscriptRef.current = "";
     } catch (sendError) {
       console.error("Chatbot message failed:", sendError);
       setError(sendError.message || "Unable to send your message.");
@@ -159,18 +171,50 @@ export default function SharmaChatWidget() {
 
   async function handleSubmit(event) {
     event.preventDefault();
-    if (recognitionRef.current) {
-      sendVoiceOnEndRef.current = true;
-      recognitionRef.current.stop();
-      return;
+    const activeRecognition = recognitionRef.current;
+    const voiceMessage = activeRecognition
+      ? [voiceBaseMessageRef.current, voiceTranscriptRef.current]
+          .filter(Boolean)
+          .join(" ")
+      : "";
+    const text = voiceMessage || messageRef.current;
+
+    if (activeRecognition) {
+      sendVoiceOnEndRef.current = false;
+      recognitionRef.current = null;
+      setIsListening(false);
+      try {
+        activeRecognition.abort();
+      } catch (recognitionError) {
+        console.error("Voice recognition could not stop:", recognitionError);
+      }
     }
-    await sendMessage(message);
+    await sendMessage(text);
   }
 
   function toggleVoiceRecognition() {
     if (recognitionRef.current) {
       sendVoiceOnEndRef.current = true;
-      recognitionRef.current?.stop();
+      try {
+        recognitionRef.current.stop();
+      } catch (recognitionError) {
+        console.error("Voice recognition could not stop:", recognitionError);
+        const completeMessage = [
+          voiceBaseMessageRef.current,
+          voiceTranscriptRef.current,
+        ]
+          .filter(Boolean)
+          .join(" ");
+        recognitionRef.current = null;
+        sendVoiceOnEndRef.current = false;
+        setIsListening(false);
+        if (completeMessage) {
+          updateMessage(completeMessage);
+          void sendMessage(completeMessage);
+        } else {
+          setVoiceError("No speech was detected. Try speaking again.");
+        }
+      }
       return;
     }
 
@@ -186,25 +230,28 @@ export default function SharmaChatWidget() {
     recognition.continuous = false;
     recognition.interimResults = true;
     recognition.maxAlternatives = 1;
-    voiceBaseMessageRef.current = message.trim();
+    voiceBaseMessageRef.current = messageRef.current.trim();
     voiceTranscriptRef.current = "";
     sendVoiceOnEndRef.current = true;
     recognition.onstart = () => {
+      if (recognitionRef.current !== recognition) return;
       setIsListening(true);
       setVoiceError("");
     };
     recognition.onresult = (event) => {
+      if (recognitionRef.current !== recognition) return;
       const transcript = Array.from(event.results)
         .map((result) => result[0]?.transcript || "")
         .join(" ")
         .replace(/\s+/g, " ")
         .trim();
       voiceTranscriptRef.current = transcript;
-      setMessage(
+      updateMessage(
         [voiceBaseMessageRef.current, transcript].filter(Boolean).join(" ")
       );
     };
     recognition.onerror = (event) => {
+      if (recognitionRef.current !== recognition) return;
       const messages = {
         "not-allowed": "Allow microphone access in your browser to use voice input.",
         "service-not-allowed": "Voice recognition is unavailable for this browser.",
@@ -215,19 +262,24 @@ export default function SharmaChatWidget() {
         messages[event.error] || "Voice input could not be completed. Try again."
       );
       sendVoiceOnEndRef.current = false;
+      recognitionRef.current = null;
       setIsListening(false);
     };
     recognition.onend = () => {
+      if (recognitionRef.current !== recognition) return;
       setIsListening(false);
-      if (recognitionRef.current === recognition) recognitionRef.current = null;
+      recognitionRef.current = null;
       const transcript = voiceTranscriptRef.current.trim();
       const shouldSend = sendVoiceOnEndRef.current;
       sendVoiceOnEndRef.current = false;
-      if (shouldSend && transcript) {
-        const completeMessage = [voiceBaseMessageRef.current, transcript]
-          .filter(Boolean)
-          .join(" ");
-        setMessage(completeMessage);
+      const completeMessage = [
+        voiceBaseMessageRef.current,
+        transcript,
+      ]
+        .filter(Boolean)
+        .join(" ");
+      if (shouldSend && completeMessage) {
+        updateMessage(completeMessage);
         void sendMessage(completeMessage);
       } else if (shouldSend) {
         setVoiceError("No speech was detected. Try speaking again.");
@@ -438,7 +490,7 @@ export default function SharmaChatWidget() {
               <textarea
                 id="assistant-message"
                 value={message}
-                onChange={(event) => setMessage(event.target.value)}
+                onChange={(event) => updateMessage(event.target.value)}
                 readOnly={isListening}
                 maxLength={2000}
                 rows={2}
