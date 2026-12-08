@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { FaCommentDots, FaPaperPlane, FaTimes } from "react-icons/fa";
 
 function formatTime(value) {
@@ -121,16 +122,28 @@ export default function SharmaChatWidget() {
       {isOpen && (
         <section
           aria-label="Sharma Technologies assistant"
-          className="mb-3 flex h-[min(620px,calc(100dvh-7rem))] w-[min(380px,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl"
+          className="mb-3 flex h-[620px] max-h-[calc(100dvh-6rem)] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl sm:w-[380px]"
         >
-          <header className="flex items-center justify-between bg-gradient-to-r from-blue-800 via-blue-700 to-cyan-600 px-5 py-4 text-white">
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/15">
-                <FaCommentDots aria-hidden="true" />
-              </span>
-              <div>
-                <h2 className="text-sm font-bold">Sharma Technologies</h2>
-                <p className="text-xs text-blue-100">Sales & support assistant</p>
+          <header className="flex items-center justify-between gap-3 bg-gradient-to-r from-blue-950 via-blue-800 to-cyan-700 px-4 py-3 text-white">
+            <div className="flex min-w-0 items-center gap-3">
+              <Image
+                src="/images/sharma-tech.png"
+                alt="Sharma Technologies"
+                width={44}
+                height={44}
+                className="h-11 w-11 shrink-0 rounded-xl bg-white p-0.5 object-contain shadow-sm"
+              />
+              <div className="min-w-0">
+                <p className="truncate text-[15px] font-bold leading-5 tracking-tight">
+                  Sharma Technologies
+                </p>
+                <p className="mt-0.5 text-[11px] font-medium text-blue-100">
+                  Sales & support assistant
+                </p>
+                <p className="mt-1 flex items-center gap-1.5 text-[10px] text-white/75">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
+                  Verified answers · Human support
+                </p>
               </div>
             </div>
             <button
@@ -147,11 +160,31 @@ export default function SharmaChatWidget() {
             aria-live="polite"
             className="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4"
           >
-            <div className="max-w-[90%] rounded-2xl rounded-tl-sm bg-white p-3 text-sm leading-6 text-slate-700 shadow-sm">
-              Hello! I’m the Sharma Technologies assistant. Ask about our
-              services or tell us what you’re planning. If I can’t find a
-              verified answer, our support team can follow up here.
+            <div className="max-w-[92%] rounded-2xl rounded-tl-sm border border-slate-100 bg-white p-3.5 text-[13px] leading-5 text-slate-700 shadow-sm">
+              <p className="mb-1 font-semibold text-slate-900">
+                Welcome to Sharma Technologies
+              </p>
+              Ask about our services or tell us about your project. If I can’t
+              find a verified answer, our team can follow up here.
             </div>
+            {!conversation?.messages?.length && (
+              <div className="flex flex-wrap gap-2 pl-1">
+                {[
+                  "What services do you offer?",
+                  "I’d like to request a quote.",
+                  "I’d like to talk to support.",
+                ].map((suggestion) => (
+                  <button
+                    key={suggestion}
+                    type="button"
+                    onClick={() => setMessage(suggestion)}
+                    className="rounded-full border border-blue-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-blue-800 transition hover:border-blue-400 hover:bg-blue-50"
+                  >
+                    {suggestion}
+                  </button>
+                ))}
+              </div>
+            )}
             {conversation?.messages?.map((chatMessage, index) => (
               <div
                 key={`${chatMessage.createdAt}-${index}`}
