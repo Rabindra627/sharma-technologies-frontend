@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { FaCommentDots, FaPaperPlane, FaTimes } from "react-icons/fa";
+import { FaPaperPlane, FaRobot, FaTimes } from "react-icons/fa";
 
 function formatTime(value) {
   const date = new Date(value);
@@ -287,10 +287,16 @@ export default function SharmaChatWidget() {
         onClick={() => setIsOpen((open) => !open)}
         aria-expanded={isOpen}
         aria-label={isOpen ? "Close Sharma Technologies chat" : "Chat with Sharma Technologies"}
-        className="ml-auto flex h-14 items-center gap-3 rounded-full bg-blue-800 px-5 text-sm font-bold text-white shadow-xl transition hover:-translate-y-0.5 hover:bg-blue-900"
+        className="group ml-auto flex h-16 items-center gap-3 rounded-full border border-white/30 bg-gradient-to-r from-blue-900 via-blue-800 to-blue-700 px-5 text-sm font-bold text-white shadow-2xl ring-1 ring-blue-950/10 transition duration-200 hover:-translate-y-1 hover:shadow-[0_18px_38px_rgba(30,64,175,0.4)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-300/70"
       >
-        {isOpen ? <FaTimes aria-hidden="true" /> : <FaCommentDots aria-hidden="true" />}
-        <span>{isOpen ? "Close chat" : "Chat with us"}</span>
+        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-base shadow-inner transition-colors group-hover:bg-white/25">
+          {isOpen ? (
+            <FaTimes aria-hidden="true" />
+          ) : (
+            <FaRobot aria-hidden="true" />
+          )}
+        </span>
+        <span className="pr-1">{isOpen ? "Close chat" : "Chat with us"}</span>
       </button>
     </div>
   );
