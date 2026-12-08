@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { connectDB } from "@/lib/mongodb";
 import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 import ChatConversation from "@/models/ChatConversation";
+import User from "@/models/User";
 import { serializeConversation } from "@/lib/chatbotResponses";
 
 const ALLOWED_STATUSES = ["open", "in_progress", "answered", "closed"];
@@ -69,8 +70,9 @@ export async function PATCH(request, { params }) {
     typeof body?.message === "string" ? body.message.trim() : "";
   const status =
     typeof body?.status === "string" ? body.status : undefined;
+  const typing = typeof body?.typing === "boolean" ? body.typing : undefined;
   if (
-    (!message && !status) ||
+    (!message && !status && typing === undefined) ||
     message.length > 2000 ||
     (status && !ALLOWED_STATUSES.includes(status))
   ) {
@@ -82,6 +84,21 @@ export async function PATCH(request, { params }) {
 
   try {
     await connectDB();
+    if (typing !== undefined && !message && !status) {
+      const update = await ChatConversation.updateOne(
+        { _id: id, expiresAt: { $gt: new Date() } },
+        { $set: { supportTypingAt: typing ? new Date() : null } },
+        { timestamps: false }
+      );
+      if (!update.matchedCount) {
+        return Response.json(
+          { success: false, error: "Conversation not found." },
+          { status: 404 }
+        );
+      }
+      return Response.json({ success: true, typing });
+    }
+
     const conversation = await ChatConversation.findOne({
       _id: id,
       expiresAt: { $gt: new Date() },
@@ -94,14 +111,22 @@ export async function PATCH(request, { params }) {
     }
 
     if (message) {
+      const supportProfile = await User.findById(access.user._id)
+        .select("avatarUrl")
+        .lean();
       conversation.messages.push({
         role: "support",
         content: message,
         senderName: access.user.name || access.user.email,
+        senderAvatarUrl: supportProfile?.avatarUrl || "",
       });
       conversation.status = "answered";
+      conversation.supportTypingAt = null;
     }
-    if (status) conversation.status = status;
+    if (status) {
+      conversation.status = status;
+      if (status === "closed") conversation.supportTypingAt = null;
+    }
     conversation.expiresAt = new Date(
       Date.now() + 90 * 24 * 60 * 60 * 1000
     );

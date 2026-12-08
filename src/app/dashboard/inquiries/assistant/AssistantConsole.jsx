@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FaArrowLeft, FaBook, FaComments, FaPaperPlane } from "react-icons/fa";
+import ChatSupportAvatar from "@/components/ChatSupportAvatar";
 
 const STATUSES = ["open", "in_progress", "answered", "closed"];
 
@@ -38,6 +39,9 @@ export default function AssistantConsole() {
   const [question, setQuestion] = useState("");
   const [keywords, setKeywords] = useState("");
   const [answer, setAnswer] = useState("");
+  const typingIntervalRef = useRef(null);
+  const typingTimeoutRef = useRef(null);
+  const typingConversationIdRef = useRef("");
 
   const loadDashboard = useCallback(async () => {
     try {
@@ -105,6 +109,18 @@ export default function AssistantConsole() {
       window.clearInterval(intervalId);
     };
   }, [selectedId, loadConversation]);
+
+  useEffect(
+    () => () => {
+      if (typingIntervalRef.current) {
+        window.clearInterval(typingIntervalRef.current);
+      }
+      if (typingTimeoutRef.current) {
+        window.clearTimeout(typingTimeoutRef.current);
+      }
+    },
+    []
+  );
 
   const visibleConversations = useMemo(
     () =>
@@ -197,6 +213,7 @@ export default function AssistantConsole() {
     event.preventDefault();
     const text = reply.trim();
     if (!text || !selectedId || saving) return;
+    stopSupportTyping(selectedId, false);
     setSaving(true);
     setError("");
     try {
@@ -223,6 +240,7 @@ export default function AssistantConsole() {
 
   async function updateStatus(status) {
     if (!selectedId || saving) return;
+    if (status === "closed") stopSupportTyping(selectedId, false);
     setSaving(true);
     setError("");
     try {
@@ -244,6 +262,86 @@ export default function AssistantConsole() {
     } finally {
       setSaving(false);
     }
+  }
+
+  const setSupportTyping = useCallback(async (conversationId, typing) => {
+    try {
+      const response = await fetch(`/api/auth/chatbot/${conversationId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ typing }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "Unable to update typing status.");
+      }
+    } catch (typingError) {
+      console.error("Support typing status update failed:", typingError);
+    }
+  }, []);
+
+  const stopSupportTyping = useCallback(
+    (conversationId, notify = true) => {
+      if (typingIntervalRef.current) {
+        window.clearInterval(typingIntervalRef.current);
+        typingIntervalRef.current = null;
+      }
+      if (typingTimeoutRef.current) {
+        window.clearTimeout(typingTimeoutRef.current);
+        typingTimeoutRef.current = null;
+      }
+
+      const activeConversationId =
+        conversationId || typingConversationIdRef.current;
+      if (typingConversationIdRef.current === activeConversationId) {
+        typingConversationIdRef.current = "";
+      }
+      if (notify && activeConversationId) {
+        void setSupportTyping(activeConversationId, false);
+      }
+    },
+    [setSupportTyping]
+  );
+
+  useEffect(() => {
+    if (
+      typingConversationIdRef.current &&
+      typingConversationIdRef.current !== selectedId
+    ) {
+      stopSupportTyping(typingConversationIdRef.current);
+    }
+  }, [selectedId, stopSupportTyping]);
+
+  function handleReplyChange(event) {
+    const value = event.target.value;
+    setReply(value);
+    if (!selectedId || !value.trim()) {
+      stopSupportTyping(selectedId);
+      return;
+    }
+
+    if (
+      typingConversationIdRef.current &&
+      typingConversationIdRef.current !== selectedId
+    ) {
+      stopSupportTyping(typingConversationIdRef.current);
+    }
+    if (!typingIntervalRef.current) {
+      typingConversationIdRef.current = selectedId;
+      void setSupportTyping(selectedId, true);
+      typingIntervalRef.current = window.setInterval(
+        () => void setSupportTyping(selectedId, true),
+        4000
+      );
+    }
+    if (typingTimeoutRef.current) {
+      window.clearTimeout(typingTimeoutRef.current);
+    }
+    typingTimeoutRef.current = window.setTimeout(
+      () => stopSupportTyping(selectedId),
+      4000
+    );
   }
 
   return (
@@ -386,10 +484,17 @@ export default function AssistantConsole() {
                   {selectedConversation.messages.map((chatMessage, index) => (
                     <div
                       key={`${chatMessage.createdAt}-${index}`}
-                      className={`flex ${
+                      className={`flex items-end gap-2 ${
                         chatMessage.role === "visitor" ? "justify-start" : "justify-end"
                       }`}
                     >
+                      {chatMessage.role === "support" && (
+                        <ChatSupportAvatar
+                          src={chatMessage.senderAvatarUrl}
+                          name={chatMessage.senderName}
+                          className="mb-1 h-9 w-9"
+                        />
+                      )}
                       <div
                         className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl p-3 text-sm leading-6 ${
                           chatMessage.role === "visitor"
@@ -421,7 +526,7 @@ export default function AssistantConsole() {
                   <textarea
                     id="assistant-support-reply"
                     value={reply}
-                    onChange={(event) => setReply(event.target.value)}
+                    onChange={handleReplyChange}
                     maxLength={2000}
                     rows={2}
                     placeholder="Write a reply..."

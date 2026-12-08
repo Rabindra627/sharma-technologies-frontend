@@ -9,6 +9,12 @@ const ChatMessageSchema = new mongoose.Schema(
     },
     content: { type: String, required: true, trim: true, maxlength: 2000 },
     senderName: { type: String, trim: true, maxlength: 100, default: "" },
+    senderAvatarUrl: {
+      type: String,
+      trim: true,
+      maxlength: 2048,
+      default: "",
+    },
     createdAt: { type: Date, default: Date.now },
   },
   { _id: false }
@@ -31,6 +37,7 @@ const ChatConversationSchema = new mongoose.Schema(
       default: "open",
       index: true,
     },
+    supportTypingAt: { type: Date, default: null },
     messages: { type: [ChatMessageSchema], default: [] },
     expiresAt: { type: Date, required: true },
   },

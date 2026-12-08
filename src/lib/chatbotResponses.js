@@ -66,12 +66,17 @@ export function serializeConversation(conversation) {
     visitorName: conversation.visitorName,
     visitorEmail: conversation.visitorEmail,
     status: conversation.status,
+    supportTyping: Boolean(
+      conversation.supportTypingAt &&
+        Date.now() - new Date(conversation.supportTypingAt).getTime() < 12000
+    ),
     createdAt: conversation.createdAt,
     updatedAt: conversation.updatedAt,
     messages: conversation.messages.map((message) => ({
       role: message.role,
       content: message.content,
       senderName: message.senderName || "",
+      senderAvatarUrl: message.senderAvatarUrl || "",
       createdAt: message.createdAt,
     })),
   };

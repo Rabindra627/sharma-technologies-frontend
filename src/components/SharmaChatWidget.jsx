@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import ChatSupportAvatar from "@/components/ChatSupportAvatar";
 import {
   FaMicrophone,
   FaPaperPlane,
@@ -326,10 +327,17 @@ export default function SharmaChatWidget() {
             {conversation?.messages?.map((chatMessage, index) => (
               <div
                 key={`${chatMessage.createdAt}-${index}`}
-                className={`flex ${
+                className={`flex items-end gap-2 ${
                   chatMessage.role === "visitor" ? "justify-end" : "justify-start"
                 }`}
               >
+                {chatMessage.role === "support" && (
+                  <ChatSupportAvatar
+                    src={chatMessage.senderAvatarUrl}
+                    name={chatMessage.senderName}
+                    className="mb-1 h-8 w-8"
+                  />
+                )}
                 <div
                   className={`max-w-[90%] whitespace-pre-wrap break-words rounded-2xl p-3 text-sm leading-6 ${
                     chatMessage.role === "visitor"
@@ -349,6 +357,29 @@ export default function SharmaChatWidget() {
                 </div>
               </div>
             ))}
+            {conversation?.supportTyping &&
+              conversation.messages[conversation.messages.length - 1]?.role !==
+                "support" && (
+                <div className="flex items-end gap-2">
+                  <ChatSupportAvatar name="Support" className="mb-1 h-8 w-8" />
+                  <div
+                    role="status"
+                    aria-label="Support is typing"
+                    className="flex items-center gap-1 rounded-2xl rounded-bl-sm border border-slate-100 bg-white px-3.5 py-3 shadow-sm"
+                  >
+                    {[0, 1, 2].map((dot) => (
+                      <span
+                        key={dot}
+                        aria-hidden="true"
+                        className={`h-2 w-2 rounded-full bg-cyan-600 ${
+                          reduceMotion ? "" : "animate-bounce"
+                        }`}
+                        style={{ animationDelay: `${dot * 140}ms` }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
             <div ref={endOfMessagesRef} />
           </div>
 
