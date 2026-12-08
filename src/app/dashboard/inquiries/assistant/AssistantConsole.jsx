@@ -42,6 +42,7 @@ export default function AssistantConsole() {
   const typingIntervalRef = useRef(null);
   const typingTimeoutRef = useRef(null);
   const typingConversationIdRef = useRef("");
+  const messagesEndRef = useRef(null);
 
   const loadDashboard = useCallback(async () => {
     try {
@@ -121,6 +122,16 @@ export default function AssistantConsole() {
     },
     []
   );
+
+  const messageCount = selectedConversation?.messages?.length || 0;
+  useEffect(() => {
+    if (tab === "inbox") {
+      messagesEndRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "end",
+      });
+    }
+  }, [messageCount, selectedId, tab]);
 
   const visibleConversations = useMemo(
     () =>
@@ -345,8 +356,8 @@ export default function AssistantConsole() {
   }
 
   return (
-    <main className="min-h-full space-y-5 bg-slate-50/50 p-1 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <header className="flex flex-col gap-4 border-b border-slate-200 pb-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
+    <main className="flex h-full min-h-0 flex-col gap-5 overflow-hidden bg-slate-50/50 p-1 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      <header className="flex shrink-0 flex-col gap-4 border-b border-slate-200 pb-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <Link
             href="/dashboard/inquiries"
@@ -365,7 +376,7 @@ export default function AssistantConsole() {
         </p>
       </header>
 
-      <nav className="flex gap-2" aria-label="Assistant dashboard sections">
+      <nav className="flex shrink-0 gap-2" aria-label="Assistant dashboard sections">
         <button
           type="button"
           onClick={() => setTab("inbox")}
@@ -393,15 +404,15 @@ export default function AssistantConsole() {
       </nav>
 
       {error && (
-        <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+        <p role="alert" className="shrink-0 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
           {error}
         </p>
       )}
 
       {tab === "inbox" ? (
-        <section className="grid min-h-[560px] gap-4 lg:grid-cols-[minmax(260px,340px)_1fr]">
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 p-4 dark:border-slate-800">
+        <section className="grid min-h-0 flex-1 grid-rows-[minmax(0,0.38fr)_minmax(0,0.62fr)] gap-4 overflow-hidden lg:grid-cols-[minmax(260px,340px)_1fr] lg:grid-rows-1">
+          <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 p-4 dark:border-slate-800">
               <h2 className="font-bold">Visitor conversations</h2>
               <select
                 value={filter}
@@ -417,7 +428,7 @@ export default function AssistantConsole() {
                 ))}
               </select>
             </div>
-            <div className="max-h-[650px] overflow-y-auto">
+            <div className="min-h-0 flex-1 overflow-y-auto">
               {loading ? (
                 <p className="p-5 text-sm text-slate-500">Loading conversations...</p>
               ) : visibleConversations.length ? (
@@ -453,10 +464,10 @@ export default function AssistantConsole() {
             </div>
           </div>
 
-          <div className="flex min-h-[560px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
             {selectedConversation ? (
               <>
-                <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-4 dark:border-slate-800">
+                <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-4 dark:border-slate-800">
                   <div className="min-w-0">
                     <h2 className="truncate font-bold">{selectedConversation.visitorName}</h2>
                     <a
@@ -480,7 +491,7 @@ export default function AssistantConsole() {
                     ))}
                   </select>
                 </header>
-                <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4 dark:bg-slate-950/50">
+                <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4 dark:bg-slate-950/50">
                   {selectedConversation.messages.map((chatMessage, index) => (
                     <div
                       key={`${chatMessage.createdAt}-${index}`}
@@ -518,8 +529,9 @@ export default function AssistantConsole() {
                       </div>
                     </div>
                   ))}
+                  <div ref={messagesEndRef} />
                 </div>
-                <form onSubmit={sendReply} className="flex items-end gap-2 border-t border-slate-200 p-4 dark:border-slate-800">
+                <form onSubmit={sendReply} className="flex shrink-0 items-end gap-2 border-t border-slate-200 p-4 dark:border-slate-800">
                   <label className="sr-only" htmlFor="assistant-support-reply">
                     Reply to visitor
                   </label>
@@ -530,7 +542,7 @@ export default function AssistantConsole() {
                     maxLength={2000}
                     rows={2}
                     placeholder="Write a reply..."
-                    className="min-h-11 flex-1 resize-y rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
+                    className="max-h-32 min-h-11 flex-1 resize-y rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
                   />
                   <button
                     type="submit"
@@ -550,7 +562,7 @@ export default function AssistantConsole() {
           </div>
         </section>
       ) : (
-        <section className="grid gap-5 lg:grid-cols-[minmax(280px,420px)_1fr]">
+        <section className="grid min-h-0 flex-1 gap-5 overflow-y-auto lg:grid-cols-[minmax(280px,420px)_1fr]">
           <form
             onSubmit={saveReference}
             className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
