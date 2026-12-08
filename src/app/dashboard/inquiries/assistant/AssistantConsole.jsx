@@ -1,0 +1,568 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { FaArrowLeft, FaBook, FaComments, FaPaperPlane } from "react-icons/fa";
+
+const STATUSES = ["open", "in_progress", "answered", "closed"];
+
+function formatDate(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "Date unavailable"
+    : date.toLocaleString([], {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      });
+}
+
+function statusLabel(status) {
+  return status.replace("_", " ");
+}
+
+export default function AssistantConsole() {
+  const [tab, setTab] = useState("inbox");
+  const [conversations, setConversations] = useState([]);
+  const [references, setReferences] = useState([]);
+  const [selectedId, setSelectedId] = useState("");
+  const [selectedConversation, setSelectedConversation] = useState(null);
+  const [reply, setReply] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [referenceId, setReferenceId] = useState("");
+  const [question, setQuestion] = useState("");
+  const [keywords, setKeywords] = useState("");
+  const [answer, setAnswer] = useState("");
+
+  const loadDashboard = useCallback(async () => {
+    try {
+      const response = await fetch("/api/auth/chatbot", {
+        cache: "no-store",
+        credentials: "include",
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "Unable to load assistant support data.");
+      }
+      setConversations(result.conversations);
+      setReferences(result.references);
+      setError("");
+    } catch (loadError) {
+      console.error("Assistant dashboard load failed:", loadError);
+      setError(loadError.message || "Unable to load assistant support data.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const loadConversation = useCallback(async (id) => {
+    if (!id) {
+      setSelectedConversation(null);
+      return;
+    }
+    try {
+      const response = await fetch(`/api/auth/chatbot/${id}`, {
+        cache: "no-store",
+        credentials: "include",
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "Unable to load this conversation.");
+      }
+      setSelectedConversation(result.data);
+    } catch (loadError) {
+      console.error("Assistant conversation load failed:", loadError);
+      setError(loadError.message || "Unable to load this conversation.");
+    }
+  }, []);
+
+  useEffect(() => {
+    const initialLoadId = window.setTimeout(() => void loadDashboard(), 0);
+    const intervalId = window.setInterval(loadDashboard, 20000);
+    return () => {
+      window.clearTimeout(initialLoadId);
+      window.clearInterval(intervalId);
+    };
+  }, [loadDashboard]);
+
+  useEffect(() => {
+    if (!selectedId) return undefined;
+    const initialLoadId = window.setTimeout(
+      () => void loadConversation(selectedId),
+      0
+    );
+    const intervalId = window.setInterval(
+      () => loadConversation(selectedId),
+      10000
+    );
+    return () => {
+      window.clearTimeout(initialLoadId);
+      window.clearInterval(intervalId);
+    };
+  }, [selectedId, loadConversation]);
+
+  const visibleConversations = useMemo(
+    () =>
+      conversations.filter(
+        (conversation) => filter === "all" || conversation.status === filter
+      ),
+    [conversations, filter]
+  );
+
+  function resetReferenceForm() {
+    setReferenceId("");
+    setQuestion("");
+    setKeywords("");
+    setAnswer("");
+  }
+
+  function editReference(reference) {
+    setReferenceId(reference.id);
+    setQuestion(reference.question);
+    setKeywords(reference.keywords.join(", "));
+    setAnswer(reference.answer);
+  }
+
+  async function saveReference(event) {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    const method = referenceId ? "PATCH" : "POST";
+    const url = referenceId
+      ? `/api/auth/chatbot/references/${referenceId}`
+      : "/api/auth/chatbot/references";
+
+    try {
+      const response = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          question,
+          keywords: keywords.split(",").map((keyword) => keyword.trim()).filter(Boolean),
+          answer,
+          ...(referenceId && {
+            active: references.find((item) => item.id === referenceId)?.active ?? true,
+          }),
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "Unable to save this reference.");
+      }
+      resetReferenceForm();
+      await loadDashboard();
+    } catch (saveError) {
+      console.error("Assistant reference save failed:", saveError);
+      setError(saveError.message || "Unable to save this reference.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function toggleReference(reference) {
+    setError("");
+    try {
+      const response = await fetch(
+        `/api/auth/chatbot/references/${reference.id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({
+            question: reference.question,
+            keywords: reference.keywords,
+            answer: reference.answer,
+            active: !reference.active,
+          }),
+        }
+      );
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "Unable to update this reference.");
+      }
+      await loadDashboard();
+    } catch (updateError) {
+      console.error("Assistant reference update failed:", updateError);
+      setError(updateError.message || "Unable to update this reference.");
+    }
+  }
+
+  async function sendReply(event) {
+    event.preventDefault();
+    const text = reply.trim();
+    if (!text || !selectedId || saving) return;
+    setSaving(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/auth/chatbot/${selectedId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ message: text }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "Unable to send this reply.");
+      }
+      setSelectedConversation(result.data);
+      setReply("");
+      await loadDashboard();
+    } catch (replyError) {
+      console.error("Assistant support reply failed:", replyError);
+      setError(replyError.message || "Unable to send this reply.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function updateStatus(status) {
+    if (!selectedId || saving) return;
+    setSaving(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/auth/chatbot/${selectedId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ status }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "Unable to update conversation status.");
+      }
+      setSelectedConversation(result.data);
+      await loadDashboard();
+    } catch (statusError) {
+      console.error("Assistant status update failed:", statusError);
+      setError(statusError.message || "Unable to update conversation status.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <main className="min-h-full space-y-5 bg-slate-50/50 p-1 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      <header className="flex flex-col gap-4 border-b border-slate-200 pb-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <Link
+            href="/dashboard/inquiries"
+            className="mb-2 inline-flex items-center gap-2 text-xs font-semibold text-blue-700 hover:text-blue-900 dark:text-blue-300"
+          >
+            <FaArrowLeft aria-hidden="true" />
+            Inquiries
+          </Link>
+          <h1 className="text-2xl font-bold">Sharma Technologies Assistant</h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Manage visitor conversations and verified answers from the database.
+          </p>
+        </div>
+        <p className="rounded-xl border border-cyan-200 bg-cyan-50 px-3 py-2 text-xs font-semibold text-cyan-800 dark:border-cyan-900 dark:bg-cyan-950/40 dark:text-cyan-200">
+          Chat data is retained for up to 90 days
+        </p>
+      </header>
+
+      <nav className="flex gap-2" aria-label="Assistant dashboard sections">
+        <button
+          type="button"
+          onClick={() => setTab("inbox")}
+          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold ${
+            tab === "inbox"
+              ? "bg-blue-700 text-white"
+              : "border border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+          }`}
+        >
+          <FaComments aria-hidden="true" />
+          Support inbox ({conversations.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("references")}
+          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold ${
+            tab === "references"
+              ? "bg-blue-700 text-white"
+              : "border border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+          }`}
+        >
+          <FaBook aria-hidden="true" />
+          Knowledge base ({references.length})
+        </button>
+      </nav>
+
+      {error && (
+        <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+          {error}
+        </p>
+      )}
+
+      {tab === "inbox" ? (
+        <section className="grid min-h-[560px] gap-4 lg:grid-cols-[minmax(260px,340px)_1fr]">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 p-4 dark:border-slate-800">
+              <h2 className="font-bold">Visitor conversations</h2>
+              <select
+                value={filter}
+                onChange={(event) => setFilter(event.target.value)}
+                aria-label="Filter conversations by status"
+                className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950"
+              >
+                <option value="all">All statuses</option>
+                {STATUSES.map((status) => (
+                  <option key={status} value={status}>
+                    {statusLabel(status)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="max-h-[650px] overflow-y-auto">
+              {loading ? (
+                <p className="p-5 text-sm text-slate-500">Loading conversations...</p>
+              ) : visibleConversations.length ? (
+                visibleConversations.map((conversation) => (
+                  <button
+                    type="button"
+                    key={conversation.id}
+                    onClick={() => setSelectedId(conversation.id)}
+                    className={`block w-full border-b border-slate-100 p-4 text-left transition hover:bg-blue-50/60 dark:border-slate-800 dark:hover:bg-slate-800/60 ${
+                      selectedId === conversation.id ? "bg-blue-50 dark:bg-slate-800" : ""
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="truncate text-sm font-bold">{conversation.visitorName}</span>
+                      <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold capitalize text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                        {statusLabel(conversation.status)}
+                      </span>
+                    </div>
+                    <span className="mt-1 block truncate text-xs text-slate-500">
+                      {conversation.visitorEmail}
+                    </span>
+                    <span className="mt-2 block truncate text-xs text-slate-600 dark:text-slate-400">
+                      {conversation.lastMessage?.content || "No messages"}
+                    </span>
+                    <time className="mt-2 block text-[10px] text-slate-400">
+                      {formatDate(conversation.updatedAt)}
+                    </time>
+                  </button>
+                ))
+              ) : (
+                <p className="p-5 text-sm text-slate-500">No conversations in this view yet.</p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex min-h-[560px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+            {selectedConversation ? (
+              <>
+                <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-4 dark:border-slate-800">
+                  <div className="min-w-0">
+                    <h2 className="truncate font-bold">{selectedConversation.visitorName}</h2>
+                    <a
+                      href={`mailto:${selectedConversation.visitorEmail}`}
+                      className="text-xs text-blue-700 hover:underline dark:text-blue-300"
+                    >
+                      {selectedConversation.visitorEmail}
+                    </a>
+                  </div>
+                  <select
+                    value={selectedConversation.status}
+                    onChange={(event) => void updateStatus(event.target.value)}
+                    disabled={saving}
+                    aria-label="Conversation status"
+                    className="rounded-lg border border-slate-200 bg-white px-2 py-2 text-xs capitalize dark:border-slate-700 dark:bg-slate-950"
+                  >
+                    {STATUSES.map((status) => (
+                      <option key={status} value={status}>
+                        {statusLabel(status)}
+                      </option>
+                    ))}
+                  </select>
+                </header>
+                <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4 dark:bg-slate-950/50">
+                  {selectedConversation.messages.map((chatMessage, index) => (
+                    <div
+                      key={`${chatMessage.createdAt}-${index}`}
+                      className={`flex ${
+                        chatMessage.role === "visitor" ? "justify-start" : "justify-end"
+                      }`}
+                    >
+                      <div
+                        className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl p-3 text-sm leading-6 ${
+                          chatMessage.role === "visitor"
+                            ? "bg-white text-slate-800 shadow-sm dark:bg-slate-800 dark:text-slate-100"
+                            : chatMessage.role === "support"
+                              ? "bg-cyan-700 text-white"
+                              : "bg-blue-700 text-white"
+                        }`}
+                      >
+                        <p className="mb-1 text-[10px] font-bold opacity-70">
+                          {chatMessage.role === "visitor"
+                            ? selectedConversation.visitorName
+                            : chatMessage.role === "support"
+                              ? `${chatMessage.senderName || "Support"} · team`
+                              : "Assistant"}
+                        </p>
+                        {chatMessage.content}
+                        <time className="mt-1 block text-right text-[10px] opacity-60">
+                          {formatDate(chatMessage.createdAt)}
+                        </time>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <form onSubmit={sendReply} className="flex items-end gap-2 border-t border-slate-200 p-4 dark:border-slate-800">
+                  <label className="sr-only" htmlFor="assistant-support-reply">
+                    Reply to visitor
+                  </label>
+                  <textarea
+                    id="assistant-support-reply"
+                    value={reply}
+                    onChange={(event) => setReply(event.target.value)}
+                    maxLength={2000}
+                    rows={2}
+                    placeholder="Write a reply..."
+                    className="min-h-11 flex-1 resize-y rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
+                  />
+                  <button
+                    type="submit"
+                    disabled={saving || !reply.trim()}
+                    className="flex h-11 items-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+                  >
+                    <FaPaperPlane aria-hidden="true" />
+                    Reply
+                  </button>
+                </form>
+              </>
+            ) : (
+              <div className="flex flex-1 items-center justify-center p-8 text-center text-sm text-slate-500">
+                Select a conversation to view its complete chat history and reply.
+              </div>
+            )}
+          </div>
+        </section>
+      ) : (
+        <section className="grid gap-5 lg:grid-cols-[minmax(280px,420px)_1fr]">
+          <form
+            onSubmit={saveReference}
+            className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+          >
+            <div>
+              <h2 className="font-bold">
+                {referenceId ? "Edit reference" : "Add a verified answer"}
+              </h2>
+              <p className="mt-1 text-xs leading-5 text-slate-500">
+                Answers and matching keywords are stored in the database and used by the landing-page assistant.
+              </p>
+            </div>
+            <label className="block text-xs font-semibold">
+              Example question
+              <input
+                value={question}
+                onChange={(event) => setQuestion(event.target.value)}
+                maxLength={200}
+                required
+                placeholder="What services do you offer?"
+                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
+              />
+            </label>
+            <label className="block text-xs font-semibold">
+              Keywords (comma-separated)
+              <input
+                value={keywords}
+                onChange={(event) => setKeywords(event.target.value)}
+                maxLength={500}
+                required
+                placeholder="services, software, development"
+                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
+              />
+            </label>
+            <label className="block text-xs font-semibold">
+              Verified answer
+              <textarea
+                value={answer}
+                onChange={(event) => setAnswer(event.target.value)}
+                maxLength={2000}
+                rows={6}
+                required
+                placeholder="Write an accurate answer on behalf of Sharma Technologies."
+                className="mt-1.5 w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal leading-6 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
+              />
+            </label>
+            <div className="flex gap-2">
+              <button
+                type="submit"
+                disabled={saving}
+                className="rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
+              >
+                {saving ? "Saving..." : referenceId ? "Save changes" : "Add answer"}
+              </button>
+              {referenceId && (
+                <button
+                  type="button"
+                  onClick={resetReferenceForm}
+                  className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300"
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
+          </form>
+
+          <div className="space-y-3">
+            {references.length ? (
+              references.map((reference) => (
+                <article
+                  key={reference.id}
+                  className="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h3 className="font-semibold">{reference.question}</h3>
+                      <p className="mt-1 text-xs text-slate-500">
+                        Triggers: {reference.keywords.join(", ")}
+                      </p>
+                    </div>
+                    <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase ${
+                      reference.active
+                        ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+                        : "bg-slate-100 text-slate-500 dark:bg-slate-800"
+                    }`}>
+                      {reference.active ? "Active" : "Disabled"}
+                    </span>
+                  </div>
+                  <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-600 dark:text-slate-300">
+                    {reference.answer}
+                  </p>
+                  <div className="mt-3 flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => editReference(reference)}
+                      className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold dark:border-slate-700"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void toggleReference(reference)}
+                      className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold dark:border-slate-700"
+                    >
+                      {reference.active ? "Disable" : "Enable"}
+                    </button>
+                  </div>
+                </article>
+              ))
+            ) : (
+              <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500 dark:border-slate-700">
+                No answers saved yet. Add verified service, pricing, and sales information to help the assistant respond automatically.
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+    </main>
+  );
+}

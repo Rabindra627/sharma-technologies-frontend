@@ -1,0 +1,121 @@
+import mongoose from "mongoose";
+import { connectDB } from "@/lib/mongodb";
+import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
+import ChatConversation from "@/models/ChatConversation";
+import { serializeConversation } from "@/lib/chatbotResponses";
+
+const ALLOWED_STATUSES = ["open", "in_progress", "answered", "closed"];
+
+export async function GET(request, { params }) {
+  const access = await requireDashboardModule(request, "inquiries");
+  if (access.response) return access.response;
+
+  const { id } = await params;
+  if (!mongoose.isValidObjectId(id)) {
+    return Response.json(
+      { success: false, error: "Invalid conversation ID." },
+      { status: 400 }
+    );
+  }
+
+  try {
+    await connectDB();
+    const conversation = await ChatConversation.findOne({
+      _id: id,
+      expiresAt: { $gt: new Date() },
+    }).lean();
+    if (!conversation) {
+      return Response.json(
+        { success: false, error: "Conversation not found." },
+        { status: 404 }
+      );
+    }
+    return Response.json(
+      { success: true, data: serializeConversation(conversation) },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  } catch (error) {
+    console.error("Failed to load chatbot conversation for support:", error);
+    return Response.json(
+      { success: false, error: "Unable to load this conversation." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(request, { params }) {
+  const access = await requireDashboardModule(request, "inquiries");
+  if (access.response) return access.response;
+
+  const { id } = await params;
+  if (!mongoose.isValidObjectId(id)) {
+    return Response.json(
+      { success: false, error: "Invalid conversation ID." },
+      { status: 400 }
+    );
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json(
+      { success: false, error: "Request body must be valid JSON." },
+      { status: 400 }
+    );
+  }
+
+  const message =
+    typeof body?.message === "string" ? body.message.trim() : "";
+  const status =
+    typeof body?.status === "string" ? body.status : undefined;
+  if (
+    (!message && !status) ||
+    message.length > 2000 ||
+    (status && !ALLOWED_STATUSES.includes(status))
+  ) {
+    return Response.json(
+      { success: false, error: "Provide a valid reply or conversation status." },
+      { status: 422 }
+    );
+  }
+
+  try {
+    await connectDB();
+    const conversation = await ChatConversation.findOne({
+      _id: id,
+      expiresAt: { $gt: new Date() },
+    });
+    if (!conversation) {
+      return Response.json(
+        { success: false, error: "Conversation not found." },
+        { status: 404 }
+      );
+    }
+
+    if (message) {
+      conversation.messages.push({
+        role: "support",
+        content: message,
+        senderName: access.user.name || access.user.email,
+      });
+      conversation.status = "answered";
+    }
+    if (status) conversation.status = status;
+    conversation.expiresAt = new Date(
+      Date.now() + 90 * 24 * 60 * 60 * 1000
+    );
+    await conversation.save();
+
+    return Response.json(
+      { success: true, data: serializeConversation(conversation) },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  } catch (error) {
+    console.error("Failed to update chatbot conversation:", error);
+    return Response.json(
+      { success: false, error: "Unable to update this conversation." },
+      { status: 500 }
+    );
+  }
+}

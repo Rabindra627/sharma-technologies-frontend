@@ -1,0 +1,264 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { FaCommentDots, FaPaperPlane, FaTimes } from "react-icons/fa";
+
+function formatTime(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? ""
+    : date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
+export default function SharmaChatWidget() {
+  const [isOpen, setIsOpen] = useState(false);
+  const [conversation, setConversation] = useState(null);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [message, setMessage] = useState("");
+  const [isSending, setIsSending] = useState(false);
+  const [error, setError] = useState("");
+  const endOfMessagesRef = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/chatbot", { cache: "no-store", credentials: "include" })
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+          throw new Error(result.error || "Unable to load your conversation.");
+        }
+        if (active && result.data) {
+          setConversation(result.data);
+          setName(result.data.visitorName);
+          setEmail(result.data.visitorEmail);
+        }
+      })
+      .catch((loadError) => {
+        if (active) {
+          console.error("Chatbot conversation lookup failed:", loadError);
+          setError(loadError.message || "Unable to load your conversation.");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen || !conversation?.id) return undefined;
+    let active = true;
+
+    async function refreshConversation() {
+      try {
+        const response = await fetch("/api/chatbot", {
+          cache: "no-store",
+          credentials: "include",
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+          throw new Error(result.error || "Unable to refresh your conversation.");
+        }
+        if (active && result.data) setConversation(result.data);
+      } catch (refreshError) {
+        if (active) {
+          console.error("Chatbot conversation refresh failed:", refreshError);
+          setError(refreshError.message || "Unable to refresh your conversation.");
+        }
+      }
+    }
+
+    const initialRefreshId = window.setTimeout(refreshConversation, 0);
+    const intervalId = window.setInterval(refreshConversation, 8000);
+    return () => {
+      active = false;
+      window.clearTimeout(initialRefreshId);
+      window.clearInterval(intervalId);
+    };
+  }, [isOpen, conversation?.id]);
+
+  useEffect(() => {
+    endOfMessagesRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [conversation?.messages?.length, isOpen]);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    const text = message.trim();
+    if (!text || isSending) return;
+    setIsSending(true);
+    setError("");
+
+    try {
+      const response = await fetch("/api/chatbot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          message: text,
+          ...(!conversation && { name, email }),
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "Unable to send your message.");
+      }
+
+      setConversation(result.data);
+      setName(result.data.visitorName);
+      setEmail(result.data.visitorEmail);
+      setMessage("");
+    } catch (sendError) {
+      console.error("Chatbot message failed:", sendError);
+      setError(sendError.message || "Unable to send your message.");
+    } finally {
+      setIsSending(false);
+    }
+  }
+
+  return (
+    <div className="fixed bottom-5 right-5 z-[60] font-sans">
+      {isOpen && (
+        <section
+          aria-label="Sharma Technologies assistant"
+          className="mb-3 flex h-[min(620px,calc(100dvh-7rem))] w-[min(380px,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl"
+        >
+          <header className="flex items-center justify-between bg-gradient-to-r from-blue-800 via-blue-700 to-cyan-600 px-5 py-4 text-white">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-white/15">
+                <FaCommentDots aria-hidden="true" />
+              </span>
+              <div>
+                <h2 className="text-sm font-bold">Sharma Technologies</h2>
+                <p className="text-xs text-blue-100">Sales & support assistant</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsOpen(false)}
+              aria-label="Close chat"
+              className="rounded-full p-2 text-white/80 transition hover:bg-white/10 hover:text-white"
+            >
+              <FaTimes aria-hidden="true" />
+            </button>
+          </header>
+
+          <div
+            aria-live="polite"
+            className="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4"
+          >
+            <div className="max-w-[90%] rounded-2xl rounded-tl-sm bg-white p-3 text-sm leading-6 text-slate-700 shadow-sm">
+              Hello! I’m the Sharma Technologies assistant. Ask about our
+              services or tell us what you’re planning. If I can’t find a
+              verified answer, our support team can follow up here.
+            </div>
+            {conversation?.messages?.map((chatMessage, index) => (
+              <div
+                key={`${chatMessage.createdAt}-${index}`}
+                className={`flex ${
+                  chatMessage.role === "visitor" ? "justify-end" : "justify-start"
+                }`}
+              >
+                <div
+                  className={`max-w-[90%] whitespace-pre-wrap break-words rounded-2xl p-3 text-sm leading-6 ${
+                    chatMessage.role === "visitor"
+                      ? "rounded-tr-sm bg-blue-700 text-white"
+                      : "rounded-tl-sm bg-white text-slate-700 shadow-sm"
+                  }`}
+                >
+                  {chatMessage.role === "support" && chatMessage.senderName && (
+                    <p className="mb-1 text-[11px] font-bold text-cyan-700">
+                      {chatMessage.senderName} · Support
+                    </p>
+                  )}
+                  {chatMessage.content}
+                  <time className="mt-1 block text-right text-[10px] opacity-60">
+                    {formatTime(chatMessage.createdAt)}
+                  </time>
+                </div>
+              </div>
+            ))}
+            <div ref={endOfMessagesRef} />
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-3 border-t border-slate-200 bg-white p-4">
+            {!conversation && (
+              <div className="grid grid-cols-2 gap-2">
+                <label className="sr-only" htmlFor="assistant-name">
+                  Your name
+                </label>
+                <input
+                  id="assistant-name"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  autoComplete="name"
+                  maxLength={100}
+                  minLength={2}
+                  required
+                  placeholder="Your name"
+                  className="min-w-0 rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500"
+                />
+                <label className="sr-only" htmlFor="assistant-email">
+                  Your email
+                </label>
+                <input
+                  id="assistant-email"
+                  type="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  autoComplete="email"
+                  maxLength={254}
+                  required
+                  placeholder="Your email"
+                  className="min-w-0 rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500"
+                />
+              </div>
+            )}
+            {error && (
+              <p role="alert" className="text-xs text-rose-600">
+                {error}
+              </p>
+            )}
+            <div className="flex items-end gap-2">
+              <label className="sr-only" htmlFor="assistant-message">
+                Your question
+              </label>
+              <textarea
+                id="assistant-message"
+                value={message}
+                onChange={(event) => setMessage(event.target.value)}
+                maxLength={2000}
+                rows={2}
+                required
+                placeholder="Ask us anything..."
+                className="max-h-28 min-h-11 flex-1 resize-y rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-blue-500"
+              />
+              <button
+                type="submit"
+                disabled={isSending || !message.trim()}
+                aria-label="Send message"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-700 text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <FaPaperPlane aria-hidden="true" />
+              </button>
+            </div>
+            <p className="text-[10px] leading-4 text-slate-400">
+              Your chat is stored for up to 90 days so our support team can follow up.
+            </p>
+          </form>
+        </section>
+      )}
+
+      <button
+        type="button"
+        onClick={() => setIsOpen((open) => !open)}
+        aria-expanded={isOpen}
+        aria-label={isOpen ? "Close Sharma Technologies chat" : "Chat with Sharma Technologies"}
+        className="ml-auto flex h-14 items-center gap-3 rounded-full bg-blue-800 px-5 text-sm font-bold text-white shadow-xl transition hover:-translate-y-0.5 hover:bg-blue-900"
+      >
+        {isOpen ? <FaTimes aria-hidden="true" /> : <FaCommentDots aria-hidden="true" />}
+        <span>{isOpen ? "Close chat" : "Chat with us"}</span>
+      </button>
+    </div>
+  );
+}

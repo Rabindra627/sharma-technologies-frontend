@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
 import {
   useDashboardAccess,
   useDashboardTranslation,
@@ -191,6 +192,12 @@ export default function EnquiriesPage() {
           </div>
 
           <div className="flex items-center justify-between md:justify-end gap-3 w-full md:w-auto">
+            <Link
+              href="/dashboard/inquiries/assistant"
+              className="rounded-xl bg-blue-700 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-800"
+            >
+              Assistant & Chat Support
+            </Link>
             {/* Quick Segment Stage Filters */}
             <div className="flex p-1 bg-slate-100 dark:bg-slate-900 rounded-xl space-x-1 text-xs font-medium border border-slate-200/50 dark:border-slate-800/80">
               {["All", "Unread", "In Progress"].map((stg) => (

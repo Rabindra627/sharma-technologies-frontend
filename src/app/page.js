@@ -10,6 +10,7 @@ import OurTeamPage from "@/components/OurTeams";
 import TechTrack from "@/components/TechTrack";
 import StatsSection from "@/components/StatsSection";
 import PartnerSection from "@/components/PartnerSection";
+import SharmaChatWidget from "@/components/SharmaChatWidget";
 
 
 export default function Home(){
@@ -26,6 +27,7 @@ export default function Home(){
       <PartnerSection />
       <Contact />
       <Footer />
+      <SharmaChatWidget />
     </div>
   );
 }
