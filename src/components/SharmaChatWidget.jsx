@@ -29,18 +29,32 @@ export default function SharmaChatWidget() {
   const [error, setError] = useState("");
   const endOfMessagesRef = useRef(null);
   const recognitionRef = useRef(null);
+  const voiceBaseMessageRef = useRef("");
+  const voiceTranscriptRef = useRef("");
+  const sendVoiceOnEndRef = useRef(false);
+  const sendingRef = useRef(false);
+  const latestChatDetailsRef = useRef({ conversation, name, email });
   const [isListening, setIsListening] = useState(false);
   const [voiceError, setVoiceError] = useState("");
 
+  useEffect(() => {
+    latestChatDetailsRef.current = { conversation, name, email };
+  }, [conversation, email, name]);
+
   useEffect(
     () => () => {
+      sendVoiceOnEndRef.current = false;
       recognitionRef.current?.abort();
     },
     []
   );
 
   useEffect(() => {
-    if (!isOpen && recognitionRef.current) recognitionRef.current.stop();
+    if (!isOpen && recognitionRef.current) {
+      sendVoiceOnEndRef.current = false;
+      recognitionRef.current.abort();
+      recognitionRef.current = null;
+    }
   }, [isOpen]);
 
   useEffect(() => {
@@ -105,13 +119,15 @@ export default function SharmaChatWidget() {
     endOfMessagesRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [conversation?.messages?.length, isOpen]);
 
-  async function handleSubmit(event) {
-    event.preventDefault();
-    const text = message.trim();
-    if (!text || isSending) return;
-    if (recognitionRef.current) recognitionRef.current.stop();
+  async function sendMessage(value) {
+    const text = value.trim();
+    if (!text || sendingRef.current) return;
+    const { conversation: currentConversation, name: visitorName, email: visitorEmail } =
+      latestChatDetailsRef.current;
+    sendingRef.current = true;
     setIsSending(true);
     setError("");
+    setVoiceError("");
 
     try {
       const response = await fetch("/api/chatbot", {
@@ -120,7 +136,7 @@ export default function SharmaChatWidget() {
         credentials: "include",
         body: JSON.stringify({
           message: text,
-          ...(!conversation && { name, email }),
+          ...(!currentConversation && { name: visitorName, email: visitorEmail }),
         }),
       });
       const result = await response.json();
@@ -140,8 +156,19 @@ export default function SharmaChatWidget() {
     }
   }
 
+  async function handleSubmit(event) {
+    event.preventDefault();
+    if (recognitionRef.current) {
+      sendVoiceOnEndRef.current = true;
+      recognitionRef.current.stop();
+      return;
+    }
+    await sendMessage(message);
+  }
+
   function toggleVoiceRecognition() {
-    if (isListening) {
+    if (recognitionRef.current) {
+      sendVoiceOnEndRef.current = true;
       recognitionRef.current?.stop();
       return;
     }
@@ -156,19 +183,25 @@ export default function SharmaChatWidget() {
     const recognition = new SpeechRecognition();
     recognition.lang = navigator.language || "en-US";
     recognition.continuous = false;
-    recognition.interimResults = false;
+    recognition.interimResults = true;
     recognition.maxAlternatives = 1;
+    voiceBaseMessageRef.current = message.trim();
+    voiceTranscriptRef.current = "";
+    sendVoiceOnEndRef.current = true;
     recognition.onstart = () => {
       setIsListening(true);
       setVoiceError("");
     };
     recognition.onresult = (event) => {
-      const transcript = event.results[0]?.[0]?.transcript?.trim();
-      if (transcript) {
-        setMessage((current) =>
-          current.trim() ? `${current.trim()} ${transcript}` : transcript
-        );
-      }
+      const transcript = Array.from(event.results)
+        .map((result) => result[0]?.transcript || "")
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim();
+      voiceTranscriptRef.current = transcript;
+      setMessage(
+        [voiceBaseMessageRef.current, transcript].filter(Boolean).join(" ")
+      );
     };
     recognition.onerror = (event) => {
       const messages = {
@@ -180,11 +213,24 @@ export default function SharmaChatWidget() {
       setVoiceError(
         messages[event.error] || "Voice input could not be completed. Try again."
       );
+      sendVoiceOnEndRef.current = false;
       setIsListening(false);
     };
     recognition.onend = () => {
       setIsListening(false);
       if (recognitionRef.current === recognition) recognitionRef.current = null;
+      const transcript = voiceTranscriptRef.current.trim();
+      const shouldSend = sendVoiceOnEndRef.current;
+      sendVoiceOnEndRef.current = false;
+      if (shouldSend && transcript) {
+        const completeMessage = [voiceBaseMessageRef.current, transcript]
+          .filter(Boolean)
+          .join(" ");
+        setMessage(completeMessage);
+        void sendMessage(completeMessage);
+      } else if (shouldSend) {
+        setVoiceError("No speech was detected. Try speaking again.");
+      }
     };
 
     recognitionRef.current = recognition;
@@ -194,6 +240,7 @@ export default function SharmaChatWidget() {
     } catch (recognitionError) {
       console.error("Voice recognition could not start:", recognitionError);
       recognitionRef.current = null;
+      sendVoiceOnEndRef.current = false;
       setIsListening(false);
       setVoiceError("Voice input could not start. Please try again.");
     }
@@ -345,7 +392,7 @@ export default function SharmaChatWidget() {
             )}
             {isListening && (
               <p aria-live="polite" className="text-xs font-medium text-blue-700">
-                Listening… speak your question, then review it before sending.
+                Listening… your question will send when recording finishes.
               </p>
             )}
             {voiceError && (
@@ -361,19 +408,28 @@ export default function SharmaChatWidget() {
                 id="assistant-message"
                 value={message}
                 onChange={(event) => setMessage(event.target.value)}
+                readOnly={isListening}
                 maxLength={2000}
                 rows={2}
                 required
-                placeholder="Ask us anything..."
+                placeholder={isListening ? "Listening..." : "Ask us anything..."}
                 className="max-h-28 min-h-11 min-w-0 flex-1 resize-y rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-blue-500"
               />
               <button
                 type="button"
                 onClick={toggleVoiceRecognition}
                 disabled={isSending}
-                aria-label={isListening ? "Stop voice input" : "Start voice input"}
+                aria-label={
+                  isListening
+                    ? "Stop recording and send voice question"
+                    : "Start voice input"
+                }
                 aria-pressed={isListening}
-                title={isListening ? "Stop listening" : "Ask by voice"}
+                title={
+                  isListening
+                    ? "Stop recording and send recognized question"
+                    : "Ask by voice"
+                }
                 className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50 ${
                   isListening
                     ? "border-rose-200 bg-rose-50 text-rose-700"
