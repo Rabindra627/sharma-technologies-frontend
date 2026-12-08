@@ -8,7 +8,6 @@ import {
   MAX_BLOG_IMAGE_BYTES,
   uploadBlogImage,
 } from "@/lib/blogImageUpload";
-import { requireBlogUser } from "@/lib/blogInteractionAuth";
 import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 import Blog from "@/models/Blog";
 
@@ -20,9 +19,6 @@ function escapeRegExp(value) {
 
 export async function GET(request) {
   try {
-    const { error: authError } = await requireBlogUser(request);
-    if (authError) return authError;
-
     await connectDB();
     const { searchParams } = new URL(request.url);
     const page = Number(searchParams.get("page") || 1);
