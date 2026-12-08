@@ -5,10 +5,12 @@ export async function middleware(request) {
   const token = request.cookies.get("token")?.value;
   const path = request.nextUrl.pathname;
 
-  const isPublicPath =
-    path === "/" ||
-    path === "/login" ||
-    path === "/signup";
+  const isAuthPage =
+    path === "/" || path === "/login" || path === "/signup";
+  const isAuthDestination = path === "/login" || path === "/signup";
+  const isBlogIndex = path === "/blogs" || path === "/blogs/";
+  const isBlogDetail = path.startsWith("/blogs/") && !isBlogIndex;
+  const isPublicPath = isAuthPage || isBlogIndex || isBlogDetail;
 
   // 1. Unauthenticated users can't see protected pages
   if (!isPublicPath && !token) {
@@ -16,18 +18,16 @@ export async function middleware(request) {
   }
 
   // 2. Authenticated users shouldn't see auth pages
-  if (isPublicPath && token) {
+  if (isAuthPage && token) {
     try {
       const secret = new TextEncoder().encode(process.env.JWT_SECRET);
       const { payload } = await jwtVerify(token, secret);
 
-      // If USER → keep them on landing page, hide login/signup
-      if (payload.role === "USER") {
+      if (payload.role === "USER" && isAuthDestination) {
         return NextResponse.redirect(new URL("/", request.url));
       }
 
-      // If ADMIN → send them to dashboard
-      if (payload.role === "ADMIN") {
+      if (payload.role === "ADMIN" && isAuthDestination) {
         return NextResponse.redirect(new URL("/dashboard", request.url));
       }
     } catch (error) {
@@ -38,7 +38,7 @@ export async function middleware(request) {
   }
 
   // 3. Token verification for protected pages
-  if (token && !isPublicPath) {
+  if (token && (!isPublicPath || isBlogDetail)) {
     try {
       const secret = new TextEncoder().encode(process.env.JWT_SECRET);
       const { payload } = await jwtVerify(token, secret);
@@ -49,7 +49,7 @@ export async function middleware(request) {
       }
 
       if (
-        (path.startsWith("/blogs") ||
+        (isBlogDetail ||
          path.startsWith("/comments") ||
          path.startsWith("/ratings")) &&
         payload.role !== "USER"
@@ -58,7 +58,9 @@ export async function middleware(request) {
       }
 
     } catch (error) {
-      const response = NextResponse.redirect(new URL("/", request.url));
+      const response = isBlogDetail
+        ? NextResponse.next()
+        : NextResponse.redirect(new URL("/", request.url));
       response.cookies.delete("token");
       return response;
     }
