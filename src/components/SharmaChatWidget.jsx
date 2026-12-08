@@ -108,7 +108,7 @@ export default function SharmaChatWidget() {
     }
 
     const initialRefreshId = window.setTimeout(refreshConversation, 0);
-    const intervalId = window.setInterval(refreshConversation, 8000);
+    const intervalId = window.setInterval(refreshConversation, 2000);
     return () => {
       active = false;
       window.clearTimeout(initialRefreshId);
@@ -327,7 +327,7 @@ export default function SharmaChatWidget() {
             {conversation?.messages?.map((chatMessage, index) => (
               <div
                 key={`${chatMessage.createdAt}-${index}`}
-                className={`flex items-end gap-2 ${
+                className={`flex items-start gap-2 ${
                   chatMessage.role === "visitor" ? "justify-end" : "justify-start"
                 }`}
               >
@@ -335,7 +335,7 @@ export default function SharmaChatWidget() {
                   <ChatSupportAvatar
                     src={chatMessage.senderAvatarUrl}
                     name={chatMessage.senderName}
-                    className="mb-1 h-8 w-8"
+                    className="h-8 w-8"
                   />
                 )}
                 <div
@@ -360,8 +360,8 @@ export default function SharmaChatWidget() {
             {conversation?.supportTyping &&
               conversation.messages[conversation.messages.length - 1]?.role !==
                 "support" && (
-                <div className="flex items-end gap-2">
-                  <ChatSupportAvatar name="Support" className="mb-1 h-8 w-8" />
+                <div className="flex items-start gap-2">
+                  <ChatSupportAvatar name="Support" className="h-8 w-8" />
                   <div
                     role="status"
                     aria-label="Support is typing"

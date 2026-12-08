@@ -102,7 +102,7 @@ export default function AssistantConsole() {
     );
     const intervalId = window.setInterval(
       () => loadConversation(selectedId),
-      10000
+      2000
     );
     return () => {
       window.clearTimeout(initialLoadId);
@@ -484,7 +484,7 @@ export default function AssistantConsole() {
                   {selectedConversation.messages.map((chatMessage, index) => (
                     <div
                       key={`${chatMessage.createdAt}-${index}`}
-                      className={`flex items-end gap-2 ${
+                      className={`flex items-start gap-2 ${
                         chatMessage.role === "visitor" ? "justify-start" : "justify-end"
                       }`}
                     >
@@ -492,7 +492,7 @@ export default function AssistantConsole() {
                         <ChatSupportAvatar
                           src={chatMessage.senderAvatarUrl}
                           name={chatMessage.senderName}
-                          className="mb-1 h-9 w-9"
+                          className="h-9 w-9"
                         />
                       )}
                       <div
