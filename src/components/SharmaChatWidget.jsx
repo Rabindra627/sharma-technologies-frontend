@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { FaPaperPlane, FaRobot, FaTimes } from "react-icons/fa";
 
 function formatTime(value) {
@@ -12,6 +13,7 @@ function formatTime(value) {
 }
 
 export default function SharmaChatWidget() {
+  const reduceMotion = useReducedMotion();
   const [isOpen, setIsOpen] = useState(false);
   const [conversation, setConversation] = useState(null);
   const [name, setName] = useState("");
@@ -119,11 +121,20 @@ export default function SharmaChatWidget() {
 
   return (
     <div className="fixed bottom-5 right-5 z-[60] font-sans">
-      {isOpen && (
-        <section
-          aria-label="Sharma Technologies assistant"
-          className="mb-3 flex h-[620px] max-h-[calc(100dvh-6rem)] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl sm:w-[380px]"
-        >
+      <AnimatePresence initial={false}>
+        {isOpen && (
+          <motion.section
+            key="sharma-chat-panel"
+            aria-label="Sharma Technologies assistant"
+            initial={reduceMotion ? false : { opacity: 0, y: 18, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.98 }}
+            transition={{
+              duration: reduceMotion ? 0.12 : 0.24,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            className="mb-3 flex h-[620px] max-h-[calc(100dvh-6rem)] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl sm:w-[380px]"
+          >
           <header className="flex items-center justify-between gap-3 bg-gradient-to-r from-blue-950 via-blue-800 to-cyan-700 px-4 py-3 text-white">
             <div className="flex min-w-0 items-center gap-3">
               <Image
@@ -279,15 +290,35 @@ export default function SharmaChatWidget() {
               Your chat is stored for up to 90 days so our support team can follow up.
             </p>
           </form>
-        </section>
-      )}
+          </motion.section>
+        )}
+      </AnimatePresence>
 
-      <button
+      <motion.button
         type="button"
         onClick={() => setIsOpen((open) => !open)}
         aria-expanded={isOpen}
         aria-label={isOpen ? "Close Sharma Technologies chat" : "Chat with Sharma Technologies"}
-        className="group ml-auto flex h-16 items-center gap-3 rounded-full border border-white/30 bg-gradient-to-r from-blue-900 via-blue-800 to-blue-700 px-5 text-sm font-bold text-white shadow-2xl ring-1 ring-blue-950/10 transition duration-200 hover:-translate-y-1 hover:shadow-[0_18px_38px_rgba(30,64,175,0.4)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-300/70"
+        animate={
+          reduceMotion
+            ? undefined
+            : {
+                scale: [1, 1.025, 1],
+                boxShadow: [
+                  "0 0 0 0 rgba(34, 211, 238, 0.38), 0 12px 28px rgba(30, 64, 175, 0.34)",
+                  "0 0 0 7px rgba(34, 211, 238, 0), 0 16px 34px rgba(30, 64, 175, 0.42)",
+                  "0 0 0 0 rgba(34, 211, 238, 0), 0 12px 28px rgba(30, 64, 175, 0.34)",
+                ],
+              }
+        }
+        transition={
+          reduceMotion
+            ? undefined
+            : { duration: 2.8, repeat: Infinity, ease: "easeInOut" }
+        }
+        whileHover={reduceMotion ? undefined : { scale: 1.04, y: -3 }}
+        whileTap={reduceMotion ? undefined : { scale: 0.97 }}
+        className="group ml-auto flex h-16 items-center gap-3 rounded-full border border-white/30 bg-gradient-to-r from-blue-900 via-blue-800 to-blue-700 px-5 text-sm font-bold text-white ring-1 ring-blue-950/10 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-300/70"
       >
         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-base shadow-inner transition-colors group-hover:bg-white/25">
           {isOpen ? (
@@ -297,7 +328,7 @@ export default function SharmaChatWidget() {
           )}
         </span>
         <span className="pr-1">{isOpen ? "Close chat" : "Chat with us"}</span>
-      </button>
+      </motion.button>
     </div>
   );
 }
