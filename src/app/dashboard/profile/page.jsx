@@ -395,7 +395,7 @@ export default function ProfilePage() {
                   {profileData.firstName} {profileData.lastName}
                 </h2>
                 <span className="inline-flex items-center self-center sm:self-auto px-2.5 py-0.5 rounded-full text-xs font-semibold bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-400 border border-purple-200/40">
-                  {profileData.role}
+                  {t(profileData.role)}
                 </span>
               </div>
               

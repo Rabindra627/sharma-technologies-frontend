@@ -11,6 +11,7 @@ import {
 import toast from "react-hot-toast";
 import {
   useDashboardAccess,
+  useDashboardSettings,
   useDashboardTranslation,
 } from "@/app/dashboard/DashboardSettingsContext";
 import { translateDashboardText } from "@/lib/dashboardTranslations";
@@ -49,10 +50,7 @@ async function loadClientRecords(archived = false) {
       liaison: client.accountDirector,
       email: client.liaisonEmail,
       industry: client.industry,
-      revenue:
-        typeof client.pipelineBudget === "number"
-          ? `$${client.pipelineBudget.toLocaleString()}`
-          : `$${client.pipelineBudget}`,
+      revenue: Number(client.pipelineBudget) || 0,
       health: client.accountHealth,
       assignedUserIds: (client.assignedUserIds || []).map(String),
       archived: Boolean(client.archived),
@@ -65,6 +63,7 @@ async function loadClientRecords(archived = false) {
 export default function ClientsPage() {
   const { isAdmin } = useDashboardAccess();
   const { language, locale, t } = useDashboardTranslation();
+  const { currency } = useDashboardSettings();
   const { users: dashboardUsers, error: usersError } = useDashboardUsers();
   const [clients, setClients] = useState([]);
   const [clientAnalytics, setClientAnalytics] = useState(EMPTY_CLIENT_ANALYTICS);
@@ -86,6 +85,15 @@ export default function ClientsPage() {
   const [sortOrder, setSortOrder] = useState("asc");
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 5;
+  const formatMoney = useMemo(
+    () =>
+      new Intl.NumberFormat(locale, {
+        style: "currency",
+        currency: currency || "USD",
+        maximumFractionDigits: 0,
+      }).format,
+    [currency, locale]
+  );
 
   const syncClientRecords = async (archived = showArchived) => {
     const records = await loadClientRecords(archived);
@@ -182,7 +190,7 @@ export default function ClientsPage() {
       liaison: client.liaison,
       email: client.email,
       industry: client.industry,
-      revenue: client.revenue.replace(/[^0-9.]/g, ""),
+      revenue: String(client.revenue),
       health: client.health,
       assignedUserIds: client.assignedUserIds || [],
     });
@@ -274,7 +282,7 @@ export default function ClientsPage() {
         accountDirector: formData.liaison,
         liaisonEmail: formData.email,
         industry: formData.industry,
-        pipelineBudget: Number(formData.revenue.replace(/[^0-9.]/g, "")) || 0,
+        pipelineBudget: Number(formData.revenue) || 0,
         accountHealth: formData.health,
         assignedUserIds: formData.assignedUserIds,
       };
@@ -302,7 +310,7 @@ export default function ClientsPage() {
                   liaison: formData.liaison,
                   email: formData.email,
                   industry: formData.industry,
-                  revenue: `$${Number(formData.revenue).toLocaleString()}`,
+                  revenue: Number(formData.revenue) || 0,
                   health: formData.health,
                   assignedUserIds: formData.assignedUserIds,
                 }
@@ -327,7 +335,7 @@ export default function ClientsPage() {
             liaison: formData.liaison,
             email: formData.email,
             industry: formData.industry,
-            revenue: `$${Number(formData.revenue).toLocaleString()}`,
+            revenue: Number(formData.revenue) || 0,
             health: formData.health,
             assignedUserIds: formData.assignedUserIds,
             logoColor: gradients[Math.floor(Math.random() * gradients.length)],
@@ -369,11 +377,11 @@ export default function ClientsPage() {
       .sort((a, b) => {
         let valA =
           sortField === "revenue"
-            ? Number(a.revenue.replace(/[^\d.-]/g, ""))
+            ? Number(a.revenue)
             : a[sortField];
         let valB =
           sortField === "revenue"
-            ? Number(b.revenue.replace(/[^\d.-]/g, ""))
+            ? Number(b.revenue)
             : b[sortField];
 
         if (typeof valA === "string") {
@@ -412,11 +420,7 @@ export default function ClientsPage() {
     }
   };
 
-  const formattedPipelineRevenue = new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 0,
-  }).format(clientAnalytics.pipelineRevenue || 0);
+  const formattedPipelineRevenue = formatMoney(clientAnalytics.pipelineRevenue || 0);
   const portfolioCards = [
     {
       id: "all",
@@ -706,11 +710,11 @@ export default function ClientsPage() {
                           <span className="font-medium text-slate-700 dark:text-slate-300 block">{client.liaison}</span>
                           <span className="text-xs text-slate-400 dark:text-slate-500">{client.email}</span>
                         </td>
-                        <td className="py-4 px-6 text-slate-500 dark:text-slate-400">{client.industry}</td>
-                        <td className="py-4 px-6 font-bold text-slate-800 dark:text-slate-200">{client.revenue}</td>
+                        <td className="py-4 px-6 text-slate-500 dark:text-slate-400">{t(client.industry)}</td>
+                        <td className="py-4 px-6 font-bold text-slate-800 dark:text-slate-200">{formatMoney(client.revenue)}</td>
                         <td className="py-4 px-6">
                           <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getHealthStyle(client.health)}`}>
-                            {client.health}
+                            {t(client.health)}
                           </span>
                         </td>
                         <td
@@ -833,7 +837,7 @@ export default function ClientsPage() {
                       </div>
                       <div>
                         <span className="font-bold text-slate-800 dark:text-slate-100 block text-base leading-tight">{client.name}</span>
-                        <span className="text-xs text-slate-400 dark:text-slate-500 font-mono">{client.id} • {client.industry}</span>
+                        <span className="text-xs text-slate-400 dark:text-slate-500 font-mono">{client.id} • {t(client.industry)}</span>
                       </div>
                     </div>
 
@@ -900,7 +904,7 @@ export default function ClientsPage() {
                   <div className="flex items-center justify-between text-xs pt-1">
                     <div>
                       <span className="text-slate-400 dark:text-slate-500 block mb-0.5 font-medium">{t("LTV Revenue")}</span>
-                      <span className="text-slate-900 dark:text-slate-50 font-extrabold text-sm">{client.revenue}</span>
+                      <span className="text-slate-900 dark:text-slate-50 font-extrabold text-sm">{formatMoney(client.revenue)}</span>
                     </div>
                     <div className="text-right">
                       <span className="text-slate-400 dark:text-slate-500 block mb-1 font-medium">{t("Health Status")}</span>
@@ -1023,13 +1027,15 @@ export default function ClientsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">{t("Pipeline LTV")}</label>
+                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">{t("Pipeline LTV")} ({currency || "USD"})</label>
                   <input
-                    type="text"
+                    type="number"
                     name="revenue"
                     value={formData.revenue}
                     onChange={handleInputChange}
                     placeholder={t("e.g. 25000")}
+                    min="0"
+                    step="0.01"
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-transparent text-sm focus:outline-none focus:border-blue-500 dark:border-slate-800 dark:bg-slate-950"
                     required
                   />

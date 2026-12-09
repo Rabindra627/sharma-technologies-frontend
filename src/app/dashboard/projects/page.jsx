@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import toast from "react-hot-toast";
 import {
   useDashboardAccess,
+  useDashboardSettings,
   useDashboardTranslation,
 } from "@/app/dashboard/DashboardSettingsContext";
 import UserAssignmentPicker from "@/app/dashboard/UserAssignmentPicker";
@@ -25,7 +26,7 @@ function mapProjectRecord(project) {
     managerUserId: project.managerUserId ? String(project.managerUserId) : "",
     assignedUserIds: (project.assignedUserIds || []).map(String),
     budgetAmount,
-    budget: `$${budgetAmount.toLocaleString()}`,
+    budget: budgetAmount,
     createdAt: project.createdAt,
     updatedAt: project.updatedAt,
   };
@@ -56,6 +57,7 @@ function formatProjectDate(value, locale) {
 export default function ProjectsTablePage() {
   const { isAdmin } = useDashboardAccess();
   const { locale, t } = useDashboardTranslation();
+  const { currency } = useDashboardSettings();
   const { users: dashboardUsers, error: usersError } = useDashboardUsers();
   const [projects, setProjects] = useState([]);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -83,6 +85,15 @@ export default function ProjectsTablePage() {
   const [sortOrder, setSortOrder] = useState("asc");
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 5;
+  const formatMoney = useMemo(
+    () =>
+      new Intl.NumberFormat(locale, {
+        style: "currency",
+        currency: currency || "USD",
+        maximumFractionDigits: 2,
+      }).format,
+    [currency, locale]
+  );
 
   // New / Edit Project Form State
   const [formData, setFormData] = useState({
@@ -490,7 +501,7 @@ export default function ProjectsTablePage() {
                           )}
                         </td>
                         <td className="py-4 px-6 text-slate-600 dark:text-slate-300">{project.client || t("Internal project")}</td>
-                        <td className="py-4 px-6 font-medium text-slate-700 dark:text-slate-300">{project.budget}</td>
+                        <td className="py-4 px-6 font-medium text-slate-700 dark:text-slate-300">{formatMoney(project.budgetAmount)}</td>
                         <td className="py-4 px-6">
                           <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getStatusStyle(project.status)}`}>
                             <span className="w-1.5 h-1.5 rounded-full bg-currentColor mr-1.5 opacity-80"></span>
@@ -652,7 +663,7 @@ export default function ProjectsTablePage() {
                     </div>
                     <div>
                       <span className="text-slate-400 block mb-0.5 font-medium">{t("Budget")}</span>
-                      <span className="text-slate-900 dark:text-slate-50 font-bold text-sm">{project.budget}</span>
+                      <span className="text-slate-900 dark:text-slate-50 font-bold text-sm">{formatMoney(project.budgetAmount)}</span>
                     </div>
                     <div>
                       <span className="text-slate-400 block mb-0.5 font-medium">{t("Team")}</span>
@@ -858,7 +869,7 @@ export default function ProjectsTablePage() {
               )}
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">{t("Budget Allocation")}</label>
+                <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">{t("Budget Allocation")} ({currency || "USD"})</label>
                 <input
                   type="number"
                   name="budget"
@@ -960,7 +971,7 @@ export default function ProjectsTablePage() {
               </div>
               <div>
                 <p className="text-xs font-semibold text-slate-400">{t("Budget allocation")}</p>
-                <p className="mt-1 font-semibold text-slate-900 dark:text-slate-50">{viewingProject.budget}</p>
+                <p className="mt-1 font-semibold text-slate-900 dark:text-slate-50">{formatMoney(viewingProject.budgetAmount)}</p>
               </div>
               <div>
                 <p className="text-xs font-semibold text-slate-400">{t("Created")}</p>

@@ -656,7 +656,7 @@ function handleNotificationTabKeyDown(event, currentIndex) {
                 </h4>
 
                 <p className="text-xs text-slate-500 dark:text-slate-400 leading-none mt-0.5">
-                  {user?.role || currentUser.role}
+                  {t(user?.role || currentUser.role)}
                 </p>
               </div>
 

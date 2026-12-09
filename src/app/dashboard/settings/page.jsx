@@ -20,7 +20,7 @@ import {
 } from "@/app/dashboard/DashboardSettingsContext";
 
 export default function SettingsPage() {
-  const { t } = useDashboardTranslation();
+  const { t, locale } = useDashboardTranslation();
   const [activeSection, setActiveSection] = useState("general");
   const [isUpdating, setIsUpdating] = useState(false);
   const [themeSetting, setThemeSetting] = useState("system");
@@ -763,14 +763,14 @@ export default function SettingsPage() {
                   <div>
                     <span className="text-xs font-bold text-purple-600 dark:text-purple-400 tracking-wider uppercase">{t("Stripe subscription")}</span>
                     <h4 className="mt-1 font-bold">
-                      {billingData.subscription?.planName || "No active subscription"}
+                      {billingData.subscription?.planName || t("No active subscription")}
                     </h4>
                     <span className="text-xs text-slate-500 dark:text-slate-400">
                       {billingData.subscription
-                        ? `${billingData.subscription.status} · ${billingData.subscription.renewsAt ? `Renews ${new Date(billingData.subscription.renewsAt).toLocaleDateString(undefined, { timeZone: settingsState.timeZone })}` : "Renewal date unavailable"}`
+                        ? `${t(billingData.subscription.status.replace(/_/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase()))} · ${billingData.subscription.renewsAt ? `${t("Renews")} ${new Date(billingData.subscription.renewsAt).toLocaleDateString(locale, { timeZone: settingsState.timeZone })}` : t("Renewal date unavailable")}`
                         : billingData.configured
-                          ? "Start a subscription through Stripe Checkout."
-                          : "Stripe setup required before subscription management is available."}
+                          ? t("Start a subscription through Stripe Checkout.")
+                          : t("Stripe setup required before subscription management is available.")}
                     </span>
                   </div>
                   <div className="text-left sm:text-right shrink-0">
@@ -837,8 +837,8 @@ export default function SettingsPage() {
                         className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 p-3 text-sm dark:border-slate-800"
                       >
                         <span>
-                          {new Date(invoice.createdAt).toLocaleDateString(undefined, { timeZone: settingsState.timeZone })}
-                          <span className="ml-2 text-xs text-slate-500">{invoice.status}</span>
+                          {new Date(invoice.createdAt).toLocaleDateString(locale, { timeZone: settingsState.timeZone })}
+                          <span className="ml-2 text-xs text-slate-500">{t(invoice.status)}</span>
                         </span>
                         <span className="flex items-center gap-3">
                           <strong>{invoice.amount}</strong>

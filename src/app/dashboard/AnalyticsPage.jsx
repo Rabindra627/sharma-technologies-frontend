@@ -49,6 +49,7 @@ function TrendChart({
   rows,
   granularity,
   locale,
+  formatNumber,
   loading,
   error,
   emptyMessage,
@@ -89,8 +90,11 @@ function TrendChart({
                 tickLine={false}
                 axisLine={false}
                 tick={{ fontSize: 11 }}
+                tickFormatter={(value) => formatNumber(Number(value) || 0)}
               />
-              <Tooltip formatter={(value) => [Number(value) || 0, label]} />
+              <Tooltip
+                formatter={(value) => [formatNumber(Number(value) || 0), label]}
+              />
               <Line
                 type="monotone"
                 dataKey="count"
@@ -119,6 +123,7 @@ function DistributionChart({
   error,
   emptyMessage,
   color,
+  formatNumber,
   t,
 }) {
   return (
@@ -142,6 +147,7 @@ function DistributionChart({
               <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" />
               <XAxis
                 dataKey={categoryKey}
+                tickFormatter={(value) => t(value)}
                 tickLine={false}
                 axisLine={false}
                 tick={{ fontSize: 11 }}
@@ -152,8 +158,12 @@ function DistributionChart({
                 tickLine={false}
                 axisLine={false}
                 tick={{ fontSize: 11 }}
+                tickFormatter={(value) => formatNumber(Number(value) || 0)}
               />
-              <Tooltip formatter={(value) => [Number(value) || 0, label]} />
+              <Tooltip
+                formatter={(value) => [formatNumber(Number(value) || 0), label]}
+                labelFormatter={(value) => t(value)}
+              />
               <Bar
                 dataKey="count"
                 name={label}
@@ -223,6 +233,11 @@ export default function AnalyticsPage({ data, period, loading, error }) {
       }),
     [settings.currency, locale]
   );
+  const numberFormatter = useMemo(
+    () => new Intl.NumberFormat(locale),
+    [locale]
+  );
+  const formatNumber = numberFormatter.format;
   const projectBudgetByPeriod = data?.projectBudgetByPeriod || [];
   const budgetGranularity = data?.budgetGranularity || "day";
   const projectsByCategory = data?.projectsByCategory || [];
@@ -326,7 +341,7 @@ export default function AnalyticsPage({ data, period, loading, error }) {
           </h2>
           {!loading && !error && activities.length > 0 && (
             <span className="shrink-0 rounded-full bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
-              {activities.length} {t(activities.length === 1 ? "event" : "events")}
+              {formatNumber(activities.length)} {t(activities.length === 1 ? "event" : "events")}
             </span>
           )}
         </div>
@@ -403,6 +418,7 @@ export default function AnalyticsPage({ data, period, loading, error }) {
                 <CartesianGrid stroke="#e2e8f0" strokeDasharray="3 3" />
                 <XAxis
                   dataKey="name"
+                  tickFormatter={(value) => t(value)}
                   tickLine={false}
                   axisLine={false}
                   tick={{ fontSize: 12 }}
@@ -413,8 +429,15 @@ export default function AnalyticsPage({ data, period, loading, error }) {
                   tickLine={false}
                   axisLine={false}
                   tick={{ fontSize: 11 }}
+                  tickFormatter={(value) => formatNumber(Number(value) || 0)}
                 />
-                <Tooltip />
+                <Tooltip
+                  formatter={(value) => [
+                    formatNumber(Number(value) || 0),
+                    t("Projects"),
+                  ]}
+                  labelFormatter={(value) => t(value)}
+                />
                 <Bar
                   dataKey="total"
                   name={t("Projects")}
@@ -437,6 +460,7 @@ export default function AnalyticsPage({ data, period, loading, error }) {
           rows={data.userRegistrationsByPeriod || []}
           granularity={timeSeriesGranularity}
           locale={locale}
+          formatNumber={formatNumber}
           loading={loading}
           error={error}
           emptyMessage={t("No users joined in this period.")}
@@ -451,6 +475,7 @@ export default function AnalyticsPage({ data, period, loading, error }) {
           rows={data.inquiriesByPeriod || []}
           granularity={timeSeriesGranularity}
           locale={locale}
+          formatNumber={formatNumber}
           loading={loading}
           error={error}
           emptyMessage={t("No inquiries received in this period.")}
@@ -468,6 +493,7 @@ export default function AnalyticsPage({ data, period, loading, error }) {
           error={error}
           emptyMessage={t("No career applications in this period.")}
           color="#0ea5e9"
+          formatNumber={formatNumber}
           t={t}
         />
       )}
@@ -481,6 +507,7 @@ export default function AnalyticsPage({ data, period, loading, error }) {
           error={error}
           emptyMessage={t("No clients added in this period.")}
           color="#059669"
+          formatNumber={formatNumber}
           t={t}
         />
       )}
@@ -494,6 +521,7 @@ export default function AnalyticsPage({ data, period, loading, error }) {
           error={error}
           emptyMessage={t("No blog posts in this period.")}
           color="#d97706"
+          formatNumber={formatNumber}
           t={t}
         />
       )}

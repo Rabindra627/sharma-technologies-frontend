@@ -549,7 +549,7 @@ export default function ManageUsersPage() {
                       {t(label)}
                     </span>
                     <span className="mt-1 block truncate text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-                      {isLoading || pageError ? "—" : value.toLocaleString()}
+                      {isLoading || pageError ? "—" : value.toLocaleString(locale)}
                     </span>
                     <span className="mt-1 block truncate text-xs text-slate-500 dark:text-slate-400">
                       {t(detail)}
@@ -742,7 +742,7 @@ export default function ManageUsersPage() {
                           <span
                             className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getRoleStyle(user.role)}`}
                           >
-                            {user.role}
+                            {t(user.role)}
                           </span>
                           {user.accountType && (
                             <span className="ml-1 inline-flex items-center rounded-full border border-purple-200 bg-purple-50 px-2.5 py-0.5 text-xs font-semibold text-purple-700 dark:border-purple-900 dark:bg-purple-950/40 dark:text-purple-300">
@@ -898,7 +898,7 @@ export default function ManageUsersPage() {
                   <div>
                     <span className="text-slate-400 dark:text-slate-500 block mb-1 font-medium">{t("Role")}</span>
                     <span className={`inline-flex items-center px-2 py-0.5 rounded-full font-semibold border ${getRoleStyle(user.role)}`}>
-                      {user.role}
+                      {t(user.role)}
                     </span>
                     {user.accountType && (
                       <span className="ml-1 inline-flex items-center rounded-full border border-purple-200 bg-purple-50 px-2 py-0.5 text-[10px] font-semibold text-purple-700 dark:border-purple-900 dark:bg-purple-950/40 dark:text-purple-300">

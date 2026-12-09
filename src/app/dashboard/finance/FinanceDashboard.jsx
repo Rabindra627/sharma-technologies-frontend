@@ -268,15 +268,18 @@ export default function FinanceDashboard() {
   });
   const [csvFile, setCsvFile] = useState(null);
   const currency = data?.currency || (country === "NP" ? "NPR" : "INR");
-  const currencyLocale = country === "NP" ? "en-NP" : "en-IN";
-  const formatMoney = useCallback(
-    (value) =>
-      new Intl.NumberFormat(currencyLocale, {
+  const moneyFormatter = useMemo(
+    () =>
+      new Intl.NumberFormat(locale, {
         style: "currency",
         currency,
         maximumFractionDigits: 2,
-      }).format(Number(value) || 0),
-    [currency, currencyLocale]
+      }),
+    [currency, locale]
+  );
+  const formatMoney = useCallback(
+    (value) => moneyFormatter.format(Number(value) || 0),
+    [moneyFormatter]
   );
   const formatDate = useCallback(
     (value) =>
@@ -287,6 +290,20 @@ export default function FinanceDashboard() {
             day: "numeric",
           })
         : "—",
+    [locale]
+  );
+  const formatPeriod = useCallback((value) => {
+    const match = /^(\d{4})-(\d{2})$/.exec(value || "");
+    if (!match) return value || "—";
+
+    return new Intl.DateTimeFormat(locale, {
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1)));
+  }, [locale]);
+  const formatNumber = useCallback(
+    (value, options) => new Intl.NumberFormat(locale, options).format(value),
     [locale]
   );
   const remainingBalance = (invoice) =>
@@ -306,13 +323,13 @@ export default function FinanceDashboard() {
       setData(result.data);
     } catch (loadError) {
       if (loadError.name !== "AbortError") {
-        setError(loadError.message || "Unable to load Finance Management data.");
+        setError(t(loadError.message || "Unable to load Finance Management data."));
       }
       throw loadError;
     } finally {
       if (!signal?.aborted) setIsLoading(false);
     }
-  }, [country, period]);
+  }, [country, period, t]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -343,7 +360,7 @@ export default function FinanceDashboard() {
       setNotice(t(successText));
       return true;
     } catch (actionError) {
-      setError(actionError.message || t("Unable to save finance data."));
+      setError(t(actionError.message || "Unable to save finance data."));
       return false;
     } finally {
       setBusy("");
@@ -384,7 +401,7 @@ export default function FinanceDashboard() {
       document.body.appendChild(form);
       form.submit();
     } catch (actionError) {
-      setError(actionError.message || t("Unable to start eSewa collection."));
+      setError(t(actionError.message || "Unable to start eSewa collection."));
       setBusy("");
     }
   };
@@ -540,7 +557,14 @@ export default function FinanceDashboard() {
       await loadData();
       setNotice(t("Bank statement imported for reconciliation."));
     } catch (importError) {
-      setError(importError.message || t("Unable to import bank statement."));
+      const csvRowError = /^CSV row (\d+) has an invalid amount or direction\.$/.exec(
+        importError.message || ""
+      );
+      setError(
+        csvRowError
+          ? `${t("CSV row")} ${Number(csvRowError[1]).toLocaleString(locale)} ${t("has an invalid amount or direction.")}`
+          : t(importError.message || "Unable to import bank statement.")
+      );
     } finally {
       setBusy("");
     }
@@ -702,6 +726,8 @@ export default function FinanceDashboard() {
               data={data}
               formatMoney={formatMoney}
               formatDate={formatDate}
+              formatPeriod={formatPeriod}
+              formatNumber={formatNumber}
               period={period}
               t={t}
               onNavigate={setTab}
@@ -736,6 +762,7 @@ export default function FinanceDashboard() {
               t={t}
               formatMoney={formatMoney}
               formatDate={formatDate}
+              formatPeriod={formatPeriod}
               onCreate={handleJournalSubmit}
               onAction={runAction}
               onClosePeriod={() =>
@@ -777,6 +804,7 @@ export default function FinanceDashboard() {
               busy={busy}
               country={country}
               period={period}
+              formatPeriod={formatPeriod}
               t={t}
               formatMoney={formatMoney}
               onCreate={handleBudgetSubmit}
@@ -804,6 +832,7 @@ export default function FinanceDashboard() {
               t={t}
               formatMoney={formatMoney}
               formatDate={formatDate}
+              formatPeriod={formatPeriod}
             />
           )}
         </>
@@ -843,7 +872,7 @@ function MetricCard({ label, value, hint, icon: Icon, tone }) {
   );
 }
 
-function OverviewTab({ data, formatMoney, formatDate, period, t, onNavigate }) {
+function OverviewTab({ data, formatMoney, formatDate, formatPeriod, formatNumber, period, t, onNavigate }) {
   const kpis = data.kpis;
   const budgetMax = Math.max(
     1,
@@ -866,7 +895,7 @@ function OverviewTab({ data, formatMoney, formatDate, period, t, onNavigate }) {
         <MetricCard
           label={t("Net cash flow · MTD")}
           value={formatMoney(kpis.netCashFlowMtd)}
-          hint={`${t("YTD")} ${formatMoney(kpis.netCashFlowYtd)} · ${t("Runway")} ${kpis.runwayMonths === null ? "—" : `${kpis.runwayMonths.toFixed(1)} ${t("months")}`}`}
+          hint={`${t("YTD")} ${formatMoney(kpis.netCashFlowYtd)} · ${t("Runway")} ${kpis.runwayMonths === null ? "—" : `${formatNumber(kpis.runwayMonths, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${t("months")}`}`}
           icon={Activity}
           tone="border-blue-200 text-blue-700 hover:border-blue-300 dark:border-blue-900/60 dark:text-blue-300"
         />
@@ -908,7 +937,7 @@ function OverviewTab({ data, formatMoney, formatDate, period, t, onNavigate }) {
                   tickLine={false}
                   axisLine={false}
                   width={55}
-                  tickFormatter={(value) => new Intl.NumberFormat("en", { notation: "compact" }).format(value)}
+                  tickFormatter={(value) => new Intl.NumberFormat(locale, { notation: "compact" }).format(value)}
                 />
                 <Tooltip
                   formatter={(value, name) => [formatMoney(value), t(name)]}
@@ -928,7 +957,7 @@ function OverviewTab({ data, formatMoney, formatDate, period, t, onNavigate }) {
 
         <Panel
           title={t("Budget vs actual")}
-          description={`${t("Department spend")} · ${period}`}
+          description={`${t("Department spend")} · ${formatPeriod(period)}`}
           action={
             <button
               type="button"
@@ -962,7 +991,7 @@ function OverviewTab({ data, formatMoney, formatDate, period, t, onNavigate }) {
                     </div>
                     <div className="mt-1 flex justify-between text-[10px] text-slate-400">
                       <span>{budget.costType.toUpperCase()}</span>
-                      <span>{over ? t("Over budget") : `${Math.max(0, 100 - percent).toFixed(0)}% ${t("remaining")}`}</span>
+                      <span>{over ? t("Over budget") : `${formatNumber(Math.max(0, 100 - percent), { maximumFractionDigits: 0 })}% ${t("remaining")}`}</span>
                     </div>
                   </div>
                 );
@@ -1336,6 +1365,7 @@ function LedgerTab({
   busy,
   country,
   period,
+  formatPeriod,
   periodClosed,
   ledgerAccounts,
   t,
@@ -1365,7 +1395,7 @@ function LedgerTab({
       </Panel>
       <Panel
         title={t("Create balanced journal")}
-        description={`${t("Debits must equal credits")} · ${period}`}
+        description={`${t("Debits must equal credits")} · ${formatPeriod(period)}`}
         action={
           periodClosed ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-[10px] font-bold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
@@ -1415,7 +1445,7 @@ function LedgerTab({
       </Panel>
       <Panel
         title={t("Journal activity")}
-        description={`${t("Entries for")} ${period}`}
+        description={`${t("Entries for")} ${formatPeriod(period)}`}
         action={
           <button
             type="button"
@@ -1583,7 +1613,7 @@ function BankingTab({
   );
 }
 
-function BudgetsTab({ data, draft, setDraft, busy, country, period, t, formatMoney, onCreate }) {
+function BudgetsTab({ data, draft, setDraft, busy, country, period, formatPeriod, t, formatMoney, onCreate }) {
   return (
     <div className="space-y-4">
       <Panel title={t("Create department or project budget")} description={t("Enter monthly operating or capital budgets; compare them with posted expense journals.")}>
@@ -1596,7 +1626,7 @@ function BudgetsTab({ data, draft, setDraft, busy, country, period, t, formatMon
           <div className="sm:col-span-2 xl:col-span-5"><button type="submit" disabled={!!busy} className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-50"><Plus size={14} /> {busy === "budget" ? t("Saving...") : t("Add budget")}</button></div>
         </form>
       </Panel>
-      <Panel title={t("Budget performance")} description={`${t("Period")} ${period}`}>
+      <Panel title={t("Budget performance")} description={`${t("Period")} ${formatPeriod(period)}`}>
         {data.budgetVariance.length ? (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[620px] text-left text-xs">
@@ -1676,7 +1706,7 @@ function ComplianceTab({
   );
 }
 
-function ReportsTab({ data, summary, t, formatMoney, formatDate }) {
+function ReportsTab({ data, summary, t, formatMoney, formatDate, formatPeriod }) {
   const statements = [
     { label: t("Revenue"), amount: summary.revenue },
     { label: t("Expenses"), amount: summary.expenses },
@@ -1699,7 +1729,7 @@ function ReportsTab({ data, summary, t, formatMoney, formatDate }) {
       <p className="px-1 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
         {t("Income and expense figures cover the selected period; balance-sheet balances are cumulative posted journals through period end. Invoices and bank transactions are not automatically posted to the ledger.")}
       </p>
-      <Panel title={t("Trial balance")} description={`${t("Cumulative posted journal balances through period end")} · ${data.period}`}>
+      <Panel title={t("Trial balance")} description={`${t("Cumulative posted journal balances through period end")} · ${formatPeriod(data.period)}`}>
         {data.trialBalance.length ? (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[650px] text-left text-xs">

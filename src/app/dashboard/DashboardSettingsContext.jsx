@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import {
   getDashboardLocale,
   translateDashboardText,
@@ -217,10 +217,14 @@ export function useDashboardAccess() {
 export function useDashboardTranslation() {
   const settings = useDashboardSettings();
   const language = settings.language || "en";
+  const t = useCallback(
+    (text) => translateDashboardText(language, text),
+    [language]
+  );
 
   return {
     language,
     locale: getDashboardLocale(language),
-    t: (text) => translateDashboardText(language, text),
+    t,
   };
 }

@@ -1,3 +1,5 @@
+import financeTranslations from "./financeTranslations.js";
+
 const translations = {
   ne: {
     "Dashboard": "ड्यासबोर्ड",
@@ -719,6 +721,29 @@ const translations = {
     "Client profile updated successfully": "ग्राहक प्रोफाइल सफलतापूर्वक अद्यावधिक गरियो",
     "Technology": "प्रविधि",
     "Finance": "वित्त",
+    "ADMIN": "प्रशासक",
+    "HR": "मानव संसाधन",
+    "MANAGER": "प्रबन्धक",
+    "USER": "प्रयोगकर्ता",
+    "FINANCE": "वित्त",
+    "SALES": "बिक्री",
+    "Reviewing": "समीक्षा हुँदैछ",
+    "Rejected": "अस्वीकृत",
+    "Hired": "नियुक्त",
+    "Canceled": "रद्द गरिएको",
+    "Incomplete": "अपूर्ण",
+    "Incomplete Expired": "अपूर्ण तथा समयसीमा समाप्त",
+    "Past Due": "म्याद नाघेको",
+    "Paused": "रोकिएको",
+    "Trialing": "परीक्षण अवधिमा",
+    "Unpaid": "भुक्तानी नभएको",
+    "Uncollectible": "असुल गर्न नसकिने",
+    "Void": "रद्द",
+    "Renews": "नवीकरण हुन्छ",
+    "Renewal date unavailable": "नवीकरण मिति उपलब्ध छैन",
+    "No active subscription": "कुनै सक्रिय सदस्यता छैन",
+    "Start a subscription through Stripe Checkout.": "Stripe Checkout मार्फत सदस्यता सुरु गर्नुहोस्।",
+    "Stripe setup required before subscription management is available.": "सदस्यता व्यवस्थापन उपलब्ध हुनुअघि Stripe सेटअप आवश्यक छ।",
     "Viewing dashboard for": "यसको ड्यासबोर्ड हेर्दै:",
     "View Dashboard": "ड्यासबोर्ड हेर्नुहोस्",
     "Edit Profile": "प्रोफाइल सम्पादन गर्नुहोस्",
@@ -1550,6 +1575,29 @@ const translations = {
     "Client profile updated successfully": "ग्राहक प्रोफ़ाइल सफलतापूर्वक अपडेट हुई",
     "Technology": "प्रौद्योगिकी",
     "Finance": "वित्त",
+    "ADMIN": "व्यवस्थापक",
+    "HR": "मानव संसाधन",
+    "MANAGER": "प्रबंधक",
+    "USER": "उपयोगकर्ता",
+    "FINANCE": "वित्त",
+    "SALES": "बिक्री",
+    "Reviewing": "समीक्षाधीन",
+    "Rejected": "अस्वीकृत",
+    "Hired": "नियुक्त",
+    "Canceled": "रद्द किया गया",
+    "Incomplete": "अधूरा",
+    "Incomplete Expired": "अधूरा, समय-सीमा समाप्त",
+    "Past Due": "अतिदेय",
+    "Paused": "रुका हुआ",
+    "Trialing": "परीक्षण अवधि में",
+    "Unpaid": "अवैतनिक",
+    "Uncollectible": "अवसूलनीय",
+    "Void": "रद्द",
+    "Renews": "नवीनीकरण",
+    "Renewal date unavailable": "नवीनीकरण की तारीख उपलब्ध नहीं",
+    "No active subscription": "कोई सक्रिय सदस्यता नहीं",
+    "Start a subscription through Stripe Checkout.": "Stripe Checkout के माध्यम से सदस्यता शुरू करें।",
+    "Stripe setup required before subscription management is available.": "सदस्यता प्रबंधन उपलब्ध होने से पहले Stripe सेटअप आवश्यक है।",
     "Viewing dashboard for": "इसका डैशबोर्ड देख रहे हैं:",
     "View Dashboard": "डैशबोर्ड देखें",
     "Edit Profile": "प्रोफ़ाइल संपादित करें",
@@ -1670,5 +1718,5 @@ export function getDashboardLocale(language) {
 
 export function translateDashboardText(language, text) {
   if (language === "en" || typeof text !== "string") return text;
-  return translations[language]?.[text] || text;
+  return translations[language]?.[text] ?? financeTranslations[language]?.[text] ?? text;
 }
