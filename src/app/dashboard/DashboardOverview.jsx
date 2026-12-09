@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import AnalyticsPage from "@/app/dashboard/AnalyticsPage";
 import DashboardCards from "@/app/dashboard/DashboardCards";
+import FinanceDashboardOverview from "@/app/dashboard/FinanceDashboardOverview";
 import {
   useDashboardAccess,
   useDashboardTranslation,
@@ -10,7 +11,13 @@ import {
 
 export default function DashboardOverview() {
   const { t } = useDashboardTranslation();
-  const { isAdmin, loading: accessLoading } = useDashboardAccess();
+  const {
+    isAdmin,
+    modules = [],
+    loading: accessLoading,
+  } = useDashboardAccess();
+  const isFinanceUser =
+    !isAdmin && modules.includes("finance-management");
   const [data, setData] = useState(null);
   const [selectedPeriod, setSelectedPeriod] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -19,7 +26,7 @@ export default function DashboardOverview() {
   const period = selectedPeriod || (isAdmin ? "all" : "today");
 
   useEffect(() => {
-    if (accessLoading) return undefined;
+    if (accessLoading || isFinanceUser) return undefined;
     let active = true;
     let hasLoaded = false;
     let currentController;
@@ -91,7 +98,11 @@ export default function DashboardOverview() {
       window.removeEventListener("focus", fetchDashboardData);
       document.removeEventListener("visibilitychange", refreshWhenVisible);
     };
-  }, [period, accessLoading]);
+  }, [period, accessLoading, isFinanceUser]);
+
+  if (isFinanceUser) {
+    return <FinanceDashboardOverview />;
+  }
 
   const periodOptions = [
     { value: "all", label: t("All time") },
