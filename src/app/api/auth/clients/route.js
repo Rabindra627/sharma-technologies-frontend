@@ -16,10 +16,53 @@ export async function GET(request) {
       archived: archived ? true : { $ne: true },
       ...(access.isAdmin ? {} : { assignedUserIds: access.user._id }),
     };
-    const clients = await Client.find(filter)
-      .select("+assignedUserIds")
-      .sort({ createdAt: -1 });
-    return NextResponse.json({ success: true, data: clients }, { status: 200 });
+    const [clients, analyticsRows] = await Promise.all([
+      Client.find(filter)
+        .select("+assignedUserIds")
+        .sort({ createdAt: -1 }),
+      Client.aggregate([
+        { $match: filter },
+        {
+          $group: {
+            _id: null,
+            totalClients: { $sum: 1 },
+            pipelineRevenue: {
+              $sum: { $ifNull: ["$pipelineBudget", 0] },
+            },
+            goodAccounts: {
+              $sum: {
+                $cond: [{ $eq: ["$accountHealth", "Good"] }, 1, 0],
+              },
+            },
+            fairAccounts: {
+              $sum: {
+                $cond: [{ $eq: ["$accountHealth", "Fair"] }, 1, 0],
+              },
+            },
+            atRiskAccounts: {
+              $sum: {
+                $cond: [{ $eq: ["$accountHealth", "At Risk"] }, 1, 0],
+              },
+            },
+          },
+        },
+        { $project: { _id: 0 } },
+      ]),
+    ]);
+    return NextResponse.json(
+      {
+        success: true,
+        data: clients,
+        analytics: analyticsRows[0] || {
+          totalClients: 0,
+          pipelineRevenue: 0,
+          goodAccounts: 0,
+          fairAccounts: 0,
+          atRiskAccounts: 0,
+        },
+      },
+      { status: 200 }
+    );
   } catch (error) {
     console.error("Failed to load clients:", error);
     return NextResponse.json({ success: false, error: "Failed to load clients." }, { status: 500 });

@@ -1,6 +1,13 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import { MotionConfig, motion } from "framer-motion";
+import {
+  Building2,
+  CircleDollarSign,
+  HeartPulse,
+  TriangleAlert,
+} from "lucide-react";
 import toast from "react-hot-toast";
 import {
   useDashboardAccess,
@@ -17,6 +24,14 @@ const gradients = [
   "from-blue-500 to-indigo-600",
 ];
 
+const EMPTY_CLIENT_ANALYTICS = {
+  totalClients: 0,
+  pipelineRevenue: 0,
+  goodAccounts: 0,
+  fairAccounts: 0,
+  atRiskAccounts: 0,
+};
+
 async function loadClientRecords(archived = false) {
   const response = await fetch(`/api/auth/clients?archived=${archived}`, {
     cache: "no-store",
@@ -26,21 +41,24 @@ async function loadClientRecords(archived = false) {
   if (!response.ok || !result.success || !Array.isArray(result.data)) {
     throw new Error(result.error || "Unable to load clients.");
   }
-  return result.data.map((client, index) => ({
-    id: String(client._id),
-    name: client.companyName,
-    liaison: client.accountDirector,
-    email: client.liaisonEmail,
-    industry: client.industry,
-    revenue:
-      typeof client.pipelineBudget === "number"
-        ? `$${client.pipelineBudget.toLocaleString()}`
-        : `$${client.pipelineBudget}`,
-    health: client.accountHealth,
-    assignedUserIds: (client.assignedUserIds || []).map(String),
-    archived: Boolean(client.archived),
-    logoColor: gradients[index % gradients.length],
-  }));
+  return {
+    clients: result.data.map((client, index) => ({
+      id: String(client._id),
+      name: client.companyName,
+      liaison: client.accountDirector,
+      email: client.liaisonEmail,
+      industry: client.industry,
+      revenue:
+        typeof client.pipelineBudget === "number"
+          ? `$${client.pipelineBudget.toLocaleString()}`
+          : `$${client.pipelineBudget}`,
+      health: client.accountHealth,
+      assignedUserIds: (client.assignedUserIds || []).map(String),
+      archived: Boolean(client.archived),
+      logoColor: gradients[index % gradients.length],
+    })),
+    analytics: { ...EMPTY_CLIENT_ANALYTICS, ...result.analytics },
+  };
 }
 
 export default function ClientsPage() {
@@ -48,6 +66,7 @@ export default function ClientsPage() {
   const { t } = useDashboardTranslation();
   const { users: dashboardUsers, error: usersError } = useDashboardUsers();
   const [clients, setClients] = useState([]);
+  const [clientAnalytics, setClientAnalytics] = useState(EMPTY_CLIENT_ANALYTICS);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [showArchived, setShowArchived] = useState(false);
@@ -65,6 +84,12 @@ export default function ClientsPage() {
   const [sortOrder, setSortOrder] = useState("asc");
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 5;
+
+  const syncClientRecords = async (archived = showArchived) => {
+    const records = await loadClientRecords(archived);
+    setClients(records.clients);
+    setClientAnalytics(records.analytics);
+  };
 
   // New / Edit Form State
   const [formData, setFormData] = useState({
@@ -93,7 +118,10 @@ export default function ClientsPage() {
     let active = true;
     loadClientRecords()
       .then((records) => {
-        if (active) setClients(records);
+        if (active) {
+          setClients(records.clients);
+          setClientAnalytics(records.analytics);
+        }
       })
       .catch((error) => {
         console.error("Failed to load clients:", error);
@@ -111,7 +139,7 @@ export default function ClientsPage() {
     setIsRefreshing(true);
     setIsLoading(true);
     try {
-      setClients(await loadClientRecords(showArchived));
+      await syncClientRecords(showArchived);
       toast.success("Client hub synced successfully");
     } catch (error) {
       console.error("Failed to refresh clients:", error);
@@ -167,6 +195,7 @@ export default function ClientsPage() {
         throw new Error(result.error || "Unable to delete client.");
       }
       setClients((prev) => prev.filter((client) => client.id !== id));
+      await syncClientRecords(showArchived);
       toast.success(result.message || "Client archived.");
       setActiveMenuId(null);
     } catch (error) {
@@ -187,6 +216,7 @@ export default function ClientsPage() {
         throw new Error(result.error || "Unable to restore client.");
       }
       setClients((previous) => previous.filter((client) => client.id !== id));
+      await syncClientRecords(showArchived);
       toast.success("Client restored.");
       setActiveMenuId(null);
     } catch (error) {
@@ -199,7 +229,7 @@ export default function ClientsPage() {
     setShowArchived(archived);
     setIsLoading(true);
     try {
-      setClients(await loadClientRecords(archived));
+      await syncClientRecords(archived);
     } catch (error) {
       console.error("Failed to load archived client records:", error);
       toast.error(error.message || "Unable to load clients.");
@@ -253,6 +283,7 @@ export default function ClientsPage() {
               : client
           )
         );
+        await syncClientRecords(showArchived);
         toast.success("Client profile updated successfully");
       } else {
         const res = await fetch("/api/auth/clients", {
@@ -276,6 +307,7 @@ export default function ClientsPage() {
             logoColor: gradients[Math.floor(Math.random() * gradients.length)],
           };
           setClients([newEntry, ...clients]);
+          await syncClientRecords(showArchived);
         } else {
           throw new Error(data.error || data.message || "Failed to onboard client.");
         }
@@ -343,12 +375,68 @@ export default function ClientsPage() {
     }
   };
 
+  const formattedPipelineRevenue = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(clientAnalytics.pipelineRevenue || 0);
+  const portfolioCards = [
+    {
+      label: showArchived
+        ? "Archived clients"
+        : isAdmin
+          ? "Total clients"
+          : "Assigned clients",
+      value: clientAnalytics.totalClients,
+      detail: isAdmin ? "Across your organization" : "Assigned to your account",
+      icon: Building2,
+      iconStyle: "bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300",
+      glow: "bg-blue-400/15 group-hover:bg-blue-400/25",
+    },
+    {
+      label: showArchived ? "Archived pipeline" : "Pipeline value",
+      value: formattedPipelineRevenue,
+      detail: "Combined client pipeline budget",
+      icon: CircleDollarSign,
+      iconStyle: "bg-violet-100 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300",
+      glow: "bg-violet-400/15 group-hover:bg-violet-400/25",
+    },
+    {
+      label: "Healthy accounts",
+      value: clientAnalytics.goodAccounts + clientAnalytics.fairAccounts,
+      detail: `${clientAnalytics.goodAccounts} good · ${clientAnalytics.fairAccounts} fair`,
+      icon: HeartPulse,
+      iconStyle: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300",
+      glow: "bg-emerald-400/15 group-hover:bg-emerald-400/25",
+    },
+    {
+      label: "At-risk accounts",
+      value: clientAnalytics.atRiskAccounts,
+      detail: "Accounts requiring attention",
+      icon: TriangleAlert,
+      iconStyle: "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300",
+      glow: "bg-rose-400/15 group-hover:bg-rose-400/25",
+    },
+  ];
+
   return (
-    <div className="min-h-full bg-slate-50/50 p-0 dark:bg-slate-950 text-slate-900 dark:text-slate-50 relative selection:bg-blue-500/10">
-      <div className="w-full space-y-3">
+    <MotionConfig reducedMotion="user">
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.28, ease: "easeOut" }}
+      className="relative isolate min-h-full overflow-hidden bg-gradient-to-br from-slate-50 via-slate-50 to-blue-50/40 p-0 text-slate-900 selection:bg-blue-500/10 dark:from-slate-950 dark:via-slate-950 dark:to-blue-950/20 dark:text-slate-50"
+    >
+      <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-20 -z-10 h-72 w-72 rounded-full bg-blue-200/20 blur-3xl dark:bg-blue-900/15" />
+      <div className="w-full space-y-4">
         
         {/* Navigation / Header Layout */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+        <motion.header
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.28, delay: 0.04, ease: "easeOut" }}
+          className="flex flex-col gap-4 border-b border-slate-200/80 pb-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between"
+        >
           <div>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
               {t(showArchived ? "Archived Clients" : "Client Hub")}
@@ -360,7 +448,7 @@ export default function ClientsPage() {
             {isAdmin && <button
               onClick={toggleArchivedView}
               disabled={isLoading}
-              className="inline-flex items-center justify-center px-3 py-2.5 rounded-xl border border-slate-200 bg-white shadow-sm hover:bg-slate-50 text-xs font-semibold text-slate-600 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 disabled:opacity-50"
+              className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-600 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 active:scale-[0.98] disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:hover:border-blue-900 dark:hover:bg-blue-950/40 dark:hover:text-blue-300"
             >
               {t(showArchived ? "Active clients" : "Archived")}
             </button>}
@@ -368,24 +456,67 @@ export default function ClientsPage() {
             <button
               onClick={handleRefresh}
               disabled={isRefreshing}
-              className="inline-flex items-center justify-center p-2.5 rounded-xl border border-slate-200 bg-white shadow-sm hover:bg-slate-50 active:scale-95 transition-all text-slate-600 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 disabled:opacity-50"
+              className="group inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2.5 text-slate-600 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 active:scale-95 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:hover:border-blue-900 dark:hover:bg-blue-950/40 dark:hover:text-blue-300"
               title={t("Refresh Directory")}
             >
-              <svg className={`w-5 h-5 ${isRefreshing ? "animate-spin text-blue-500" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+              <svg className={`h-5 w-5 transition-transform duration-300 ${isRefreshing ? "animate-spin text-blue-500" : "group-hover:rotate-45"}`} fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
               </svg>
             </button>
 
             {!showArchived && <button
               onClick={handleOpenCreateModal}
-              className="inline-flex items-center justify-center gap-2 bg-slate-900 hover:bg-blue-600 dark:bg-blue-600 dark:hover:bg-blue-700 text-white font-semibold text-sm px-4 py-2.5 rounded-xl shadow-md active:scale-[0.98] transition-all flex-1 sm:flex-none"
+              className="group inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-slate-900 via-blue-800 to-blue-700 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-blue-900/15 transition-all duration-300 hover:-translate-y-0.5 hover:from-blue-700 hover:via-indigo-700 hover:to-violet-700 hover:shadow-lg hover:shadow-blue-700/25 active:translate-y-0 active:scale-[0.98] sm:flex-none"
             >
               <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM4 19.235v-.11a6.375 6.375 0 0112.75 0v.109A12.318 12.318 0 0110.374 21c-2.331 0-4.512-.645-6.374-1.766z" />
               </svg>
               <span>{t("Onboard Client")}</span>
             </button>}
-          </div>
+          </motion.header>
+
+          <motion.section
+            initial="hidden"
+            animate="show"
+            aria-label={t("Client analytics")}
+            className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+          >
+            {portfolioCards.map(({ label, value, detail, icon: Icon, iconStyle, glow }, index) => (
+              <motion.article
+                key={label}
+                variants={{
+                  hidden: { opacity: 0, y: 12 },
+                  show: {
+                    opacity: 1,
+                    y: 0,
+                    transition: { duration: 0.26, delay: index * 0.055 },
+                  },
+                }}
+                whileHover={{ y: -3 }}
+                className="group relative flex min-h-28 items-center justify-between overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-blue-50/40 p-4 shadow-sm transition-all duration-300 hover:border-blue-200 hover:shadow-xl hover:shadow-blue-100/50 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-blue-950/20 dark:hover:border-blue-900 dark:hover:shadow-blue-950/25"
+              >
+                <span aria-hidden="true" className={`pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full blur-2xl transition-all duration-500 group-hover:scale-150 ${glow}`} />
+                <div className="relative min-w-0">
+                  <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+                    {t(label)}
+                  </p>
+                  <p className="mt-1 truncate text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                    {isLoading ? "—" : value}
+                  </p>
+                  <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
+                    {t(detail)}
+                  </p>
+                </div>
+                <motion.span
+                  whileHover={{ rotate: -5, scale: 1.08 }}
+                  transition={{ type: "spring", stiffness: 350, damping: 18 }}
+                  className={`relative ml-3 grid h-11 w-11 shrink-0 place-items-center rounded-xl shadow-sm transition-shadow duration-300 group-hover:shadow-md ${iconStyle}`}
+                >
+                  <Icon size={20} aria-hidden="true" />
+                </motion.span>
+              </motion.article>
+            ))}
+          </motion.section>
         </div>
 
         {/* --- DATATABLE SEARCH & FILTER BAR --- */}
@@ -898,6 +1029,7 @@ export default function ClientsPage() {
           </div>
         </div>
       )}
-    </div>
+    </motion.div>
+    </MotionConfig>
   );
 }
