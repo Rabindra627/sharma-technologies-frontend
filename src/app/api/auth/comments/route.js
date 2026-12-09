@@ -33,13 +33,14 @@ export async function GET(request) {
       );
     }
 
-    const filter = {};
+    const baseFilter = {};
     if (!access.isAdmin) {
       const assignedBlogs = await Blog.find({
         assignedUserIds: access.user._id,
       }).select("_id");
-      filter.blog = { $in: assignedBlogs.map((blog) => blog._id) };
+      baseFilter.blog = { $in: assignedBlogs.map((blog) => blog._id) };
     }
+    const filter = { ...baseFilter };
     if (status === "visible") filter.status = { $ne: "hidden" };
     if (status === "hidden") filter.status = "hidden";
     if (search) filter.text = new RegExp(escapeRegExp(search), "i");
@@ -54,7 +55,7 @@ export async function GET(request) {
         .lean(),
       Comment.countDocuments(filter),
       Comment.aggregate([
-        { $match: filter },
+        { $match: baseFilter },
         {
           $group: {
             _id: { $ifNull: ["$status", "visible"] },

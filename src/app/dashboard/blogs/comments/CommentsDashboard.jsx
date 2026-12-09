@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { MotionConfig, motion } from "framer-motion";
 import {
   ChevronLeft,
   ChevronRight,
@@ -115,6 +116,32 @@ export default function CommentsDashboard() {
   };
 
   const totalPages = Math.max(pagination.totalPages, 1);
+  const overviewCards = [
+    {
+      status: "all",
+      label: "All comments",
+      count: counts.total,
+      icon: MessageSquare,
+      iconStyle: "bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300",
+      glow: "bg-blue-400/15 group-hover:bg-blue-400/25",
+    },
+    {
+      status: "visible",
+      label: "Visible",
+      count: counts.visible,
+      icon: Eye,
+      iconStyle: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300",
+      glow: "bg-emerald-400/15 group-hover:bg-emerald-400/25",
+    },
+    {
+      status: "hidden",
+      label: "Hidden",
+      count: counts.hidden,
+      icon: EyeOff,
+      iconStyle: "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300",
+      glow: "bg-amber-400/15 group-hover:bg-amber-400/25",
+    },
+  ];
 
   return (
     <main className="min-w-0 space-y-6 p-1 text-slate-900 dark:text-slate-50 sm:p-2">
@@ -141,23 +168,73 @@ export default function CommentsDashboard() {
         </button>
       </header>
 
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {[
-          ["All comments", counts.total],
-          ["Visible", counts.visible],
-          ["Hidden", counts.hidden],
-        ].map(([label, count]) => (
-          <div
-            key={label}
-            className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
-          >
-            <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
-              {t(label)}
-            </p>
-            <p className="mt-1 text-2xl font-bold">{count}</p>
-          </div>
-        ))}
-      </section>
+      <MotionConfig reducedMotion="user">
+        <motion.section
+          initial="hidden"
+          animate="show"
+          aria-label={t("Comment overview")}
+          className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+        >
+          {overviewCards.map(
+            ({ status: cardStatus, label, count, icon: Icon, iconStyle, glow }, index) => (
+              <motion.button
+                key={cardStatus}
+                type="button"
+                onClick={() => {
+                  setStatus(cardStatus);
+                  setPage(1);
+                }}
+                disabled={isLoading || Boolean(loadError)}
+                aria-pressed={status === cardStatus}
+                variants={{
+                  hidden: { opacity: 0, y: 12 },
+                  show: {
+                    opacity: 1,
+                    y: 0,
+                    transition: { duration: 0.26, delay: index * 0.06 },
+                  },
+                }}
+                whileHover={{ y: -3 }}
+                whileTap={{ scale: 0.99 }}
+                className={`group relative flex min-h-28 items-center justify-between overflow-hidden rounded-2xl border bg-gradient-to-br from-white via-white to-blue-50/40 p-4 text-left shadow-sm transition-all duration-300 hover:border-blue-200 hover:shadow-xl hover:shadow-blue-100/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70 dark:from-slate-900 dark:via-slate-900 dark:to-blue-950/20 dark:hover:border-blue-900 dark:hover:shadow-blue-950/25 dark:focus-visible:ring-offset-slate-950 ${
+                  status === cardStatus
+                    ? "border-blue-400 ring-2 ring-blue-500/20 dark:border-blue-700"
+                    : "border-slate-200/80 dark:border-slate-800"
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full blur-2xl transition-all duration-500 group-hover:scale-150 ${glow}`}
+                />
+                <span className="relative min-w-0">
+                  <span className="block text-sm font-medium text-slate-500 dark:text-slate-400">
+                    {t(label)}
+                  </span>
+                  <span className="mt-1 block text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                    {isLoading || loadError ? "—" : count.toLocaleString()}
+                  </span>
+                  <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">
+                    {t(
+                      cardStatus === "all"
+                        ? "Across your authorized blog comments"
+                        : cardStatus === "visible"
+                          ? "Currently displayed to readers"
+                          : "Hidden from public view"
+                    )}
+                  </span>
+                </span>
+                <motion.span
+                  whileHover={{ rotate: -5, scale: 1.08 }}
+                  transition={{ type: "spring", stiffness: 350, damping: 18 }}
+                  className={`relative ml-3 grid h-11 w-11 shrink-0 place-items-center rounded-xl shadow-sm transition-shadow duration-300 group-hover:shadow-md ${iconStyle}`}
+                >
+                  <Icon size={20} aria-hidden="true" />
+                </motion.span>
+              </motion.button>
+            )
+          )}
+        </motion.section>
+      </MotionConfig>
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-col gap-3 border-b border-slate-100 p-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
