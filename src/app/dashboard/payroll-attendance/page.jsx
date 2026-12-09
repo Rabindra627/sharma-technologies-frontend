@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { MotionConfig, motion } from "framer-motion";
 import {
   CalendarCheck2,
@@ -17,6 +17,11 @@ import {
   WalletCards,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import {
+  useDashboardSettings,
+  useDashboardTranslation,
+} from "@/app/dashboard/DashboardSettingsContext";
+import { translateDashboardText } from "@/lib/dashboardTranslations";
 
 const ATTENDANCE_STATUSES = [
   ["present", "Present"],
@@ -63,14 +68,48 @@ async function loadReportData(url) {
   return { data: result.data, analytics: result.analytics };
 }
 
-function displayAmount(value) {
-  return Number(value || 0).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+function formatLocaleDate(value, locale) {
+  if (!value) return "—";
+  return new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  }).format(new Date(`${value}T00:00:00.000Z`));
 }
 
-function AnalyticsCard({ card, isActive, isLoading, onClick, index }) {
+function formatLocalePeriod(value, locale) {
+  if (!value) return "—";
+  return new Intl.DateTimeFormat(locale, {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${value}-01T00:00:00.000Z`));
+}
+
+function formatLocaleTime(value, locale) {
+  if (!value) return "—";
+  const [hours, minutes] = value.split(":").map(Number);
+  return new Intl.DateTimeFormat(locale, {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(2000, 0, 1, hours, minutes)));
+}
+
+function translateAttendanceStatus(status, t) {
+  const label = ATTENDANCE_STATUSES.find(([value]) => value === status)?.[1] || status;
+  return t(label);
+}
+
+function AnalyticsCard({
+  card,
+  isActive,
+  isLoading,
+  onClick,
+  index,
+  locale,
+  amountFormatter,
+  t,
+}) {
   const Icon = card.icon;
   return (
     <motion.button
@@ -95,13 +134,15 @@ function AnalyticsCard({ card, isActive, isLoading, onClick, index }) {
       />
       <span className="relative min-w-0">
         <span className="block truncate text-sm font-medium text-slate-500 dark:text-slate-400">
-          {card.label}
+          {t(card.label)}
         </span>
         <span className="mt-1 block truncate text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-          {card.format === "amount" ? displayAmount(card.value) : Number(card.value || 0).toLocaleString()}
+          {card.format === "amount"
+            ? amountFormatter.format(Number(card.value || 0))
+            : Number(card.value || 0).toLocaleString(locale)}
         </span>
         <span className="mt-1 block truncate text-xs text-slate-500 dark:text-slate-400">
-          {card.detail}
+          {t(card.detail)}
         </span>
       </span>
       <motion.span
@@ -116,6 +157,24 @@ function AnalyticsCard({ card, isActive, isLoading, onClick, index }) {
 }
 
 export default function PayrollAttendancePage() {
+  const settings = useDashboardSettings();
+  const { language, locale, t } = useDashboardTranslation();
+  const currency = ["USD", "EUR", "GBP", "NPR"].includes(settings.currency)
+    ? settings.currency
+    : "USD";
+  const amountFormatter = useMemo(
+    () =>
+      new Intl.NumberFormat(locale, {
+        style: "currency",
+        currency,
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }),
+    [currency, locale]
+  );
+  const currencySymbol =
+    amountFormatter.formatToParts(0).find((part) => part.type === "currency")?.value ||
+    currency;
   const [activeTab, setActiveTab] = useState("attendance");
   const [employees, setEmployees] = useState([]);
   const [payroll, setPayroll] = useState([]);
@@ -164,11 +223,11 @@ export default function PayrollAttendancePage() {
       setEmployees(await loadData("/api/auth/payroll-attendance/employees"));
     } catch (error) {
       console.error("Failed to load payroll employee options:", error);
-      toast.error(error.message || "Unable to load employees.");
+      toast.error(translateDashboardText(language, error.message || "Unable to load employees."));
     } finally {
       setIsLoadingEmployees(false);
     }
-  }, []);
+  }, [language]);
 
   const refreshPayroll = useCallback(async (period = payPeriod) => {
     try {
@@ -179,11 +238,13 @@ export default function PayrollAttendancePage() {
       setPayrollAnalytics(report.analytics);
     } catch (error) {
       console.error("Failed to load payroll records:", error);
-      toast.error(error.message || "Unable to load payroll records.");
+      toast.error(
+        translateDashboardText(language, error.message || "Unable to load payroll records.")
+      );
     } finally {
       setIsLoadingPayroll(false);
     }
-  }, [payPeriod]);
+  }, [language, payPeriod]);
 
   const refreshAttendance = useCallback(async (date = attendanceDate) => {
     try {
@@ -194,11 +255,13 @@ export default function PayrollAttendancePage() {
       setAttendanceAnalytics(report.analytics);
     } catch (error) {
       console.error("Failed to load attendance records:", error);
-      toast.error(error.message || "Unable to load attendance records.");
+      toast.error(
+        translateDashboardText(language, error.message || "Unable to load attendance records.")
+      );
     } finally {
       setIsLoadingAttendance(false);
     }
-  }, [attendanceDate]);
+  }, [attendanceDate, language]);
 
   useEffect(() => {
     let active = true;
@@ -208,7 +271,11 @@ export default function PayrollAttendancePage() {
       })
       .catch((error) => {
         console.error("Failed to load payroll employee options:", error);
-        if (active) toast.error(error.message || "Unable to load employees.");
+        if (active) {
+          toast.error(
+            translateDashboardText(language, error.message || "Unable to load employees.")
+          );
+        }
       })
       .finally(() => {
         if (active) setIsLoadingEmployees(false);
@@ -216,7 +283,7 @@ export default function PayrollAttendancePage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [language]);
 
   useEffect(() => {
     let active = true;
@@ -229,7 +296,14 @@ export default function PayrollAttendancePage() {
       })
       .catch((error) => {
         console.error("Failed to load payroll records:", error);
-        if (active) toast.error(error.message || "Unable to load payroll records.");
+        if (active) {
+          toast.error(
+            translateDashboardText(
+              language,
+              error.message || "Unable to load payroll records."
+            )
+          );
+        }
       })
       .finally(() => {
         if (active) setIsLoadingPayroll(false);
@@ -237,7 +311,7 @@ export default function PayrollAttendancePage() {
     return () => {
       active = false;
     };
-  }, [payPeriod]);
+  }, [language, payPeriod]);
 
   useEffect(() => {
     let active = true;
@@ -250,7 +324,14 @@ export default function PayrollAttendancePage() {
       })
       .catch((error) => {
         console.error("Failed to load attendance records:", error);
-        if (active) toast.error(error.message || "Unable to load attendance records.");
+        if (active) {
+          toast.error(
+            translateDashboardText(
+              language,
+              error.message || "Unable to load attendance records."
+            )
+          );
+        }
       })
       .finally(() => {
         if (active) setIsLoadingAttendance(false);
@@ -258,7 +339,7 @@ export default function PayrollAttendancePage() {
     return () => {
       active = false;
     };
-  }, [attendanceDate]);
+  }, [attendanceDate, language]);
 
   const resetPayrollForm = () => {
     setEditingPayrollId(null);
@@ -304,13 +385,13 @@ export default function PayrollAttendancePage() {
       );
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.error || "Unable to save payroll.");
-      toast.success(result.message || "Payroll saved.");
+      toast.success(t(result.message || "Payroll saved."));
       setPayPeriod(payrollForm.payPeriod);
       setPayrollFilter("all");
       resetPayrollForm();
       await refreshPayroll(payrollForm.payPeriod);
     } catch (error) {
-      toast.error(error.message || "Unable to save payroll.");
+      toast.error(t(error.message || "Unable to save payroll."));
     } finally {
       setIsSaving(false);
     }
@@ -326,10 +407,10 @@ export default function PayrollAttendancePage() {
       });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.error || "Unable to update payroll.");
-      toast.success(result.message || "Payroll marked as paid.");
+      toast.success(t(result.message || "Payroll marked as paid."));
       await refreshPayroll();
     } catch (error) {
-      toast.error(error.message || "Unable to update payroll.");
+      toast.error(t(error.message || "Unable to update payroll."));
     }
   };
 
@@ -364,13 +445,13 @@ export default function PayrollAttendancePage() {
       );
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.error || "Unable to save attendance.");
-      toast.success(result.message || "Attendance saved.");
+      toast.success(t(result.message || "Attendance saved."));
       setAttendanceDate(attendanceForm.date);
       setAttendanceFilter("all");
       resetAttendanceForm();
       await refreshAttendance(attendanceForm.date);
     } catch (error) {
-      toast.error(error.message || "Unable to save attendance.");
+      toast.error(t(error.message || "Unable to save attendance."));
     } finally {
       setIsSaving(false);
     }
@@ -496,18 +577,18 @@ export default function PayrollAttendancePage() {
 
   return (
     <MotionConfig reducedMotion="user">
-    <main className="space-y-6 p-4 sm:p-6 lg:p-8">
+    <main lang={language} className="space-y-6 p-4 sm:p-6 lg:p-8">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex items-center gap-2 text-sm font-medium text-indigo-600 dark:text-indigo-400">
             <WalletCards size={16} aria-hidden="true" />
-            HR workspace
+            {t("HR workspace")}
           </div>
           <h1 className="mt-2 text-2xl font-bold text-slate-900 dark:text-white">
-            Payroll &amp; Attendance
+            {t("Payroll & Attendance")}
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Record daily attendance and manage monthly payroll securely.
+            {t("Record daily attendance and manage monthly payroll securely.")}
           </p>
         </div>
         <button
@@ -523,11 +604,11 @@ export default function PayrollAttendancePage() {
           className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
         >
           <RefreshCw size={16} aria-hidden="true" />
-          Refresh
+          {t("Refresh")}
         </button>
       </header>
 
-      <div className="flex gap-2 border-b border-slate-200 dark:border-slate-800" role="tablist" aria-label="HR records">
+      <div className="flex gap-2 border-b border-slate-200 dark:border-slate-800" role="tablist" aria-label={t("HR records")}>
         {[
           ["attendance", "Attendance", CalendarCheck2],
           ["payroll", "Payroll", WalletCards],
@@ -545,7 +626,7 @@ export default function PayrollAttendancePage() {
             }`}
           >
             <Icon size={16} aria-hidden="true" />
-            {label}
+            {t(label)}
           </button>
         ))}
       </div>
@@ -553,7 +634,7 @@ export default function PayrollAttendancePage() {
       {activeTab === "attendance" ? (
         <section className="space-y-5">
           <motion.section
-            aria-label="Attendance overview"
+            aria-label={t("Attendance overview")}
             className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6"
           >
             {attendanceOverviewCards.map((card, index) => (
@@ -564,6 +645,9 @@ export default function PayrollAttendancePage() {
                 isActive={attendanceFilter === card.id}
                 isLoading={isLoadingAttendance}
                 onClick={() => setAttendanceFilter(card.id)}
+                locale={locale}
+                amountFormatter={amountFormatter}
+                t={t}
               />
             ))}
           </motion.section>
@@ -574,49 +658,49 @@ export default function PayrollAttendancePage() {
             <div className="mb-4 flex items-center gap-2">
               <Clock3 size={18} className="text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
               <h2 className="font-semibold text-slate-900 dark:text-white">
-                {editingAttendanceId ? "Update attendance" : "Record attendance"}
+                {t(editingAttendanceId ? "Update attendance" : "Record attendance")}
               </h2>
             </div>
             {!employeesReady ? (
               <p className="text-sm text-slate-500">
-                {isLoadingEmployees ? "Loading employees..." : "Add an employee before recording attendance."}
+                {t(isLoadingEmployees ? "Loading employees..." : "Add an employee before recording attendance.")}
               </p>
             ) : (
               <>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
                   <label className="space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300">
-                    Employee
+                    {t("Employee")}
                     <select required value={attendanceForm.employeeId || employees[0]?._id || ""} onChange={(event) => setAttendanceForm((form) => ({ ...form, employeeId: event.target.value }))} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
                       {employees.map((employee) => <option key={employee._id} value={employee._id}>{employee.employeeCode} · {employee.fullName}</option>)}
                     </select>
                   </label>
                   <label className="space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300">
-                    Date
+                    {t("Date")}
                     <input required type="date" value={attendanceForm.date} onChange={(event) => setAttendanceForm((form) => ({ ...form, date: event.target.value }))} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
                   </label>
                   <label className="space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300">
-                    Status
+                    {t("Status")}
                     <select value={attendanceForm.status} onChange={(event) => setAttendanceForm((form) => ({ ...form, status: event.target.value }))} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
-                      {ATTENDANCE_STATUSES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                      {ATTENDANCE_STATUSES.map(([value, label]) => <option key={value} value={value}>{t(label)}</option>)}
                     </select>
                   </label>
                   <label className="space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300">
-                    Check in
+                    {t("Check in")}
                     <input type="time" value={attendanceForm.checkIn} onChange={(event) => setAttendanceForm((form) => ({ ...form, checkIn: event.target.value }))} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
                   </label>
                   <label className="space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300">
-                    Check out
+                    {t("Check out")}
                     <input type="time" value={attendanceForm.checkOut} onChange={(event) => setAttendanceForm((form) => ({ ...form, checkOut: event.target.value }))} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
                   </label>
                 </div>
                 <label className="mt-4 block space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300">
-                  Notes
+                  {t("Notes")}
                   <input value={attendanceForm.notes} onChange={(event) => setAttendanceForm((form) => ({ ...form, notes: event.target.value }))} maxLength={500} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
                 </label>
                 <div className="mt-4 flex justify-end gap-2">
-                  {editingAttendanceId && <button type="button" onClick={resetAttendanceForm} className="rounded-lg border border-slate-200 px-4 py-2 text-sm dark:border-slate-700 dark:text-slate-200">Cancel edit</button>}
+                  {editingAttendanceId && <button type="button" onClick={resetAttendanceForm} className="rounded-lg border border-slate-200 px-4 py-2 text-sm dark:border-slate-700 dark:text-slate-200">{t("Cancel edit")}</button>}
                   <button disabled={isSaving} type="submit" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
-                    {isSaving ? "Saving..." : editingAttendanceId ? "Save attendance" : "Record attendance"}
+                    {t(isSaving ? "Saving..." : editingAttendanceId ? "Save attendance" : "Record attendance")}
                   </button>
                 </div>
               </>
@@ -626,10 +710,12 @@ export default function PayrollAttendancePage() {
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
             <div className="flex flex-col gap-3 border-b border-slate-200 p-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="font-semibold text-slate-900 dark:text-white">Attendance records</h2>
-                <p className="text-sm text-slate-500 dark:text-slate-400">One record per employee per day.</p>
+                <h2 className="font-semibold text-slate-900 dark:text-white">{t("Attendance records")}</h2>
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  {t("One record per employee per day.")} · {formatLocaleDate(attendanceDate, locale)}
+                </p>
               </div>
-              <input aria-label="Filter attendance by date" type="date" value={attendanceDate} onChange={(event) => { setAttendanceDate(event.target.value); setAttendanceFilter("all"); }} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
+              <input aria-label={t("Filter attendance by date")} type="date" value={attendanceDate} onChange={(event) => { setAttendanceDate(event.target.value); setAttendanceFilter("all"); }} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
             </div>
             <div className="overflow-x-auto">
               <motion.table
@@ -640,23 +726,23 @@ export default function PayrollAttendancePage() {
                 className="w-full min-w-[650px] text-left text-sm"
               >
                 <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-950 dark:text-slate-400">
-                  <tr><th className="px-4 py-3">Employee</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Check in</th><th className="px-4 py-3">Check out</th><th className="px-4 py-3">Notes</th><th className="px-4 py-3 text-right">Action</th></tr>
+                  <tr><th className="px-4 py-3">{t("Employee")}</th><th className="px-4 py-3">{t("Status")}</th><th className="px-4 py-3">{t("Check in")}</th><th className="px-4 py-3">{t("Check out")}</th><th className="px-4 py-3">{t("Notes")}</th><th className="px-4 py-3 text-right">{t("Action")}</th></tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {isLoadingAttendance ? (
-                    <tr><td colSpan="6" className="px-4 py-10 text-center text-slate-500">Loading attendance...</td></tr>
+                    <tr><td colSpan="6" className="px-4 py-10 text-center text-slate-500">{t("Loading attendance...")}</td></tr>
                   ) : visibleAttendance.length ? visibleAttendance.map((record) => (
                     <tr key={record._id} className="text-slate-700 dark:text-slate-300">
-                      <td className="px-4 py-3"><p className="font-medium text-slate-900 dark:text-white">{record.employeeId?.fullName || "Employee"}</p><p className="text-xs text-slate-500">{record.employeeId?.employeeCode}</p></td>
-                      <td className="px-4 py-3 capitalize">{record.status.replace("-", " ")}</td>
-                      <td className="px-4 py-3">{record.checkIn || "—"}</td>
-                      <td className="px-4 py-3">{record.checkOut || "—"}</td>
+                      <td className="px-4 py-3"><p className="font-medium text-slate-900 dark:text-white">{record.employeeId?.fullName || t("Employee")}</p><p className="text-xs text-slate-500">{record.employeeId?.employeeCode}</p></td>
+                      <td className="px-4 py-3">{translateAttendanceStatus(record.status, t)}</td>
+                      <td className="px-4 py-3">{formatLocaleTime(record.checkIn, locale)}</td>
+                      <td className="px-4 py-3">{formatLocaleTime(record.checkOut, locale)}</td>
                       <td className="max-w-48 truncate px-4 py-3">{record.notes || "—"}</td>
-                      <td className="px-4 py-3 text-right"><button type="button" onClick={() => editAttendance(record)} className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950"><Pencil size={14} aria-hidden="true" />Edit</button></td>
+                      <td className="px-4 py-3 text-right"><button type="button" onClick={() => editAttendance(record)} className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950"><Pencil size={14} aria-hidden="true" />{t("Edit")}</button></td>
                     </tr>
                   )) : (
                     <tr><td colSpan="6" className="px-4 py-10 text-center text-slate-500">
-                      {attendance.length ? "No attendance records match this card." : "No attendance records for this date."}
+                      {t(attendance.length ? "No attendance records match this card." : "No attendance records for this date.")}
                     </td></tr>
                   )}
                 </tbody>
@@ -667,7 +753,7 @@ export default function PayrollAttendancePage() {
       ) : (
         <section className="space-y-5">
           <motion.section
-            aria-label="Payroll overview"
+            aria-label={t("Payroll overview")}
             className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
           >
             {payrollOverviewCards.map((card, index) => (
@@ -678,6 +764,9 @@ export default function PayrollAttendancePage() {
                 isActive={payrollFilter === card.id}
                 isLoading={isLoadingPayroll}
                 onClick={() => setPayrollFilter(card.id)}
+                locale={locale}
+                amountFormatter={amountFormatter}
+                t={t}
               />
             ))}
           </motion.section>
@@ -688,39 +777,39 @@ export default function PayrollAttendancePage() {
             <div className="mb-4 flex items-center gap-2">
               <WalletCards size={18} className="text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
               <h2 className="font-semibold text-slate-900 dark:text-white">
-                {editingPayrollId ? "Update draft payroll" : "Create payroll record"}
+                {t(editingPayrollId ? "Update draft payroll" : "Create payroll record")}
               </h2>
             </div>
             {!employeesReady ? (
               <p className="text-sm text-slate-500">
-                {isLoadingEmployees ? "Loading employees..." : "Add an employee before creating payroll."}
+                {t(isLoadingEmployees ? "Loading employees..." : "Add an employee before creating payroll.")}
               </p>
             ) : (
               <>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   <label className="space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300">
-                    Employee
+                    {t("Employee")}
                     <select required value={payrollForm.employeeId || employees[0]?._id || ""} onChange={(event) => setPayrollForm((form) => ({ ...form, employeeId: event.target.value }))} disabled={Boolean(editingPayrollId)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 disabled:opacity-70 dark:border-slate-700 dark:bg-slate-950 dark:text-white">
                       {employees.map((employee) => <option key={employee._id} value={employee._id}>{employee.employeeCode} · {employee.fullName}</option>)}
                     </select>
                   </label>
                   <label className="space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300">
-                    Pay period
+                    {t("Pay period")}
                     <input required type="month" value={payrollForm.payPeriod} onChange={(event) => setPayrollForm((form) => ({ ...form, payPeriod: event.target.value }))} disabled={Boolean(editingPayrollId)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 disabled:opacity-70 dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
                   </label>
                   <label className="space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300">
-                    Gross pay
+                    {t("Gross pay")} ({currencySymbol} {currency})
                     <input required min="0" step="0.01" type="number" value={payrollForm.grossAmount} onChange={(event) => setPayrollForm((form) => ({ ...form, grossAmount: event.target.value }))} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
                   </label>
                   <label className="space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300">
-                    Deductions
+                    {t("Deductions")} ({currencySymbol} {currency})
                     <input min="0" step="0.01" type="number" value={payrollForm.deductions} onChange={(event) => setPayrollForm((form) => ({ ...form, deductions: event.target.value }))} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
                   </label>
                 </div>
                 <div className="mt-4 flex justify-end gap-2">
-                  {editingPayrollId && <button type="button" onClick={resetPayrollForm} className="rounded-lg border border-slate-200 px-4 py-2 text-sm dark:border-slate-700 dark:text-slate-200">Cancel edit</button>}
+                  {editingPayrollId && <button type="button" onClick={resetPayrollForm} className="rounded-lg border border-slate-200 px-4 py-2 text-sm dark:border-slate-700 dark:text-slate-200">{t("Cancel edit")}</button>}
                   <button disabled={isSaving} type="submit" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
-                    {isSaving ? "Saving..." : editingPayrollId ? "Save payroll" : "Create draft"}
+                    {t(isSaving ? "Saving..." : editingPayrollId ? "Save payroll" : "Create draft")}
                   </button>
                 </div>
               </>
@@ -730,10 +819,12 @@ export default function PayrollAttendancePage() {
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
             <div className="flex flex-col gap-3 border-b border-slate-200 p-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="font-semibold text-slate-900 dark:text-white">Payroll records</h2>
-                <p className="text-sm text-slate-500 dark:text-slate-400">Amounts are stored separately from employee profiles.</p>
+                <h2 className="font-semibold text-slate-900 dark:text-white">{t("Payroll records")}</h2>
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  {t("Amounts are stored separately from employee profiles.")} · {formatLocalePeriod(payPeriod, locale)}
+                </p>
               </div>
-              <input aria-label="Filter payroll by period" type="month" value={payPeriod} onChange={(event) => { setPayPeriod(event.target.value); setPayrollFilter("all"); }} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
+              <input aria-label={t("Filter payroll by period")} type="month" value={payPeriod} onChange={(event) => { setPayPeriod(event.target.value); setPayrollFilter("all"); }} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
             </div>
             <div className="overflow-x-auto">
               <motion.table
@@ -744,31 +835,31 @@ export default function PayrollAttendancePage() {
                 className="w-full min-w-[780px] text-left text-sm"
               >
                 <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-950 dark:text-slate-400">
-                  <tr><th className="px-4 py-3">Employee</th><th className="px-4 py-3">Period</th><th className="px-4 py-3">Gross</th><th className="px-4 py-3">Deductions</th><th className="px-4 py-3">Net pay</th><th className="px-4 py-3">Status</th><th className="px-4 py-3 text-right">Action</th></tr>
+                  <tr><th className="px-4 py-3">{t("Employee")}</th><th className="px-4 py-3">{t("Period")}</th><th className="px-4 py-3">{t("Gross")} ({currency})</th><th className="px-4 py-3">{t("Deductions")} ({currency})</th><th className="px-4 py-3">{t("Net pay")} ({currency})</th><th className="px-4 py-3">{t("Status")}</th><th className="px-4 py-3 text-right">{t("Action")}</th></tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {isLoadingPayroll ? (
-                    <tr><td colSpan="7" className="px-4 py-10 text-center text-slate-500">Loading payroll...</td></tr>
+                    <tr><td colSpan="7" className="px-4 py-10 text-center text-slate-500">{t("Loading payroll...")}</td></tr>
                   ) : visiblePayroll.length ? visiblePayroll.map((record) => (
                     <tr key={record._id} className="text-slate-700 dark:text-slate-300">
-                      <td className="px-4 py-3"><p className="font-medium text-slate-900 dark:text-white">{record.employeeId?.fullName || "Employee"}</p><p className="text-xs text-slate-500">{record.employeeId?.employeeCode}</p></td>
-                      <td className="px-4 py-3">{record.payPeriod}</td>
-                      <td className="px-4 py-3">{displayAmount(record.grossAmount)}</td>
-                      <td className="px-4 py-3">{displayAmount(record.deductions)}</td>
-                      <td className="px-4 py-3 font-semibold">{displayAmount(record.netAmount)}</td>
-                      <td className="px-4 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-medium ${record.status === "paid" ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" : "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300"}`}>{record.status}</span></td>
+                      <td className="px-4 py-3"><p className="font-medium text-slate-900 dark:text-white">{record.employeeId?.fullName || t("Employee")}</p><p className="text-xs text-slate-500">{record.employeeId?.employeeCode}</p></td>
+                      <td className="px-4 py-3">{formatLocalePeriod(record.payPeriod, locale)}</td>
+                      <td className="px-4 py-3">{amountFormatter.format(Number(record.grossAmount || 0))}</td>
+                      <td className="px-4 py-3">{amountFormatter.format(Number(record.deductions || 0))}</td>
+                      <td className="px-4 py-3 font-semibold">{amountFormatter.format(Number(record.netAmount || 0))}</td>
+                      <td className="px-4 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-medium ${record.status === "paid" ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" : "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300"}`}>{t(record.status === "paid" ? "Paid" : "Draft")}</span></td>
                       <td className="px-4 py-3 text-right">
                         {record.status === "draft" ? (
                           <div className="inline-flex gap-1">
-                            <button type="button" onClick={() => editPayroll(record)} className="rounded-md px-2 py-1 font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950">Edit</button>
-                            <button type="button" onClick={() => markPayrollPaid(record)} className="rounded-md px-2 py-1 font-medium text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950">Mark paid</button>
+                            <button type="button" onClick={() => editPayroll(record)} className="rounded-md px-2 py-1 font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950">{t("Edit")}</button>
+                            <button type="button" onClick={() => markPayrollPaid(record)} className="rounded-md px-2 py-1 font-medium text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950">{t("Mark paid")}</button>
                           </div>
-                        ) : <span className="text-xs text-slate-500">Completed</span>}
+                        ) : <span className="text-xs text-slate-500">{t("Completed")}</span>}
                       </td>
                     </tr>
                   )) : (
                     <tr><td colSpan="7" className="px-4 py-10 text-center text-slate-500">
-                      {payroll.length ? "No payroll records match this card." : "No payroll records for this period."}
+                      {t(payroll.length ? "No payroll records match this card." : "No payroll records for this period.")}
                     </td></tr>
                   )}
                 </tbody>

@@ -102,6 +102,9 @@ export function DashboardSettingsProvider({ children }) {
             language: ["en", "ne", "hi"].includes(result.language)
               ? result.language
               : "en",
+            currency: ["USD", "EUR", "GBP", "NPR"].includes(result.currency)
+              ? result.currency
+              : "USD",
           }));
         }
       } catch (error) {

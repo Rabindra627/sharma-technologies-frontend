@@ -28,6 +28,7 @@ export async function GET(request) {
         siteName: settings.siteName || "Sharma Technologies",
         profileBannerUrl: settings.profileBannerUrl || "",
         language: settings.language || "en",
+        currency: settings.currency || "USD",
       },
       { headers: { "Cache-Control": "no-store" } }
     );
