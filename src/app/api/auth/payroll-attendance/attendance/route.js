@@ -56,6 +56,7 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const date = searchParams.get("date");
     const employeeId = searchParams.get("employeeId");
+    const includeAnalytics = searchParams.get("includeAnalytics") === "true";
     if (date && !isValidDate(date)) {
       return NextResponse.json(
         { success: false, error: "Choose a valid attendance date." },
@@ -70,14 +71,37 @@ export async function GET(request) {
     }
 
     await connectDB();
-    const records = await AttendanceRecord.find({
+    const filter = {
       ...(date ? { date } : {}),
-      ...(employeeId ? { employeeId } : {}),
-    })
+      ...(employeeId ? { employeeId: new mongoose.Types.ObjectId(employeeId) } : {}),
+    };
+    const recordsQuery = AttendanceRecord.find(filter)
       .populate("employeeId", "employeeCode fullName department")
       .sort({ date: -1, createdAt: -1 })
       .lean();
-    return NextResponse.json({ success: true, data: records });
+    if (!includeAnalytics) {
+      return NextResponse.json({ success: true, data: await recordsQuery });
+    }
+
+    const [records, groupedCounts] = await Promise.all([
+      recordsQuery,
+      AttendanceRecord.aggregate([
+        { $match: filter },
+        { $group: { _id: "$status", count: { $sum: 1 } } },
+      ]),
+    ]);
+    const countByStatus = Object.fromEntries(
+      groupedCounts.map(({ _id, count }) => [_id, count])
+    );
+    const analytics = {
+      total: groupedCounts.reduce((total, { count }) => total + count, 0),
+      present: countByStatus.present || 0,
+      absent: countByStatus.absent || 0,
+      leave: countByStatus.leave || 0,
+      halfDay: countByStatus["half-day"] || 0,
+      remote: countByStatus.remote || 0,
+    };
+    return NextResponse.json({ success: true, data: records, analytics });
   } catch (error) {
     console.error("Failed to load attendance records:", error);
     return NextResponse.json(

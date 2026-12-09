@@ -1,7 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CalendarCheck2, Clock3, Pencil, RefreshCw, WalletCards } from "lucide-react";
+import { MotionConfig, motion } from "framer-motion";
+import {
+  CalendarCheck2,
+  CalendarDays,
+  CircleCheck,
+  CircleDollarSign,
+  CircleX,
+  Clock3,
+  MapPin,
+  Pencil,
+  RefreshCw,
+  UserCheck,
+  UserX,
+  WalletCards,
+} from "lucide-react";
 import toast from "react-hot-toast";
 
 const ATTENDANCE_STATUSES = [
@@ -30,6 +44,25 @@ async function loadData(url) {
   return result.data;
 }
 
+async function loadReportData(url) {
+  const separator = url.includes("?") ? "&" : "?";
+  const response = await fetch(`${url}${separator}includeAnalytics=true`, {
+    cache: "no-store",
+    credentials: "include",
+  });
+  const result = await response.json();
+  if (
+    !response.ok ||
+    !result.success ||
+    !Array.isArray(result.data) ||
+    !result.analytics ||
+    typeof result.analytics !== "object"
+  ) {
+    throw new Error(result.error || "Unable to load HR summaries.");
+  }
+  return { data: result.data, analytics: result.analytics };
+}
+
 function displayAmount(value) {
   return Number(value || 0).toLocaleString(undefined, {
     minimumFractionDigits: 2,
@@ -37,11 +70,72 @@ function displayAmount(value) {
   });
 }
 
+function AnalyticsCard({ card, isActive, isLoading, onClick, index }) {
+  const Icon = card.icon;
+  return (
+    <motion.button
+      type="button"
+      aria-pressed={isActive}
+      disabled={isLoading}
+      onClick={onClick}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.26, delay: index * 0.05 }}
+      whileHover={{ y: -3 }}
+      whileTap={{ scale: 0.99 }}
+      className={`group relative flex min-h-28 items-center justify-between overflow-hidden rounded-2xl border bg-gradient-to-br from-white via-white to-indigo-50/40 p-4 text-left shadow-sm transition-all duration-300 hover:border-indigo-200 hover:shadow-xl hover:shadow-indigo-100/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/20 dark:hover:border-indigo-900 dark:hover:shadow-indigo-950/25 dark:focus-visible:ring-offset-slate-950 ${
+        isActive
+          ? "border-indigo-400 ring-2 ring-indigo-500/20 dark:border-indigo-700"
+          : "border-slate-200/80 dark:border-slate-800"
+      }`}
+    >
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full blur-2xl transition-all duration-500 group-hover:scale-150 ${card.glow}`}
+      />
+      <span className="relative min-w-0">
+        <span className="block truncate text-sm font-medium text-slate-500 dark:text-slate-400">
+          {card.label}
+        </span>
+        <span className="mt-1 block truncate text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          {card.format === "amount" ? displayAmount(card.value) : Number(card.value || 0).toLocaleString()}
+        </span>
+        <span className="mt-1 block truncate text-xs text-slate-500 dark:text-slate-400">
+          {card.detail}
+        </span>
+      </span>
+      <motion.span
+        whileHover={{ rotate: -5, scale: 1.08 }}
+        transition={{ type: "spring", stiffness: 350, damping: 18 }}
+        className={`relative ml-3 grid h-11 w-11 shrink-0 place-items-center rounded-xl shadow-sm transition-shadow duration-300 group-hover:shadow-md ${card.iconStyle}`}
+      >
+        <Icon size={20} aria-hidden="true" />
+      </motion.span>
+    </motion.button>
+  );
+}
+
 export default function PayrollAttendancePage() {
   const [activeTab, setActiveTab] = useState("attendance");
   const [employees, setEmployees] = useState([]);
   const [payroll, setPayroll] = useState([]);
   const [attendance, setAttendance] = useState([]);
+  const [attendanceAnalytics, setAttendanceAnalytics] = useState({
+    total: 0,
+    present: 0,
+    absent: 0,
+    leave: 0,
+    halfDay: 0,
+    remote: 0,
+  });
+  const [payrollAnalytics, setPayrollAnalytics] = useState({
+    total: 0,
+    draft: 0,
+    paid: 0,
+    netAmount: 0,
+  });
+  const [attendanceFilter, setAttendanceFilter] = useState("all");
+  const [payrollFilter, setPayrollFilter] = useState("all");
   const [payPeriod, setPayPeriod] = useState(localPeriodValue);
   const [attendanceDate, setAttendanceDate] = useState(localDateValue);
   const [isLoadingEmployees, setIsLoadingEmployees] = useState(true);
@@ -78,7 +172,11 @@ export default function PayrollAttendancePage() {
 
   const refreshPayroll = useCallback(async (period = payPeriod) => {
     try {
-      setPayroll(await loadData(`/api/auth/payroll-attendance/payroll?period=${encodeURIComponent(period)}`));
+      const report = await loadReportData(
+        `/api/auth/payroll-attendance/payroll?period=${encodeURIComponent(period)}`
+      );
+      setPayroll(report.data);
+      setPayrollAnalytics(report.analytics);
     } catch (error) {
       console.error("Failed to load payroll records:", error);
       toast.error(error.message || "Unable to load payroll records.");
@@ -89,7 +187,11 @@ export default function PayrollAttendancePage() {
 
   const refreshAttendance = useCallback(async (date = attendanceDate) => {
     try {
-      setAttendance(await loadData(`/api/auth/payroll-attendance/attendance?date=${encodeURIComponent(date)}`));
+      const report = await loadReportData(
+        `/api/auth/payroll-attendance/attendance?date=${encodeURIComponent(date)}`
+      );
+      setAttendance(report.data);
+      setAttendanceAnalytics(report.analytics);
     } catch (error) {
       console.error("Failed to load attendance records:", error);
       toast.error(error.message || "Unable to load attendance records.");
@@ -118,9 +220,12 @@ export default function PayrollAttendancePage() {
 
   useEffect(() => {
     let active = true;
-    loadData(`/api/auth/payroll-attendance/payroll?period=${encodeURIComponent(payPeriod)}`)
-      .then((records) => {
-        if (active) setPayroll(records);
+    loadReportData(`/api/auth/payroll-attendance/payroll?period=${encodeURIComponent(payPeriod)}`)
+      .then((report) => {
+        if (active) {
+          setPayroll(report.data);
+          setPayrollAnalytics(report.analytics);
+        }
       })
       .catch((error) => {
         console.error("Failed to load payroll records:", error);
@@ -136,9 +241,12 @@ export default function PayrollAttendancePage() {
 
   useEffect(() => {
     let active = true;
-    loadData(`/api/auth/payroll-attendance/attendance?date=${encodeURIComponent(attendanceDate)}`)
-      .then((records) => {
-        if (active) setAttendance(records);
+    loadReportData(`/api/auth/payroll-attendance/attendance?date=${encodeURIComponent(attendanceDate)}`)
+      .then((report) => {
+        if (active) {
+          setAttendance(report.data);
+          setAttendanceAnalytics(report.analytics);
+        }
       })
       .catch((error) => {
         console.error("Failed to load attendance records:", error);
@@ -198,6 +306,7 @@ export default function PayrollAttendancePage() {
       if (!response.ok || !result.success) throw new Error(result.error || "Unable to save payroll.");
       toast.success(result.message || "Payroll saved.");
       setPayPeriod(payrollForm.payPeriod);
+      setPayrollFilter("all");
       resetPayrollForm();
       await refreshPayroll(payrollForm.payPeriod);
     } catch (error) {
@@ -257,6 +366,7 @@ export default function PayrollAttendancePage() {
       if (!response.ok || !result.success) throw new Error(result.error || "Unable to save attendance.");
       toast.success(result.message || "Attendance saved.");
       setAttendanceDate(attendanceForm.date);
+      setAttendanceFilter("all");
       resetAttendanceForm();
       await refreshAttendance(attendanceForm.date);
     } catch (error) {
@@ -280,8 +390,112 @@ export default function PayrollAttendancePage() {
   };
 
   const employeesReady = !isLoadingEmployees && employees.length > 0;
+  const attendanceOverviewCards = [
+    {
+      id: "all",
+      label: "Attendance records",
+      value: attendanceAnalytics.total,
+      detail: "All statuses for selected date",
+      icon: CalendarDays,
+      iconStyle: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300",
+      glow: "bg-indigo-400/15 group-hover:bg-indigo-400/25",
+    },
+    {
+      id: "present",
+      label: "Present",
+      value: attendanceAnalytics.present,
+      detail: "Employees marked present",
+      icon: UserCheck,
+      iconStyle: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
+      glow: "bg-emerald-400/15 group-hover:bg-emerald-400/25",
+    },
+    {
+      id: "absent",
+      label: "Absent",
+      value: attendanceAnalytics.absent,
+      detail: "Employees marked absent",
+      icon: UserX,
+      iconStyle: "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300",
+      glow: "bg-rose-400/15 group-hover:bg-rose-400/25",
+    },
+    {
+      id: "leave",
+      label: "On leave",
+      value: attendanceAnalytics.leave,
+      detail: "Leave records",
+      icon: CircleX,
+      iconStyle: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
+      glow: "bg-amber-400/15 group-hover:bg-amber-400/25",
+    },
+    {
+      id: "half-day",
+      label: "Half day",
+      value: attendanceAnalytics.halfDay,
+      detail: "Half-day attendance",
+      icon: Clock3,
+      iconStyle: "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300",
+      glow: "bg-violet-400/15 group-hover:bg-violet-400/25",
+    },
+    {
+      id: "remote",
+      label: "Remote",
+      value: attendanceAnalytics.remote,
+      detail: "Remote attendance",
+      icon: MapPin,
+      iconStyle: "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300",
+      glow: "bg-sky-400/15 group-hover:bg-sky-400/25",
+    },
+  ];
+  const payrollOverviewCards = [
+    {
+      id: "all",
+      label: "Payroll records",
+      value: payrollAnalytics.total,
+      detail: "All records for selected month",
+      icon: WalletCards,
+      iconStyle: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300",
+      glow: "bg-indigo-400/15 group-hover:bg-indigo-400/25",
+    },
+    {
+      id: "draft",
+      label: "Draft",
+      value: payrollAnalytics.draft,
+      detail: "Awaiting payment",
+      icon: Clock3,
+      iconStyle: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
+      glow: "bg-amber-400/15 group-hover:bg-amber-400/25",
+    },
+    {
+      id: "paid",
+      label: "Paid",
+      value: payrollAnalytics.paid,
+      detail: "Completed payroll records",
+      icon: CircleCheck,
+      iconStyle: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
+      glow: "bg-emerald-400/15 group-hover:bg-emerald-400/25",
+    },
+    {
+      id: "net",
+      label: "Net payroll",
+      value: payrollAnalytics.netAmount,
+      format: "amount",
+      detail: "Total net pay for selected month",
+      icon: CircleDollarSign,
+      iconStyle: "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300",
+      glow: "bg-sky-400/15 group-hover:bg-sky-400/25",
+    },
+  ];
+  const visibleAttendance =
+    attendanceFilter === "all"
+      ? attendance
+      : attendance.filter((record) => record.status === attendanceFilter);
+  const visiblePayroll =
+    payrollFilter === "draft" || payrollFilter === "paid"
+      ? payroll.filter((record) => record.status === payrollFilter)
+      : payroll;
 
   return (
+    <MotionConfig reducedMotion="user">
     <main className="space-y-6 p-4 sm:p-6 lg:p-8">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -338,6 +552,21 @@ export default function PayrollAttendancePage() {
 
       {activeTab === "attendance" ? (
         <section className="space-y-5">
+          <motion.section
+            aria-label="Attendance overview"
+            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6"
+          >
+            {attendanceOverviewCards.map((card, index) => (
+              <AnalyticsCard
+                key={card.id}
+                card={card}
+                index={index}
+                isActive={attendanceFilter === card.id}
+                isLoading={isLoadingAttendance}
+                onClick={() => setAttendanceFilter(card.id)}
+              />
+            ))}
+          </motion.section>
           <form
             onSubmit={submitAttendance}
             className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:p-6"
@@ -400,17 +629,23 @@ export default function PayrollAttendancePage() {
                 <h2 className="font-semibold text-slate-900 dark:text-white">Attendance records</h2>
                 <p className="text-sm text-slate-500 dark:text-slate-400">One record per employee per day.</p>
               </div>
-              <input aria-label="Filter attendance by date" type="date" value={attendanceDate} onChange={(event) => setAttendanceDate(event.target.value)} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
+              <input aria-label="Filter attendance by date" type="date" value={attendanceDate} onChange={(event) => { setAttendanceDate(event.target.value); setAttendanceFilter("all"); }} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[650px] text-left text-sm">
+              <motion.table
+                key={attendanceFilter}
+                initial={{ opacity: 0.65, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2 }}
+                className="w-full min-w-[650px] text-left text-sm"
+              >
                 <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-950 dark:text-slate-400">
                   <tr><th className="px-4 py-3">Employee</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Check in</th><th className="px-4 py-3">Check out</th><th className="px-4 py-3">Notes</th><th className="px-4 py-3 text-right">Action</th></tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {isLoadingAttendance ? (
                     <tr><td colSpan="6" className="px-4 py-10 text-center text-slate-500">Loading attendance...</td></tr>
-                  ) : attendance.length ? attendance.map((record) => (
+                  ) : visibleAttendance.length ? visibleAttendance.map((record) => (
                     <tr key={record._id} className="text-slate-700 dark:text-slate-300">
                       <td className="px-4 py-3"><p className="font-medium text-slate-900 dark:text-white">{record.employeeId?.fullName || "Employee"}</p><p className="text-xs text-slate-500">{record.employeeId?.employeeCode}</p></td>
                       <td className="px-4 py-3 capitalize">{record.status.replace("-", " ")}</td>
@@ -420,15 +655,32 @@ export default function PayrollAttendancePage() {
                       <td className="px-4 py-3 text-right"><button type="button" onClick={() => editAttendance(record)} className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950"><Pencil size={14} aria-hidden="true" />Edit</button></td>
                     </tr>
                   )) : (
-                    <tr><td colSpan="6" className="px-4 py-10 text-center text-slate-500">No attendance records for this date.</td></tr>
+                    <tr><td colSpan="6" className="px-4 py-10 text-center text-slate-500">
+                      {attendance.length ? "No attendance records match this card." : "No attendance records for this date."}
+                    </td></tr>
                   )}
                 </tbody>
-              </table>
+              </motion.table>
             </div>
           </div>
         </section>
       ) : (
         <section className="space-y-5">
+          <motion.section
+            aria-label="Payroll overview"
+            className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+          >
+            {payrollOverviewCards.map((card, index) => (
+              <AnalyticsCard
+                key={card.id}
+                card={card}
+                index={index}
+                isActive={payrollFilter === card.id}
+                isLoading={isLoadingPayroll}
+                onClick={() => setPayrollFilter(card.id)}
+              />
+            ))}
+          </motion.section>
           <form
             onSubmit={submitPayroll}
             className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:p-6"
@@ -481,17 +733,23 @@ export default function PayrollAttendancePage() {
                 <h2 className="font-semibold text-slate-900 dark:text-white">Payroll records</h2>
                 <p className="text-sm text-slate-500 dark:text-slate-400">Amounts are stored separately from employee profiles.</p>
               </div>
-              <input aria-label="Filter payroll by period" type="month" value={payPeriod} onChange={(event) => setPayPeriod(event.target.value)} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
+              <input aria-label="Filter payroll by period" type="month" value={payPeriod} onChange={(event) => { setPayPeriod(event.target.value); setPayrollFilter("all"); }} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[780px] text-left text-sm">
+              <motion.table
+                key={payrollFilter}
+                initial={{ opacity: 0.65, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2 }}
+                className="w-full min-w-[780px] text-left text-sm"
+              >
                 <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-950 dark:text-slate-400">
                   <tr><th className="px-4 py-3">Employee</th><th className="px-4 py-3">Period</th><th className="px-4 py-3">Gross</th><th className="px-4 py-3">Deductions</th><th className="px-4 py-3">Net pay</th><th className="px-4 py-3">Status</th><th className="px-4 py-3 text-right">Action</th></tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {isLoadingPayroll ? (
                     <tr><td colSpan="7" className="px-4 py-10 text-center text-slate-500">Loading payroll...</td></tr>
-                  ) : payroll.length ? payroll.map((record) => (
+                  ) : visiblePayroll.length ? visiblePayroll.map((record) => (
                     <tr key={record._id} className="text-slate-700 dark:text-slate-300">
                       <td className="px-4 py-3"><p className="font-medium text-slate-900 dark:text-white">{record.employeeId?.fullName || "Employee"}</p><p className="text-xs text-slate-500">{record.employeeId?.employeeCode}</p></td>
                       <td className="px-4 py-3">{record.payPeriod}</td>
@@ -509,14 +767,17 @@ export default function PayrollAttendancePage() {
                       </td>
                     </tr>
                   )) : (
-                    <tr><td colSpan="7" className="px-4 py-10 text-center text-slate-500">No payroll records for this period.</td></tr>
+                    <tr><td colSpan="7" className="px-4 py-10 text-center text-slate-500">
+                      {payroll.length ? "No payroll records match this card." : "No payroll records for this period."}
+                    </td></tr>
                   )}
                 </tbody>
-              </table>
+              </motion.table>
             </div>
           </div>
         </section>
       )}
     </main>
+    </MotionConfig>
   );
 }

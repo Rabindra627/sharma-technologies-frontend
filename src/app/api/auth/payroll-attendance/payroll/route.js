@@ -25,6 +25,7 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const payPeriod = searchParams.get("period");
     const employeeId = searchParams.get("employeeId");
+    const includeAnalytics = searchParams.get("includeAnalytics") === "true";
     if (payPeriod && !PAY_PERIOD_PATTERN.test(payPeriod)) {
       return NextResponse.json(
         { success: false, error: "Choose a valid payroll period." },
@@ -41,13 +42,38 @@ export async function GET(request) {
     await connectDB();
     const filter = {
       ...(payPeriod ? { payPeriod } : {}),
-      ...(employeeId ? { employeeId } : {}),
+      ...(employeeId ? { employeeId: new mongoose.Types.ObjectId(employeeId) } : {}),
     };
-    const payroll = await PayrollRecord.find(filter)
+    const payrollQuery = PayrollRecord.find(filter)
       .populate("employeeId", "employeeCode fullName department")
       .sort({ payPeriod: -1, createdAt: -1 })
       .lean();
-    return NextResponse.json({ success: true, data: payroll });
+    if (!includeAnalytics) {
+      return NextResponse.json({ success: true, data: await payrollQuery });
+    }
+
+    const [payroll, summary] = await Promise.all([
+      payrollQuery,
+      PayrollRecord.aggregate([
+        { $match: filter },
+        {
+          $group: {
+            _id: null,
+            total: { $sum: 1 },
+            draft: { $sum: { $cond: [{ $eq: ["$status", "draft"] }, 1, 0] } },
+            paid: { $sum: { $cond: [{ $eq: ["$status", "paid"] }, 1, 0] } },
+            netAmount: { $sum: "$netAmount" },
+          },
+        },
+      ]),
+    ]);
+    const analytics = {
+      total: summary[0]?.total || 0,
+      draft: summary[0]?.draft || 0,
+      paid: summary[0]?.paid || 0,
+      netAmount: summary[0]?.netAmount || 0,
+    };
+    return NextResponse.json({ success: true, data: payroll, analytics });
   } catch (error) {
     console.error("Failed to load payroll records:", error);
     return NextResponse.json(
