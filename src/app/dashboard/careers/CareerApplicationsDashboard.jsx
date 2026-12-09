@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { MotionConfig, motion } from "framer-motion";
 import {
   Briefcase,
   CalendarDays,
@@ -54,6 +55,19 @@ const EMPTY_COUNTS = {
   shortlisted: 0,
   rejected: 0,
   hired: 0,
+};
+const OVERVIEW_VARIANTS = {
+  hidden: { opacity: 0 },
+  show: { opacity: 1, transition: { staggerChildren: 0.07 } },
+};
+const CARD_VARIANTS = {
+  hidden: { opacity: 0, y: 14, scale: 0.98 },
+  show: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: { duration: 0.3, ease: "easeOut" },
+  },
 };
 
 function formatDate(value, locale) {
@@ -186,7 +200,13 @@ export default function CareerApplicationsPage() {
   ];
 
   return (
-    <div className="min-h-full space-y-6 bg-slate-50/60 p-2 text-slate-900 sm:p-4">
+    <MotionConfig reducedMotion="user">
+      <motion.main
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.28, ease: "easeOut" }}
+        className="min-h-full space-y-6 bg-slate-50/60 p-2 text-slate-900 sm:p-4"
+      >
       <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2 text-sm font-semibold text-blue-700">
@@ -215,49 +235,70 @@ export default function CareerApplicationsPage() {
         </button>
       </header>
 
-      <section aria-label={t("Application totals")} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <motion.section
+        aria-label={t("Application totals")}
+        className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+        variants={OVERVIEW_VARIANTS}
+        initial="hidden"
+        animate="show"
+      >
         {[
           {
             label: "Total applications",
             value: counts.total,
             icon: Users,
             iconClass: "bg-blue-50 text-blue-700",
+            accent: "to-blue-50/70",
+            glow: "bg-blue-400/15 group-hover:bg-blue-400/30",
           },
           {
             label: "New",
             value: counts.new,
             icon: FileText,
             iconClass: "bg-indigo-50 text-indigo-700",
+            accent: "to-indigo-50/70",
+            glow: "bg-indigo-400/15 group-hover:bg-indigo-400/30",
           },
           {
             label: "In review",
             value: counts.reviewing,
             icon: Clock3,
             iconClass: "bg-amber-50 text-amber-700",
+            accent: "to-amber-50/70",
+            glow: "bg-amber-400/15 group-hover:bg-amber-400/30",
           },
           {
             label: "Shortlisted",
             value: counts.shortlisted,
             icon: Briefcase,
             iconClass: "bg-violet-50 text-violet-700",
+            accent: "to-violet-50/70",
+            glow: "bg-violet-400/15 group-hover:bg-violet-400/30",
           },
-        ].map(({ label, value, icon: Icon, iconClass }) => (
-          <article
+        ].map(({ label, value, icon: Icon, iconClass, accent, glow }) => (
+          <motion.article
             key={label}
-            className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+            variants={CARD_VARIANTS}
+            whileHover={{ y: -4, scale: 1.01 }}
+            whileTap={{ scale: 0.99 }}
+            className={`group relative isolate flex items-center gap-4 overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-white via-white ${accent} p-4 shadow-sm transition-all duration-300 hover:border-blue-200 hover:shadow-xl hover:shadow-blue-100/60 hover:ring-4 hover:ring-blue-100/40 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:hover:border-blue-900 dark:hover:shadow-blue-950/30 dark:hover:ring-blue-950/30`}
           >
-            <span className={`grid h-11 w-11 place-items-center rounded-xl ${iconClass}`}>
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute -right-7 -top-9 h-24 w-24 rounded-full blur-2xl transition-all duration-500 group-hover:scale-150 ${glow}`}
+            />
+            <span className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-xl transition-transform duration-300 group-hover:scale-110 ${iconClass}`}>
               <Icon size={19} aria-hidden="true" />
             </span>
-            <div>
+            <div className="relative min-w-0">
               <p className="text-sm text-slate-500">{t(label)}</p>
               <p className="text-2xl font-bold tracking-tight text-slate-900">{value.toLocaleString(locale)}</p>
             </div>
-          </article>
+          </motion.article>
         ))}
-      </section>
+      </motion.section>
 
-      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-shadow duration-300 hover:shadow-lg hover:shadow-blue-100/40 dark:border-slate-800 dark:bg-slate-900 dark:hover:shadow-blue-950/20">
         <div className="space-y-4 border-b border-slate-200 p-4 sm:p-5">
           <div className="relative max-w-md">
             <Search
@@ -285,7 +326,7 @@ export default function CareerApplicationsPage() {
                   setStatusFilter(filter.value);
                   setPage(1);
                 }}
-                className={`inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-xs font-semibold transition ${
+                className={`inline-flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-95 ${
                   statusFilter === filter.value
                     ? "bg-blue-700 text-white shadow-sm"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200"
@@ -299,7 +340,7 @@ export default function CareerApplicationsPage() {
                       : "bg-white text-slate-500"
                   }`}
                 >
-                  {filter.count}
+                  {filter.count.toLocaleString(locale)}
                 </span>
               </button>
             ))}
@@ -329,9 +370,24 @@ export default function CareerApplicationsPage() {
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-slate-100">
-            {applications.map((application) => (
-              <article key={application._id} className="p-4 transition-colors hover:bg-slate-50/70 sm:p-5">
+          <div className="space-y-3 p-3 sm:p-4">
+            {applications.map((application, index) => (
+              <motion.article
+                key={application._id}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: 0.28,
+                  delay: Math.min(index * 0.035, 0.21),
+                  ease: "easeOut",
+                }}
+                whileHover={{ y: -3 }}
+                className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-white via-white to-blue-50/30 p-4 shadow-sm transition-all duration-300 hover:border-blue-200 hover:shadow-lg hover:shadow-blue-100/50 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-blue-950/20 dark:hover:border-blue-900 dark:hover:shadow-blue-950/30 sm:p-5"
+              >
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-blue-400/10 opacity-0 blur-3xl transition-opacity duration-500 group-hover:opacity-100"
+                />
                 <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2.5">
@@ -481,7 +537,7 @@ export default function CareerApplicationsPage() {
                     )}
                   </div>
                 )}
-              </article>
+              </motion.article>
             ))}
           </div>
         )}
@@ -517,6 +573,7 @@ export default function CareerApplicationsPage() {
           </footer>
         )}
       </section>
-    </div>
+      </motion.main>
+    </MotionConfig>
   );
 }
