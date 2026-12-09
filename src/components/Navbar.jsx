@@ -19,10 +19,13 @@ export default function Navbar() {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
   const continueAfterLoginRef = useRef(false);
+  const requestedDashboardPathRef = useRef("");
+  const handledDashboardRedirectRef = useRef(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const router = useRouter();
   const { language, setVisitorLanguage, t } = usePublicTranslation();
+  const publicTranslatorRef = useRef(t);
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -33,6 +36,40 @@ export default function Navbar() {
   });
 
   const [errors, setErrors] = useState({});
+
+  useEffect(() => {
+    publicTranslatorRef.current = t;
+  }, [t]);
+
+  useEffect(() => {
+    if (handledDashboardRedirectRef.current) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("auth") === "required") {
+      handledDashboardRedirectRef.current = true;
+      const returnTo = params.get("returnTo");
+      if (returnTo?.startsWith("/") && !returnTo.startsWith("//")) {
+        const target = new URL(returnTo, window.location.origin);
+        if (
+          target.origin === window.location.origin &&
+          target.pathname.startsWith("/dashboard/")
+        ) {
+          requestedDashboardPathRef.current =
+            `${target.pathname}${target.search}${target.hash}`;
+        }
+      }
+
+      continueAfterLoginRef.current = false;
+      // The server redirect carries the login intent into this client-only modal.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setModalOpen(true);
+    } else if (params.get("accessDenied") === "1") {
+      handledDashboardRedirectRef.current = true;
+      toast.error(publicTranslatorRef.current(
+        "You are signed in, but your account does not have access to this dashboard module."
+      ));
+      router.replace("/", { scroll: false });
+    }
+  }, [router]);
 
   const handleLanguageChange = (event) => {
     setVisitorLanguage(event.target.value);
@@ -188,6 +225,8 @@ export default function Navbar() {
           const shouldContinueRequestedAction =
             continueAfterLoginRef.current && dashboardUser.role === "USER";
           continueAfterLoginRef.current = false;
+          const requestedDashboardPath = requestedDashboardPathRef.current;
+          requestedDashboardPathRef.current = "";
 
           if (shouldContinueRequestedAction) {
             window.dispatchEvent(
@@ -196,6 +235,35 @@ export default function Navbar() {
               })
             );
             router.refresh();
+          } else if (requestedDashboardPath) {
+            const requestedPathname = new URL(
+              requestedDashboardPath,
+              window.location.origin
+            ).pathname;
+            const canAccessRequestedPath =
+              dashboardUser.isAdmin ||
+              dashboardUser.moduleNavigation?.some((module) =>
+              module.items?.some((item) => {
+                const modulePath = item.href?.replace(/\/$/, "");
+                if (!modulePath) return false;
+                  return (
+                    requestedPathname === modulePath ||
+                    (modulePath !== "/dashboard" &&
+                      requestedPathname.startsWith(`${modulePath}/`))
+                  );
+                })
+              );
+
+            if (canAccessRequestedPath) {
+              router.replace(requestedDashboardPath);
+            } else {
+              toast.error(
+                t(
+                  "You are signed in, but your account does not have access to this dashboard module."
+                )
+              );
+              router.replace("/");
+            }
           } else if (
             dashboardUser.isAdmin ||
             (dashboardUser.moduleNavigation || []).length > 0
@@ -207,6 +275,7 @@ export default function Navbar() {
         } else {
           toast.success(t(data.message || "Account created successfully"));
           setIsLogin(true);
+          if (requestedDashboardPathRef.current) setModalOpen(true);
         }
       } else {
         toast.error(t(data.error || "Authentication failed"));
@@ -307,6 +376,7 @@ export default function Navbar() {
   useEffect(() => {
     function handleLoginRequest() {
       continueAfterLoginRef.current = true;
+      requestedDashboardPathRef.current = "";
       setMobileMenuOpen(false);
       setDropdownOpen(false);
       setIsLogin(true);
@@ -415,6 +485,7 @@ export default function Navbar() {
                 <button
                   onClick={() => {
                     continueAfterLoginRef.current = false;
+                    requestedDashboardPathRef.current = "";
                     setModalOpen(true);
                     setIsLogin(true);
                   }}
@@ -569,6 +640,7 @@ export default function Navbar() {
                     onClick={() => {
                       setMobileMenuOpen(false);
                       continueAfterLoginRef.current = false;
+                      requestedDashboardPathRef.current = "";
                       setModalOpen(true);
                       setIsLogin(true);
                     }}
@@ -619,6 +691,13 @@ export default function Navbar() {
               <button
                 onClick={() => {
                   setModalOpen(false);
+                  requestedDashboardPathRef.current = "";
+                  if (
+                    new URLSearchParams(window.location.search).get("auth") ===
+                    "required"
+                  ) {
+                    router.replace("/", { scroll: false });
+                  }
                   if (continueAfterLoginRef.current) {
                     continueAfterLoginRef.current = false;
                     window.dispatchEvent(

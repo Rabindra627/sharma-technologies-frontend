@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { jwtVerify } from "jose";
 
-export async function middleware(request) {
+export async function proxy(request) {
   const token = request.cookies.get("token")?.value;
   const path = request.nextUrl.pathname;
+  const isDashboardPath =
+    path === "/dashboard" || path.startsWith("/dashboard/");
 
   const isAuthPage =
     path === "/" || path === "/login" || path === "/signup";
@@ -14,7 +16,15 @@ export async function middleware(request) {
 
   // 1. Unauthenticated users can't see protected pages
   if (!isPublicPath && !token) {
-    return NextResponse.redirect(new URL("/", request.url));
+    const destination = new URL("/", request.url);
+    if (isDashboardPath) {
+      destination.searchParams.set("auth", "required");
+      destination.searchParams.set(
+        "returnTo",
+        `${path}${request.nextUrl.search}`
+      );
+    }
+    return NextResponse.redirect(destination);
   }
 
   // 2. Authenticated users shouldn't see auth pages
@@ -58,9 +68,17 @@ export async function middleware(request) {
       }
 
     } catch (error) {
+      const destination = new URL("/", request.url);
+      if (isDashboardPath) {
+        destination.searchParams.set("auth", "required");
+        destination.searchParams.set(
+          "returnTo",
+          `${path}${request.nextUrl.search}`
+        );
+      }
       const response = isBlogDetail
         ? NextResponse.next()
-        : NextResponse.redirect(new URL("/", request.url));
+        : NextResponse.redirect(destination);
       response.cookies.delete("token");
       return response;
     }
@@ -69,7 +87,7 @@ export async function middleware(request) {
   return NextResponse.next();
 }
 
-// Apply middleware only to relevant routes
+// Apply Proxy only to relevant routes
 export const config = {
   matcher: [
     "/", 

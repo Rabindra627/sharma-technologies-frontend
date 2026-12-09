@@ -97,11 +97,17 @@ export async function requireDashboardModule(request, module) {
 }
 
 export async function requireDashboardModulePage(token, module) {
+  return (await getDashboardModulePageAccess(token, module)) === "authorized";
+}
+
+export async function getDashboardModulePageAccess(token, module) {
   const access = await getDashboardAccessFromToken(token);
-  return (
-    !access.error &&
-    (access.isAdmin ||
-      access.modules.includes(module) ||
-      (module === "dashboard" && access.modules.length > 0))
-  );
+  if (access.error) return "unauthenticated";
+
+  const hasModuleAccess =
+    access.isAdmin ||
+    access.modules.includes(module) ||
+    (module === "dashboard" && access.modules.length > 0);
+
+  return hasModuleAccess ? "authorized" : "forbidden";
 }
