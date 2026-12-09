@@ -72,6 +72,7 @@ export default function ClientsPage() {
   const [showArchived, setShowArchived] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingClient, setEditingClient] = useState(null);
+  const [activeAnalyticsCard, setActiveAnalyticsCard] = useState("all");
 
   // Active Dropdown Menu State
   const [activeMenuId, setActiveMenuId] = useState(null);
@@ -227,6 +228,13 @@ export default function ClientsPage() {
   const toggleArchivedView = async () => {
     const archived = !showArchived;
     setShowArchived(archived);
+    setActiveAnalyticsCard("all");
+    setSearchQuery("");
+    setIndustryFilter("All");
+    setHealthFilter("All");
+    setSortField("name");
+    setSortOrder("asc");
+    setCurrentPage(1);
     setIsLoading(true);
     try {
       await syncClientRecords(archived);
@@ -236,6 +244,19 @@ export default function ClientsPage() {
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const applyAnalyticsCard = (cardId) => {
+    const nextCard = activeAnalyticsCard === cardId && cardId !== "all" ? "all" : cardId;
+    setActiveAnalyticsCard(nextCard);
+    setSearchQuery("");
+    setIndustryFilter("All");
+    setHealthFilter(
+      nextCard === "healthy" ? "Healthy" : nextCard === "atRisk" ? "At Risk" : "All"
+    );
+    setSortField(nextCard === "pipeline" ? "revenue" : "name");
+    setSortOrder(nextCard === "pipeline" ? "desc" : "asc");
+    setCurrentPage(1);
   };
 
   const handleFormSubmit = async (e) => {
@@ -332,13 +353,23 @@ export default function ClientsPage() {
           client.id.toLowerCase().includes(searchQuery.toLowerCase());
 
         const matchesIndustry = industryFilter === "All" || client.industry === industryFilter;
-        const matchesHealth = healthFilter === "All" || client.health === healthFilter;
+        const matchesHealth =
+          healthFilter === "All" ||
+          (healthFilter === "Healthy"
+            ? client.health === "Good" || client.health === "Fair"
+            : client.health === healthFilter);
 
         return matchesSearch && matchesIndustry && matchesHealth;
       })
       .sort((a, b) => {
-        let valA = a[sortField];
-        let valB = b[sortField];
+        let valA =
+          sortField === "revenue"
+            ? Number(a.revenue.replace(/[^\d.-]/g, ""))
+            : a[sortField];
+        let valB =
+          sortField === "revenue"
+            ? Number(b.revenue.replace(/[^\d.-]/g, ""))
+            : b[sortField];
 
         if (typeof valA === "string") {
           valA = valA.toLowerCase();
@@ -358,6 +389,7 @@ export default function ClientsPage() {
   }, [filteredAndSortedClients, currentPage]);
 
   const handleSort = (field) => {
+    setActiveAnalyticsCard("custom");
     if (sortField === field) {
       setSortOrder(sortOrder === "asc" ? "desc" : "asc");
     } else {
@@ -382,26 +414,33 @@ export default function ClientsPage() {
   }).format(clientAnalytics.pipelineRevenue || 0);
   const portfolioCards = [
     {
+      id: "all",
       label: showArchived
         ? "Archived clients"
         : isAdmin
           ? "Total clients"
           : "Assigned clients",
       value: clientAnalytics.totalClients,
-      detail: isAdmin ? "Across your organization" : "Assigned to your account",
+      detail: showArchived
+        ? "View all archived records"
+        : isAdmin
+          ? "View all organization records"
+          : "View records assigned to you",
       icon: Building2,
       iconStyle: "bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300",
       glow: "bg-blue-400/15 group-hover:bg-blue-400/25",
     },
     {
+      id: "pipeline",
       label: showArchived ? "Archived pipeline" : "Pipeline value",
       value: formattedPipelineRevenue,
-      detail: "Combined client pipeline budget",
+      detail: "Click to rank clients by pipeline",
       icon: CircleDollarSign,
       iconStyle: "bg-violet-100 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300",
       glow: "bg-violet-400/15 group-hover:bg-violet-400/25",
     },
     {
+      id: "healthy",
       label: "Healthy accounts",
       value: clientAnalytics.goodAccounts + clientAnalytics.fairAccounts,
       detail: `${clientAnalytics.goodAccounts} good · ${clientAnalytics.fairAccounts} fair`,
@@ -410,6 +449,7 @@ export default function ClientsPage() {
       glow: "bg-emerald-400/15 group-hover:bg-emerald-400/25",
     },
     {
+      id: "atRisk",
       label: "At-risk accounts",
       value: clientAnalytics.atRiskAccounts,
       detail: "Accounts requiring attention",
@@ -473,6 +513,7 @@ export default function ClientsPage() {
               </svg>
               <span>{t("Onboard Client")}</span>
             </button>}
+          </div>
           </motion.header>
 
           <motion.section
@@ -481,9 +522,13 @@ export default function ClientsPage() {
             aria-label={t("Client analytics")}
             className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
           >
-            {portfolioCards.map(({ label, value, detail, icon: Icon, iconStyle, glow }, index) => (
-              <motion.article
-                key={label}
+            {portfolioCards.map(({ id, label, value, detail, icon: Icon, iconStyle, glow }, index) => (
+              <motion.button
+                key={id}
+                type="button"
+                onClick={() => applyAnalyticsCard(id)}
+                disabled={isLoading}
+                aria-pressed={activeAnalyticsCard === id}
                 variants={{
                   hidden: { opacity: 0, y: 12 },
                   show: {
@@ -493,7 +538,8 @@ export default function ClientsPage() {
                   },
                 }}
                 whileHover={{ y: -3 }}
-                className="group relative flex min-h-28 items-center justify-between overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-blue-50/40 p-4 shadow-sm transition-all duration-300 hover:border-blue-200 hover:shadow-xl hover:shadow-blue-100/50 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-blue-950/20 dark:hover:border-blue-900 dark:hover:shadow-blue-950/25"
+                whileTap={{ scale: 0.99 }}
+                className={`group relative flex min-h-28 items-center justify-between overflow-hidden rounded-2xl border bg-gradient-to-br from-white via-white to-blue-50/40 p-4 text-left shadow-sm transition-all duration-300 hover:border-blue-200 hover:shadow-xl hover:shadow-blue-100/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70 dark:from-slate-900 dark:via-slate-900 dark:to-blue-950/20 dark:hover:border-blue-900 dark:hover:shadow-blue-950/25 dark:focus-visible:ring-offset-slate-950 ${activeAnalyticsCard === id ? "border-blue-400 ring-2 ring-blue-500/20 dark:border-blue-700" : "border-slate-200/80 dark:border-slate-800"}`}
               >
                 <span aria-hidden="true" className={`pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full blur-2xl transition-all duration-500 group-hover:scale-150 ${glow}`} />
                 <div className="relative min-w-0">
@@ -514,7 +560,7 @@ export default function ClientsPage() {
                 >
                   <Icon size={20} aria-hidden="true" />
                 </motion.span>
-              </motion.article>
+              </motion.button>
             ))}
           </motion.section>
         </div>
@@ -530,7 +576,7 @@ export default function ClientsPage() {
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
+              onChange={(e) => { setSearchQuery(e.target.value); setActiveAnalyticsCard("custom"); setCurrentPage(1); }}
               placeholder={t("Search company, director, email...")}
               className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 bg-slate-50/50 dark:bg-slate-950 dark:border-slate-800 text-sm focus:outline-none focus:border-blue-500 transition-colors"
             />
@@ -539,7 +585,7 @@ export default function ClientsPage() {
           <div className="flex items-center gap-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
             <select
               value={industryFilter}
-              onChange={(e) => { setIndustryFilter(e.target.value); setCurrentPage(1); }}
+              onChange={(e) => { setIndustryFilter(e.target.value); setActiveAnalyticsCard("custom"); setCurrentPage(1); }}
               className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 dark:bg-slate-950 dark:border-slate-800 text-xs font-medium focus:outline-none focus:border-blue-500 cursor-pointer"
             >
               <option value="All">{t("All Industries")}</option>
@@ -554,18 +600,19 @@ export default function ClientsPage() {
 
             <select
               value={healthFilter}
-              onChange={(e) => { setHealthFilter(e.target.value); setCurrentPage(1); }}
+              onChange={(e) => { setHealthFilter(e.target.value); setActiveAnalyticsCard("custom"); setCurrentPage(1); }}
               className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 dark:bg-slate-950 dark:border-slate-800 text-xs font-medium focus:outline-none focus:border-blue-500 cursor-pointer"
             >
               <option value="All">{t("All Health States")}</option>
               <option value="Good">{t("Good")}</option>
               <option value="Fair">{t("Fair")}</option>
+              <option value="Healthy">{t("Healthy (Good + Fair)")}</option>
               <option value="At Risk">{t("At Risk")}</option>
             </select>
 
-            {(searchQuery || industryFilter !== "All" || healthFilter !== "All") && (
+            {(searchQuery || industryFilter !== "All" || healthFilter !== "All" || activeAnalyticsCard !== "all") && (
               <button
-                onClick={() => { setSearchQuery(""); setIndustryFilter("All"); setHealthFilter("All"); setCurrentPage(1); }}
+                onClick={() => { setSearchQuery(""); setIndustryFilter("All"); setHealthFilter("All"); setActiveAnalyticsCard("all"); setSortField("name"); setSortOrder("asc"); setCurrentPage(1); }}
                 className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline px-2 py-1 whitespace-nowrap"
               >
                 {t("Reset Filters")}
@@ -889,7 +936,6 @@ export default function ClientsPage() {
             </div>
           )}
         </div>
-      </div>
 
       {/* --- ONBOARD / EDIT CLIENT MODAL OVERLAY --- */}
       {isModalOpen && (
