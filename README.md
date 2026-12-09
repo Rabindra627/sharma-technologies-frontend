@@ -19,14 +19,11 @@ dashboard role. It provides country-separated NPR/INR invoices and bills, journa
 entries and period close, bank transaction recording and reconciliation, budgets,
 manual compliance reminders, reports, and an audit log.
 
-No third-party payment gateway is required. Finance staff can record customer
-receipts and vendor payments against a bank or cash account, then reconcile the
-resulting transaction. An optional Nepal eSewa collection button is shown only
-when `ESEWA_PRODUCT_CODE`, `ESEWA_SECRET_KEY`, and `APP_BASE_URL` are configured
-in the server environment. `APP_BASE_URL` must be HTTPS outside local
-development. Google Pay and bank connections remain manual, and tax
+No third-party payment gateway is used. Finance staff record customer receipts
+and vendor payments against a bank or cash account, then reconcile the resulting
+transaction. Google Pay and bank connections remain manual, and tax
 deadlines/calculations must be entered and verified by Finance staff. MongoDB
-must support transactions for payment settlement workflows. Invoice and bank
+must support transactions for payment recording workflows. Invoice and bank
 records are not automatically posted to the general ledger; financial
 statements and trial balances include posted journals only.
 

@@ -367,45 +367,6 @@ export default function FinanceDashboard() {
     }
   };
 
-  const startEsewaPayment = async (invoice) => {
-    setBusy(`esewa-${invoice._id}`);
-    setError("");
-    try {
-      const response = await fetch(
-        `/api/auth/finance/invoices/${invoice._id}/esewa`,
-        { method: "POST", credentials: "include" }
-      );
-      const result = await readFinanceResponse(
-        response,
-        t("Unable to start eSewa collection.")
-      );
-      const { action, fields } = result.data;
-      if (
-        ![
-          "https://rc-epay.esewa.com.np/api/epay/main/v2/form",
-          "https://epay.esewa.com.np/api/epay/main/v2/form",
-        ].includes(action)
-      ) {
-        throw new Error(t("The eSewa payment destination is invalid."));
-      }
-      const form = document.createElement("form");
-      form.method = "POST";
-      form.action = action;
-      for (const [name, value] of Object.entries(fields)) {
-        const input = document.createElement("input");
-        input.type = "hidden";
-        input.name = name;
-        input.value = String(value);
-        form.appendChild(input);
-      }
-      document.body.appendChild(form);
-      form.submit();
-    } catch (actionError) {
-      setError(t(actionError.message || "Unable to start eSewa collection."));
-      setBusy("");
-    }
-  };
-
   const handleInvoiceSubmit = async (event) => {
     event.preventDefault();
     const saved = await runAction(
@@ -746,7 +707,6 @@ export default function FinanceDashboard() {
               remainingBalance={remainingBalance}
               onCreate={handleInvoiceSubmit}
               onAction={runAction}
-              onEsewa={startEsewaPayment}
             />
           )}
           {tab === "ledger" && (
@@ -1111,13 +1071,10 @@ function InvoicesTab({
   remainingBalance,
   onCreate,
   onAction,
-  onEsewa,
 }) {
   const manualPaymentAccounts = data.cashAccounts.filter((account) =>
     ["bank", "cash"].includes(account.kind)
   );
-  const hasOnlinePaymentProvider =
-    country === "NP" && Boolean(data.paymentProviders?.esewa);
 
   return (
     <div className="space-y-4">
@@ -1221,16 +1178,14 @@ function InvoicesTab({
         title={t("Accounts receivable & payable")}
         description={t("Approve invoices before recording receipts or vendor payments.")}
       >
-        {!hasOnlinePaymentProvider && (
-          <div className="flex items-start gap-2 border-b border-slate-100 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-600 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300">
-            <CircleAlert size={15} className="mt-0.5 shrink-0 text-amber-500" />
-            <p>
-              {t(
-                "Online payment collection is not configured. Record receipts and payments manually using a bank or cash account, and add the transaction reference for reconciliation."
-              )}
-            </p>
-          </div>
-        )}
+        <div className="flex items-start gap-2 border-b border-slate-100 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-600 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300">
+          <CircleAlert size={15} className="mt-0.5 shrink-0 text-amber-500" />
+          <p>
+            {t(
+              "Record receipts and payments manually using a bank or cash account, and add the transaction reference for reconciliation."
+            )}
+          </p>
+        </div>
         {data.invoices.length ? (
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {data.invoices.map((invoice) => {
@@ -1267,28 +1222,13 @@ function InvoicesTab({
                       </button>
                     )}
                     {invoice.status === "approved" && balance > 0 && invoice.documentType !== "credit-note" && (
-                      <>
-                        <PaymentForm
-                          invoice={invoice}
-                          accounts={manualPaymentAccounts}
-                          busy={busy}
-                          t={t}
-                          onAction={onAction}
-                        />
-                        {hasOnlinePaymentProvider &&
-                          invoice.direction === "receivable" && (
-                          <button
-                            type="button"
-                            disabled={!!busy}
-                            onClick={() => onEsewa(invoice)}
-                            className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
-                          >
-                            {busy === `esewa-${invoice._id}`
-                              ? t("Opening eSewa...")
-                              : t("Collect with eSewa")}
-                          </button>
-                        )}
-                      </>
+                      <PaymentForm
+                        invoice={invoice}
+                        accounts={manualPaymentAccounts}
+                        busy={busy}
+                        t={t}
+                        onAction={onAction}
+                      />
                     )}
                   </div>
                 </article>
