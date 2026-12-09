@@ -243,8 +243,16 @@ export default function DepartmentsPage() {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3, ease: "easeOut" }}
-        className="space-y-6 p-4 sm:p-6 lg:p-8"
+        className="relative isolate space-y-6 overflow-hidden p-4 sm:p-6 lg:p-8"
       >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-20 -top-24 -z-10 h-72 w-72 rounded-full bg-indigo-200/30 blur-3xl dark:bg-indigo-900/20"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-24 top-[28rem] -z-10 h-64 w-64 rounded-full bg-violet-200/25 blur-3xl dark:bg-violet-900/15"
+        />
         <motion.header
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
@@ -252,8 +260,8 @@ export default function DepartmentsPage() {
           className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
         >
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-indigo-100 bg-indigo-50/80 px-3 py-1 text-xs font-semibold tracking-wide text-indigo-700 dark:border-indigo-900/70 dark:bg-indigo-950/40 dark:text-indigo-300">
-              <Building2 size={15} aria-hidden="true" />
+            <div className="group inline-flex items-center gap-2 rounded-full border border-indigo-100 bg-gradient-to-r from-indigo-50 to-violet-50 px-3 py-1 text-xs font-semibold tracking-wide text-indigo-700 shadow-sm shadow-indigo-100/60 transition-all duration-300 hover:border-indigo-200 hover:shadow-md hover:shadow-indigo-100/70 dark:border-indigo-900/70 dark:from-indigo-950/50 dark:to-violet-950/40 dark:text-indigo-300 dark:hover:border-indigo-800">
+              <Building2 size={15} aria-hidden="true" className="transition-transform duration-300 group-hover:scale-110" />
               HR workspace
             </div>
             <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
@@ -271,21 +279,21 @@ export default function DepartmentsPage() {
                 loadDepartments();
               }}
               disabled={isLoading}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:bg-indigo-50/60 hover:text-indigo-700 active:translate-y-0 active:scale-[0.98] disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-indigo-900 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-300"
+              className="group inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 hover:shadow-md hover:shadow-indigo-100/60 active:translate-y-0 active:scale-[0.98] disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-indigo-900 dark:hover:bg-indigo-950/50 dark:hover:text-indigo-300"
             >
               <RefreshCw
                 size={16}
                 aria-hidden="true"
-                className={isLoading ? "animate-spin" : ""}
+                className={`transition-transform duration-300 ${isLoading ? "animate-spin" : "group-hover:rotate-45"}`}
               />
               Refresh
             </button>
             <button
               type="button"
               onClick={openNewForm}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/20 transition-all duration-200 hover:-translate-y-0.5 hover:from-indigo-500 hover:to-violet-500 hover:shadow-xl active:translate-y-0 active:scale-[0.98]"
+              className="group inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-600 to-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/20 transition-all duration-300 hover:-translate-y-0.5 hover:from-indigo-500 hover:via-violet-600 hover:to-purple-600 hover:shadow-xl hover:shadow-violet-500/25 active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-200 dark:focus-visible:ring-indigo-950"
             >
-              <Plus size={16} aria-hidden="true" />
+              <Plus size={16} aria-hidden="true" className="transition-transform duration-300 group-hover:rotate-90" />
               Add department
             </button>
           </div>
@@ -298,10 +306,10 @@ export default function DepartmentsPage() {
           aria-label="Department overview"
         >
           {[
-            { label: "Total departments", count: departments.length, icon: Building2, style: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300" },
-            { label: "Active departments", count: activeCount, icon: CirclePlay, style: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" },
-            { label: "Employees assigned", count: totalEmployees, icon: Users, style: "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300" },
-          ].map(({ label, count, icon: Icon, style }, index) => (
+            { label: "Total departments", count: departments.length, icon: Building2, style: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300", glow: "bg-indigo-400/15 group-hover:bg-indigo-400/25" },
+            { label: "Active departments", count: activeCount, icon: CirclePlay, style: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300", glow: "bg-emerald-400/15 group-hover:bg-emerald-400/25" },
+            { label: "Employees assigned", count: totalEmployees, icon: Users, style: "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300", glow: "bg-violet-400/15 group-hover:bg-violet-400/25" },
+          ].map(({ label, count, icon: Icon, style, glow }, index) => (
             <motion.article
               key={label}
               variants={{
@@ -313,15 +321,20 @@ export default function DepartmentsPage() {
                 },
               }}
               whileHover={{ y: -3 }}
-              className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow duration-200 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900 sm:p-5"
+              className="group relative flex items-center justify-between overflow-hidden rounded-2xl border border-slate-200/80 bg-gradient-to-br from-white via-white to-indigo-50/40 p-4 shadow-sm transition-all duration-300 hover:border-indigo-200 hover:shadow-xl hover:shadow-indigo-100/50 hover:ring-4 hover:ring-indigo-100/30 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/20 dark:hover:border-indigo-900 dark:hover:shadow-indigo-950/30 dark:hover:ring-indigo-950/30 sm:p-5"
             >
+              <span aria-hidden="true" className={`pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full blur-2xl transition-all duration-500 group-hover:scale-150 ${glow}`} />
               <div>
                 <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{label}</p>
                 <p className="mt-2 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">{count}</p>
               </div>
-              <span className={`flex h-11 w-11 items-center justify-center rounded-2xl transition-transform duration-200 group-hover:scale-105 ${style}`}>
+              <motion.span
+                whileHover={{ rotate: -5, scale: 1.08 }}
+                transition={{ type: "spring", stiffness: 350, damping: 18 }}
+                className={`relative flex h-11 w-11 items-center justify-center rounded-2xl shadow-sm transition-all duration-300 group-hover:shadow-md ${style}`}
+              >
                 <Icon size={20} aria-hidden="true" />
-              </span>
+              </motion.span>
             </motion.article>
           ))}
         </motion.section>
@@ -330,7 +343,7 @@ export default function DepartmentsPage() {
           <motion.section
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 dark:border-amber-900/70 dark:bg-amber-950/20 sm:p-5"
+            className="rounded-2xl border border-amber-200/80 bg-gradient-to-br from-amber-50/90 via-amber-50/60 to-orange-50/50 p-4 shadow-sm shadow-amber-100/50 transition-shadow duration-300 hover:shadow-md hover:shadow-amber-100/70 dark:border-amber-900/70 dark:from-amber-950/30 dark:via-amber-950/20 dark:to-orange-950/20 dark:hover:shadow-amber-950/20 sm:p-5"
           >
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -348,9 +361,11 @@ export default function DepartmentsPage() {
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
               {unmanagedDepartments.map((department) => (
-                <div
+                <motion.div
                   key={department.name}
-                  className="inline-flex items-center gap-3 rounded-xl border border-amber-200 bg-white px-3 py-2 shadow-sm dark:border-amber-900/60 dark:bg-slate-900"
+                  whileHover={{ y: -2, scale: 1.015 }}
+                  transition={{ type: "spring", stiffness: 360, damping: 22 }}
+                  className="inline-flex items-center gap-3 rounded-xl border border-amber-200 bg-white px-3 py-2 shadow-sm transition-all duration-300 hover:border-indigo-200 hover:shadow-md hover:shadow-indigo-100/60 dark:border-amber-900/60 dark:bg-slate-900 dark:hover:border-indigo-900 dark:hover:shadow-indigo-950/30"
                 >
                   <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                     {department.name}
@@ -361,11 +376,11 @@ export default function DepartmentsPage() {
                   <button
                     type="button"
                     onClick={() => adoptDepartment(department.name)}
-                    className="rounded-lg px-2 py-1 text-xs font-bold text-indigo-600 transition-colors hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/60"
+                    className="rounded-lg px-2 py-1 text-xs font-bold text-indigo-600 transition-all duration-200 hover:bg-indigo-50 hover:text-violet-700 active:scale-95 dark:text-indigo-400 dark:hover:bg-indigo-950/60 dark:hover:text-violet-300"
                   >
                     Add
                   </button>
-                </div>
+                </motion.div>
               ))}
             </div>
           </motion.section>
@@ -379,8 +394,8 @@ export default function DepartmentsPage() {
               initial={{ opacity: 0, height: 0, y: -8 }}
               animate={{ opacity: 1, height: "auto", y: 0 }}
               exit={{ opacity: 0, height: 0, y: -8 }}
-              transition={{ duration: 0.24, ease: "easeInOut" }}
-              className="overflow-hidden rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50/70 via-white to-violet-50/50 p-4 shadow-sm dark:border-indigo-900 dark:from-indigo-950/30 dark:via-slate-900 dark:to-violet-950/20 sm:p-6"
+              transition={{ type: "spring", stiffness: 260, damping: 28 }}
+              className="overflow-hidden rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50/80 via-white to-violet-50/60 p-4 shadow-lg shadow-indigo-100/50 dark:border-indigo-900 dark:from-indigo-950/40 dark:via-slate-900 dark:to-violet-950/30 dark:shadow-indigo-950/20 sm:p-6"
             >
               <div className="mb-4 flex items-center justify-between">
                 <div>
@@ -504,7 +519,7 @@ export default function DepartmentsPage() {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, delay: 0.12, ease: "easeOut" }}
-          className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900"
+          className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition-all duration-300 hover:border-indigo-100 hover:shadow-xl hover:shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-950 dark:hover:shadow-black/20"
         >
           <div className="flex flex-col gap-3 border-b border-slate-200 bg-gradient-to-r from-white to-slate-50/80 p-4 dark:border-slate-800 dark:from-slate-900 dark:to-slate-900/70 sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <div>
@@ -552,13 +567,17 @@ export default function DepartmentsPage() {
                       initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ duration: 0.22, delay: Math.min(index * 0.035, 0.21) }}
-                      className="text-slate-700 transition-colors duration-200 hover:bg-indigo-50/40 dark:text-slate-300 dark:hover:bg-indigo-950/20"
+                      className="group text-slate-700 transition-colors duration-300 hover:bg-gradient-to-r hover:from-indigo-50/70 hover:via-violet-50/30 hover:to-transparent dark:text-slate-300 dark:hover:from-indigo-950/40 dark:hover:via-violet-950/20 dark:hover:to-transparent"
                     >
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-3">
-                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm shadow-indigo-500/20">
+                          <motion.span
+                            whileHover={{ rotate: -6, scale: 1.08 }}
+                            transition={{ type: "spring", stiffness: 360, damping: 18 }}
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm shadow-indigo-500/20 transition-shadow duration-300 group-hover:shadow-md group-hover:shadow-violet-500/30"
+                          >
                             <Building2 size={18} aria-hidden="true" />
-                          </span>
+                          </motion.span>
                           <div className="min-w-0">
                             <p className="font-semibold text-slate-900 dark:text-white">{department.name}</p>
                             <p className="mt-0.5 text-xs font-medium tracking-wide text-slate-500 dark:text-slate-400">{department.code}</p>
@@ -587,7 +606,7 @@ export default function DepartmentsPage() {
                             type="button"
                             onClick={() => openEditForm(department)}
                             aria-label={`Edit ${department.name}`}
-                            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-indigo-600 transition-colors hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/60"
+                            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-indigo-600 transition-all duration-200 hover:bg-indigo-50 hover:text-violet-700 active:scale-95 dark:text-indigo-400 dark:hover:bg-indigo-950/60 dark:hover:text-violet-300"
                           >
                             <Pencil size={14} aria-hidden="true" />
                             Edit
@@ -596,7 +615,7 @@ export default function DepartmentsPage() {
                             type="button"
                             onClick={() => toggleStatus(department)}
                             aria-label={`${department.status === "active" ? "Deactivate" : "Activate"} ${department.name}`}
-                            className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+                            className="rounded-lg p-2 text-slate-500 transition-all duration-200 hover:bg-amber-50 hover:text-amber-700 active:scale-90 dark:text-slate-400 dark:hover:bg-amber-950/40 dark:hover:text-amber-300"
                           >
                             {department.status === "active" ? (
                               <CirclePause size={16} aria-hidden="true" />
@@ -610,7 +629,7 @@ export default function DepartmentsPage() {
                             aria-label={`Delete ${department.name}`}
                             disabled={department.employeeCount > 0}
                             title={department.employeeCount > 0 ? "Reassign employees before deleting" : "Delete department"}
-                            className="rounded-lg p-2 text-rose-500 transition-colors hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:bg-rose-950/40"
+                            className="rounded-lg p-2 text-rose-500 transition-all duration-200 hover:bg-rose-50 hover:text-rose-700 active:scale-90 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:bg-rose-950/40 dark:hover:text-rose-300"
                           >
                             <Trash2 size={15} aria-hidden="true" />
                           </button>
