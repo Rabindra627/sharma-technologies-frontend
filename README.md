@@ -12,6 +12,23 @@ Set `MONGODB_URI` and `JWT_SECRET` before using authentication or database-backe
 features. Cloudinary and email settings are required only for uploads and contact
 email delivery.
 
+## Finance Management
+
+Finance Management is available to administrators and users assigned the Finance
+dashboard role. It provides country-separated NPR/INR invoices and bills, journal
+entries and period close, bank transaction recording and reconciliation, budgets,
+manual compliance reminders, reports, and an audit log.
+
+To enable Nepal eSewa collections, configure `ESEWA_PRODUCT_CODE`,
+`ESEWA_SECRET_KEY`, `APP_BASE_URL`, and optionally `ESEWA_MODE=production` in the
+server environment. `APP_BASE_URL` must be HTTPS outside local development.
+eSewa is currently limited to Nepal receivable invoices; Google Pay and bank
+connections are manual, and tax deadlines/calculations must be entered and
+verified by Finance staff. MongoDB must support transactions for payment
+settlement workflows. Invoice and bank records are not automatically posted to
+the general ledger; financial statements and trial balances include posted
+journals only.
+
 First, run the development server:
 
 ```bash

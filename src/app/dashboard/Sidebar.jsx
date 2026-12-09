@@ -17,6 +17,7 @@ import {
   FolderKanban,
   SquarePen,
   Briefcase,
+  Landmark,
   WalletCards,
   ChevronDown,
   Circle
@@ -28,6 +29,7 @@ const MODULE_ICONS = {
   Briefcase,
   SquarePen,
   WalletCards,
+  Landmark,
 };
 
 export default function Sidebar({

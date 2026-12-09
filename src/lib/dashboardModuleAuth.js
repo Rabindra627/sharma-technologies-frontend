@@ -40,12 +40,13 @@ export async function getDashboardAccessFromToken(token) {
         .select("dashboardRoleId")
         .lean()
     : null;
-  const systemRole =
-    user.role === "HR"
-      ? await Role.findOne({ key: "hr", active: { $ne: false } })
+  const systemRoleKey =
+    user.role === "HR" ? "hr" : user.role === "FINANCE" ? "finance" : null;
+  const systemRole = systemRoleKey
+    ? await Role.findOne({ key: systemRoleKey, active: { $ne: false } })
           .select("_id")
           .lean()
-      : null;
+    : null;
   const assignedRoleIds = [
     ...(user.roleIds || []).map(String),
     ...(accountType?.dashboardRoleId ? [String(accountType.dashboardRoleId)] : []),

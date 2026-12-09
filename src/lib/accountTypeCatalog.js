@@ -39,6 +39,8 @@ async function ensureInitialAccountTypes() {
           modules:
             name === "HR"
               ? ["employee-management", "payroll-attendance"]
+              : name === "Finance"
+                ? ["finance-management"]
               : [],
         });
       } catch (error) {

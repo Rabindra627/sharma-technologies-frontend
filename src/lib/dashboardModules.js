@@ -88,6 +88,17 @@ export const DASHBOARD_MODULES = [
     },
   },
   {
+    id: "finance-management",
+    label: "Finance Management",
+    sortOrder: 37,
+    navigation: {
+      label: "Finance Management",
+      icon: "Landmark",
+      sortOrder: 27,
+      items: [{ label: "Finance Operations", href: "/dashboard/finance" }],
+    },
+  },
+  {
     id: "clients",
     label: "Clients",
     sortOrder: 40,
