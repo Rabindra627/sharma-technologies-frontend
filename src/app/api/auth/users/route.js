@@ -26,12 +26,64 @@ export async function GET(request) {
 
   try {
     await connectDB();
-    const users = access.isAdmin
-      ? await User.find({}).select("-password")
-      : await User.find({})
+    const includeAnalytics =
+      new URL(request.url).searchParams.get("includeAnalytics") === "true";
+    const usersQuery = access.isAdmin
+      ? User.find({}).select("-password")
+      : User.find({})
           .select("name email role active avatarUrl createdAt")
           .lean();
-    return NextResponse.json(users);
+    if (!includeAnalytics) {
+      return NextResponse.json(await usersQuery);
+    }
+
+    const [users, analyticsRows] = await Promise.all([
+      usersQuery,
+      User.aggregate([
+        {
+          $group: {
+            _id: null,
+            total: { $sum: 1 },
+            active: {
+              $sum: {
+                $cond: [
+                  {
+                    $ne: [{ $ifNull: ["$active", true] }, false],
+                  },
+                  1,
+                  0,
+                ],
+              },
+            },
+            disabled: {
+              $sum: {
+                $cond: [
+                  { $eq: [{ $ifNull: ["$active", true] }, false] },
+                  1,
+                  0,
+                ],
+              },
+            },
+            administrators: {
+              $sum: {
+                $cond: [{ $eq: ["$role", "ADMIN"] }, 1, 0],
+              },
+            },
+          },
+        },
+        { $project: { _id: 0 } },
+      ]),
+    ]);
+
+    return NextResponse.json({
+      data: users,
+      analytics: analyticsRows[0] || {
+        total: 0,
+        active: 0,
+        disabled: 0,
+        administrators: 0,
+      },
+    });
   } catch (error) {
     console.error("User list error:", error);
     return NextResponse.json({ message: "Failed to fetch users" }, { status: 500 });

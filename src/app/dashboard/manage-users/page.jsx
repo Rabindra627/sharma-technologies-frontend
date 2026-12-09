@@ -1,11 +1,20 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import { MotionConfig, motion } from "framer-motion";
+import { ShieldCheck, UserCheck, UserX, Users } from "lucide-react";
 import {
   useDashboardAccess,
   useDashboardTranslation,
 } from "@/app/dashboard/DashboardSettingsContext";
 import { SYSTEM_ROLES } from "@/lib/systemRoles";
+
+const EMPTY_USER_ANALYTICS = {
+  total: 0,
+  active: 0,
+  disabled: 0,
+  administrators: 0,
+};
 
 function normalizeUser(user, roles, accountTypes) {
   const roleIds = (user.roleIds || []).map(String);
@@ -42,6 +51,7 @@ export default function ManageUsersPage() {
   const isAdmin = access.isAdmin;
   const { locale, t } = useDashboardTranslation();
   const [users, setUsers] = useState([]);
+  const [userAnalytics, setUserAnalytics] = useState(EMPTY_USER_ANALYTICS);
   const [roles, setRoles] = useState([]);
   const [accountTypes, setAccountTypes] = useState([]);
   const [modules, setModules] = useState([]);
@@ -60,6 +70,7 @@ export default function ManageUsersPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [activeOverviewCard, setActiveOverviewCard] = useState("all");
   const [sortField, setSortField] = useState("createdAt");
   const [sortOrder, setSortOrder] = useState("desc");
   const [currentPage, setCurrentPage] = useState(1);
@@ -100,12 +111,12 @@ export default function ManageUsersPage() {
     const loadManagementData = async () => {
       setIsLoading(true);
       try {
-        const usersResponse = await fetch("/api/auth/users", {
+        const usersResponse = await fetch("/api/auth/users?includeAnalytics=true", {
           cache: "no-store",
           credentials: "include",
         });
         const usersResult = await usersResponse.json();
-        if (!usersResponse.ok || !Array.isArray(usersResult)) {
+        if (!usersResponse.ok || !Array.isArray(usersResult.data)) {
           throw new Error(usersResult.message || "Unable to load users.");
         }
 
@@ -161,10 +172,14 @@ export default function ManageUsersPage() {
 
         if (!active) return;
         setUsers(
-          usersResult.map((user) =>
+          usersResult.data.map((user) =>
             normalizeUser(user, loadedRoles, loadedAccountTypes)
           )
         );
+        setUserAnalytics({
+          ...EMPTY_USER_ANALYTICS,
+          ...usersResult.analytics,
+        });
         setRoles(loadedRoles);
         setAccountTypes(loadedAccountTypes);
         setModules(loadedModules);
@@ -279,6 +294,7 @@ export default function ManageUsersPage() {
         ]);
       }
       window.dispatchEvent(new Event("dashboard-access-updated"));
+      setRefreshVersion((version) => version + 1);
       setIsModalOpen(false);
     } catch (err) {
       console.error("User profile save failed:", err);
@@ -293,7 +309,8 @@ export default function ManageUsersPage() {
     try {
       const res = await fetch(`/api/auth/users/${id}`, { method: "DELETE" });
       if (!res.ok) throw new Error("Delete failed");
-      setUsers(users.filter((u) => u._id !== id));
+      setUsers((current) => current.filter((user) => user._id !== id));
+      setRefreshVersion((version) => version + 1);
     } catch (err) {
       console.error(err.message);
     }
@@ -336,6 +353,7 @@ export default function ManageUsersPage() {
   }, [filteredAndSortedUsers, currentPage]);
 
   const handleSort = (field) => {
+    setActiveOverviewCard("custom");
     if (sortField === field) {
       setSortOrder(sortOrder === "asc" ? "desc" : "asc");
     } else {
@@ -361,6 +379,61 @@ export default function ManageUsersPage() {
       year: "numeric",
     });
   };
+
+  const applyOverviewCard = (cardId) => {
+    const nextCard =
+      activeOverviewCard === cardId && cardId !== "all" ? "all" : cardId;
+    setActiveOverviewCard(nextCard);
+    setSearchQuery("");
+    setRoleFilter(nextCard === "administrators" ? "ADMIN" : "ALL");
+    setStatusFilter(
+      nextCard === "active"
+        ? "ACTIVE"
+        : nextCard === "disabled"
+          ? "DISABLED"
+          : "ALL"
+    );
+    setCurrentPage(1);
+  };
+
+  const overviewCards = [
+    {
+      id: "all",
+      label: isAdmin ? "Total users" : "Directory users",
+      value: userAnalytics.total,
+      detail: isAdmin ? "Across the organization" : "In your accessible directory",
+      icon: Users,
+      iconStyle: "bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300",
+      glow: "bg-blue-400/15 group-hover:bg-blue-400/25",
+    },
+    {
+      id: "active",
+      label: "Active users",
+      value: userAnalytics.active,
+      detail: "Accounts enabled for sign in",
+      icon: UserCheck,
+      iconStyle: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300",
+      glow: "bg-emerald-400/15 group-hover:bg-emerald-400/25",
+    },
+    {
+      id: "disabled",
+      label: "Disabled users",
+      value: userAnalytics.disabled,
+      detail: "Accounts currently disabled",
+      icon: UserX,
+      iconStyle: "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300",
+      glow: "bg-rose-400/15 group-hover:bg-rose-400/25",
+    },
+    {
+      id: "administrators",
+      label: "Administrators",
+      value: userAnalytics.administrators,
+      detail: "Users with admin access",
+      icon: ShieldCheck,
+      iconStyle: "bg-violet-100 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300",
+      glow: "bg-violet-400/15 group-hover:bg-violet-400/25",
+    },
+  ];
 
   return (
     <div className="min-h-full bg-slate-50/50 p-0 dark:bg-slate-950 text-slate-900 dark:text-slate-50 relative selection:bg-blue-500/10">
@@ -436,6 +509,65 @@ export default function ManageUsersPage() {
           </p>
         )}
 
+        <MotionConfig reducedMotion="user">
+          <motion.section
+            initial="hidden"
+            animate="show"
+            aria-label={t("User overview")}
+            className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+          >
+            {overviewCards.map(
+              ({ id, label, value, detail, icon: Icon, iconStyle, glow }, index) => (
+                <motion.button
+                  key={id}
+                  type="button"
+                  onClick={() => applyOverviewCard(id)}
+                  disabled={isLoading || Boolean(pageError)}
+                  aria-pressed={activeOverviewCard === id}
+                  variants={{
+                    hidden: { opacity: 0, y: 12 },
+                    show: {
+                      opacity: 1,
+                      y: 0,
+                      transition: { duration: 0.26, delay: index * 0.055 },
+                    },
+                  }}
+                  whileHover={{ y: -3 }}
+                  whileTap={{ scale: 0.99 }}
+                  className={`group relative flex min-h-28 items-center justify-between overflow-hidden rounded-2xl border bg-gradient-to-br from-white via-white to-blue-50/40 p-4 text-left shadow-sm transition-all duration-300 hover:border-blue-200 hover:shadow-xl hover:shadow-blue-100/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70 dark:from-slate-900 dark:via-slate-900 dark:to-blue-950/20 dark:hover:border-blue-900 dark:hover:shadow-blue-950/25 dark:focus-visible:ring-offset-slate-950 ${
+                    activeOverviewCard === id
+                      ? "border-blue-400 ring-2 ring-blue-500/20 dark:border-blue-700"
+                      : "border-slate-200/80 dark:border-slate-800"
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full blur-2xl transition-all duration-500 group-hover:scale-150 ${glow}`}
+                  />
+                  <span className="relative min-w-0">
+                    <span className="block text-sm font-medium text-slate-500 dark:text-slate-400">
+                      {t(label)}
+                    </span>
+                    <span className="mt-1 block truncate text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                      {isLoading || pageError ? "—" : value.toLocaleString()}
+                    </span>
+                    <span className="mt-1 block truncate text-xs text-slate-500 dark:text-slate-400">
+                      {t(detail)}
+                    </span>
+                  </span>
+                  <motion.span
+                    whileHover={{ rotate: -5, scale: 1.08 }}
+                    transition={{ type: "spring", stiffness: 350, damping: 18 }}
+                    className={`relative ml-3 grid h-11 w-11 shrink-0 place-items-center rounded-xl shadow-sm transition-shadow duration-300 group-hover:shadow-md ${iconStyle}`}
+                  >
+                    <Icon size={20} aria-hidden="true" />
+                  </motion.span>
+                </motion.button>
+              )
+            )}
+          </motion.section>
+        </MotionConfig>
+
         {/* --- DATATABLE CONTROLS / FILTERS BAR --- */}
         <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row items-center justify-between gap-3">
           {/* Global Search Input */}
@@ -450,6 +582,7 @@ export default function ManageUsersPage() {
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
+                setActiveOverviewCard("custom");
                 setCurrentPage(1);
               }}
               placeholder={t("Search by name or email...")}
@@ -463,6 +596,7 @@ export default function ManageUsersPage() {
               value={roleFilter}
               onChange={(e) => {
                 setRoleFilter(e.target.value);
+                setActiveOverviewCard("custom");
                 setCurrentPage(1);
               }}
               className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 dark:bg-slate-950 dark:border-slate-800 text-xs font-medium focus:outline-none focus:border-blue-500 cursor-pointer"
@@ -479,6 +613,7 @@ export default function ManageUsersPage() {
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value);
+                setActiveOverviewCard("custom");
                 setCurrentPage(1);
               }}
               className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 dark:bg-slate-950 dark:border-slate-800 text-xs font-medium focus:outline-none focus:border-blue-500 cursor-pointer"
@@ -494,6 +629,10 @@ export default function ManageUsersPage() {
                   setSearchQuery("");
                   setRoleFilter("ALL");
                   setStatusFilter("ALL");
+                  setActiveOverviewCard("all");
+                  setSortField("createdAt");
+                  setSortOrder("desc");
+                  setCurrentPage(1);
                 }}
                 className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline px-2 py-1 whitespace-nowrap"
               >
