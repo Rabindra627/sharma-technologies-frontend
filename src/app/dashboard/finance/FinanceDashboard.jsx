@@ -897,7 +897,7 @@ function OverviewTab({ data, formatMoney, formatDate, formatPeriod, formatNumber
                   tickLine={false}
                   axisLine={false}
                   width={55}
-                  tickFormatter={(value) => new Intl.NumberFormat(locale, { notation: "compact" }).format(value)}
+                  tickFormatter={(value) => formatNumber(value, { notation: "compact" })}
                 />
                 <Tooltip
                   formatter={(value, name) => [formatMoney(value), t(name)]}
