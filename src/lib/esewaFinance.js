@@ -44,6 +44,22 @@ export function getEsewaConfig() {
   };
 }
 
+export function isEsewaConfigured() {
+  try {
+    getEsewaConfig();
+    return true;
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      (error.message.startsWith("eSewa is not configured.") ||
+        error.message.startsWith("APP_BASE_URL must "))
+    ) {
+      return false;
+    }
+    throw error;
+  }
+}
+
 export function signEsewaFields(fields, secretKey) {
   const message = fields
     .map((field) => `${field}=${fields[field]}`)

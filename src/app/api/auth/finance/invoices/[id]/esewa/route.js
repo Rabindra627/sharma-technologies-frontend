@@ -23,9 +23,13 @@ export async function POST(request, { params }) {
     let config;
     try {
       config = getEsewaConfig();
-    } catch (error) {
+    } catch {
       return NextResponse.json(
-        { success: false, error: error.message },
+        {
+          success: false,
+          error:
+            "Online payment collection is not configured. Record receipts and payments manually using a bank or cash account.",
+        },
         { status: 503 }
       );
     }

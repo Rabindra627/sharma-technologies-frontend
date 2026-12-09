@@ -1113,6 +1113,12 @@ function InvoicesTab({
   onAction,
   onEsewa,
 }) {
+  const manualPaymentAccounts = data.cashAccounts.filter((account) =>
+    ["bank", "cash"].includes(account.kind)
+  );
+  const hasOnlinePaymentProvider =
+    country === "NP" && Boolean(data.paymentProviders?.esewa);
+
   return (
     <div className="space-y-4">
       <Panel
@@ -1215,6 +1221,16 @@ function InvoicesTab({
         title={t("Accounts receivable & payable")}
         description={t("Approve invoices before recording receipts or vendor payments.")}
       >
+        {!hasOnlinePaymentProvider && (
+          <div className="flex items-start gap-2 border-b border-slate-100 bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-600 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-300">
+            <CircleAlert size={15} className="mt-0.5 shrink-0 text-amber-500" />
+            <p>
+              {t(
+                "Online payment collection is not configured. Record receipts and payments manually using a bank or cash account, and add the transaction reference for reconciliation."
+              )}
+            </p>
+          </div>
+        )}
         {data.invoices.length ? (
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {data.invoices.map((invoice) => {
@@ -1254,19 +1270,22 @@ function InvoicesTab({
                       <>
                         <PaymentForm
                           invoice={invoice}
-                          accounts={data.cashAccounts}
+                          accounts={manualPaymentAccounts}
                           busy={busy}
                           t={t}
                           onAction={onAction}
                         />
-                        {country === "NP" && invoice.direction === "receivable" && (
+                        {hasOnlinePaymentProvider &&
+                          invoice.direction === "receivable" && (
                           <button
                             type="button"
                             disabled={!!busy}
                             onClick={() => onEsewa(invoice)}
                             className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
                           >
-                            {busy === `esewa-${invoice._id}` ? t("Opening eSewa...") : t("Collect with eSewa")}
+                            {busy === `esewa-${invoice._id}`
+                              ? t("Opening eSewa...")
+                              : t("Collect with eSewa")}
                           </button>
                         )}
                       </>
@@ -1280,11 +1299,6 @@ function InvoicesTab({
           <EmptyState text={t("No invoices or bills have been entered.")} />
         )}
       </Panel>
-      {country === "IN" && (
-        <p className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
-          {t("Google Pay remains manual until a payment processor is selected.")}
-        </p>
-      )}
     </div>
   );
 }
@@ -1538,7 +1552,7 @@ function BankingTab({
           <Field label={t("Account name")}><Input required minLength={2} maxLength={120} value={accountDraft.name} onChange={(event) => setAccountDraft((current) => ({ ...current, name: event.target.value }))} /></Field>
           <Field label={t("Account kind")}>
             <Select value={accountDraft.kind} onChange={(event) => setAccountDraft((current) => ({ ...current, kind: event.target.value }))}>
-              <option value="bank">{t("Bank")}</option><option value="cash">{t("Cash in hand")}</option><option value="gateway">{t("Payment gateway")}</option>
+              <option value="bank">{t("Bank")}</option><option value="cash">{t("Cash in hand")}</option>
             </Select>
           </Field>
           <Field label={t("Institution")}><Input required={accountDraft.kind === "bank"} maxLength={100} placeholder={t("e.g. Nepal SBI Bank")} value={accountDraft.institution} onChange={(event) => setAccountDraft((current) => ({ ...current, institution: event.target.value }))} /></Field>

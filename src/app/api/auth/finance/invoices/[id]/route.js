@@ -120,7 +120,7 @@ export async function PATCH(request, { params }) {
         const account = await FinanceAccount.findOne({
           _id: accountId,
           country,
-          kind: { $in: ["bank", "cash", "gateway"] },
+          kind: { $in: ["bank", "cash"] },
           active: { $ne: false },
         }).session(session);
         if (!account) throw new Error("Choose an active bank or cash account for this country.");

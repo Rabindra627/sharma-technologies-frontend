@@ -10,7 +10,7 @@ import {
 } from "@/lib/financeAccounting";
 import FinanceAccount from "@/models/FinanceAccount";
 
-const ACCOUNT_KINDS = ["ledger", "bank", "cash", "gateway"];
+const ACCOUNT_KINDS = ["ledger", "bank", "cash"];
 const ACCOUNT_CATEGORIES = ["asset", "liability", "equity", "revenue", "expense"];
 
 export async function GET(request) {

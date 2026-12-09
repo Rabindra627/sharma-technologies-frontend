@@ -15,6 +15,7 @@ import FinanceComplianceTask from "@/models/FinanceComplianceTask";
 import FinanceInvoice from "@/models/FinanceInvoice";
 import FinanceJournalEntry from "@/models/FinanceJournalEntry";
 import FinancePeriod from "@/models/FinancePeriod";
+import { isEsewaConfigured } from "@/lib/esewaFinance";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -404,6 +405,7 @@ export async function GET(request) {
         currency: FINANCE_CURRENCY_BY_COUNTRY[country],
         period,
         asOf: now,
+        paymentProviders: { esewa: isEsewaConfigured() },
         kpis: {
           cashBalance,
           mtdInflows: mtdFlow[0]?.inflows || 0,
