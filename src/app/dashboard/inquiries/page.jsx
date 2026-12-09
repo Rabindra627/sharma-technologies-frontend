@@ -16,6 +16,7 @@ import {
   useDashboardAccess,
   useDashboardTranslation,
 } from "@/app/dashboard/DashboardSettingsContext";
+import { translateDashboardText } from "@/lib/dashboardTranslations";
 import RecordAssignmentEditor from "@/app/dashboard/RecordAssignmentEditor";
 import useDashboardUsers from "@/app/dashboard/useDashboardUsers";
 
@@ -29,7 +30,7 @@ const EMPTY_ENQUIRY_ANALYTICS = {
 
 export default function EnquiriesPage() {
   const { isAdmin } = useDashboardAccess();
-  const { t } = useDashboardTranslation();
+  const { language, locale, t } = useDashboardTranslation();
   const { users: dashboardUsers, error: usersError } = useDashboardUsers();
   const [enquiries, setEnquiries] = useState([]);
   const [analytics, setAnalytics] = useState(EMPTY_ENQUIRY_ANALYTICS);
@@ -92,7 +93,7 @@ export default function EnquiriesPage() {
         sender: item.sender || item.name || "Unknown Client",
         company: item.company || "Independent",
         subject: item.subject || "General Inquiry",
-        date: item.date || (item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "Recent"),
+        date: item.date || (item.createdAt ? new Date(item.createdAt).toLocaleDateString(locale) : translateDashboardText(language, "Recent")),
         priority: item.priority || "Medium",
         stage: item.stage || "Unread",
         archived: Boolean(item.archived),
@@ -109,7 +110,7 @@ export default function EnquiriesPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [showArchived]);
+  }, [showArchived, language, locale]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -534,7 +535,7 @@ export default function EnquiriesPage() {
                       {t(label)}
                     </span>
                     <span className="mt-1 block truncate text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-                      {isLoading || error ? "—" : value.toLocaleString()}
+                      {isLoading || error ? "—" : value.toLocaleString(locale)}
                     </span>
                     <span className="mt-1 block truncate text-xs text-slate-500 dark:text-slate-400">
                       {t(detail)}
@@ -690,7 +691,7 @@ export default function EnquiriesPage() {
                       </td>
                       <td className="py-4 px-6">
                         <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getPriorityStyle(enq.priority)}`}>
-                          {enq.priority}
+                          {t(enq.priority)}
                         </span>
                       </td>
                       <td className="py-4 px-6 text-slate-400 dark:text-slate-500 whitespace-nowrap text-xs">{enq.date}</td>
@@ -766,7 +767,7 @@ export default function EnquiriesPage() {
                 ) : (
                   <tr>
                     <td colSpan="5" className="text-center py-12 text-slate-400 text-sm">
-                      No matching records found in this view.
+                      {t("No matching records found in this view.")}
                     </td>
                   </tr>
                 )}
@@ -778,9 +779,9 @@ export default function EnquiriesPage() {
           {!isLoading && filteredAndSortedEnquiries.length > 0 && (
             <div className="flex items-center justify-between px-6 py-3.5 bg-slate-50/50 dark:bg-slate-900/50 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500">
               <div>
-                Showing <span className="font-semibold">{(currentPage - 1) * pageSize + 1}</span> to{" "}
-                <span className="font-semibold">{Math.min(currentPage * pageSize, filteredAndSortedEnquiries.length)}</span> of{" "}
-                <span className="font-semibold">{filteredAndSortedEnquiries.length}</span> results
+                {t("Showing")} <span className="font-semibold">{((currentPage - 1) * pageSize + 1).toLocaleString(locale)}</span> {t("to")}{" "}
+                <span className="font-semibold">{Math.min(currentPage * pageSize, filteredAndSortedEnquiries.length).toLocaleString(locale)}</span> {t("of")}{" "}
+                <span className="font-semibold">{filteredAndSortedEnquiries.length.toLocaleString(locale)}</span> {t("results")}
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -788,17 +789,17 @@ export default function EnquiriesPage() {
                   disabled={currentPage === 1}
                   className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 disabled:opacity-40 hover:bg-slate-50 transition-colors"
                 >
-                  Previous
+                  {t("Previous")}
                 </button>
                 <span className="font-medium px-1">
-                  Page {currentPage} of {totalPages}
+                  {t("Page")} {currentPage.toLocaleString(locale)} {t("of")} {totalPages.toLocaleString(locale)}
                 </span>
                 <button
                   onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
                   disabled={currentPage === totalPages}
                   className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 disabled:opacity-40 hover:bg-slate-50 transition-colors"
                 >
-                  Next
+                  {t("Next")}
                 </button>
               </div>
             </div>
@@ -836,7 +837,7 @@ export default function EnquiriesPage() {
                     onClick={(event) => event.stopPropagation()}
                   >
                     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xxs font-extrabold border tracking-wider uppercase ${getPriorityStyle(enq.priority)}`}>
-                      {enq.priority}
+                      {t(enq.priority)}
                     </span>
                     <button
                       type="button"
@@ -915,28 +916,28 @@ export default function EnquiriesPage() {
             ))
           ) : (
             <div className="text-center py-12 text-slate-400 text-sm bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
-              No matching profiles found.
+              {t("No matching profiles found.")}
             </div>
           )}
 
           {/* Mobile Pagination Control */}
           {!isLoading && filteredAndSortedEnquiries.length > 0 && (
             <div className="flex items-center justify-between px-2 pt-2 text-xs text-slate-500">
-              <span>{t("Page")} {currentPage} {t("of")} {totalPages}</span>
+              <span>{t("Page")} {currentPage.toLocaleString(locale)} {t("of")} {totalPages.toLocaleString(locale)}</span>
               <div className="flex gap-2">
                 <button
                   onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
                   disabled={currentPage === 1}
                   className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 disabled:opacity-40"
                 >
-                  Prev
+                  {t("Prev")}
                 </button>
                 <button
                   onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
                   disabled={currentPage === totalPages}
                   className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 disabled:opacity-40"
                 >
-                  Next
+                  {t("Next")}
                 </button>
               </div>
             </div>
@@ -1101,7 +1102,7 @@ export default function EnquiriesPage() {
                 <div className="flex justify-between items-center text-xs pt-1 border-t border-slate-200/50 dark:border-slate-800/50">
                   <span className="text-slate-400">{selectedEnquiry.date}</span>
                   <span className={`px-2.5 py-0.5 text-xxs font-extrabold uppercase rounded-full border ${getPriorityStyle(selectedEnquiry.priority)}`}>
-                    {selectedEnquiry.priority} Priority
+                    {t(selectedEnquiry.priority)} {t("Priority")}
                   </span>
                 </div>
               </div>
@@ -1162,7 +1163,7 @@ export default function EnquiriesPage() {
                 onClick={() => setSelectedEnquiry(null)}
                 className="flex-1 py-2.5 text-center text-sm font-semibold rounded-xl border border-slate-200 bg-white dark:bg-slate-900 dark:border-slate-800 text-slate-700 dark:text-slate-300 transition-colors hover:bg-slate-50"
               >
-                Close Ticket
+                {t("Close Ticket")}
               </button>
               <button
                 onClick={() =>
@@ -1170,7 +1171,7 @@ export default function EnquiriesPage() {
                 }
                 className="flex-1 py-2.5 text-center text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-md transition-colors"
               >
-                Mark Handled
+                {t("Mark Handled")}
               </button>
             </div>
           </div>
@@ -1178,13 +1179,13 @@ export default function EnquiriesPage() {
       )}
       <Link
         href="/dashboard/inquiries/assistant"
-        aria-label="Open Assistant and Chat Support"
+        aria-label={t("Open Assistant and Chat Support")}
         className="fixed bottom-6 right-6 z-50 inline-flex h-14 items-center gap-3 rounded-full border border-white/30 bg-gradient-to-r from-blue-950 via-blue-800 to-blue-700 px-5 text-sm font-bold text-white shadow-[0_14px_32px_rgba(30,64,175,0.4)] ring-1 ring-blue-950/10 transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_18px_38px_rgba(30,64,175,0.48)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-300/70"
       >
         <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-base shadow-inner">
           <FaRobot aria-hidden="true" />
         </span>
-        <span>Assistant &amp; Chat Support</span>
+        <span>{t("Assistant & Chat Support")}</span>
       </Link>
     </div>
   );

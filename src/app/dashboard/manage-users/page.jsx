@@ -920,7 +920,7 @@ export default function ManageUsersPage() {
                   </div>
 
                   <div className="text-right">
-                    <span className="text-slate-400 dark:text-slate-500 block mb-1 font-medium">Status</span>
+                    <span className="text-slate-400 dark:text-slate-500 block mb-1 font-medium">{t("Status")}</span>
                     <span className={`inline-flex items-center gap-1.5 font-medium ${user.active ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400 dark:text-slate-500"}`}>
                       <span className={`w-1.5 h-1.5 rounded-full ${user.active ? "bg-emerald-500" : "bg-slate-400"}`} />
                       {t(user.active ? "Active" : "Disabled")}

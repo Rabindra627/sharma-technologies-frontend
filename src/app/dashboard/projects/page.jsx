@@ -48,14 +48,14 @@ async function loadProjectRecords() {
   return result.data.map(mapProjectRecord);
 }
 
-function formatProjectDate(value) {
+function formatProjectDate(value, locale) {
   const date = value ? new Date(value) : null;
-  return date && !Number.isNaN(date.getTime()) ? date.toLocaleString() : "Not available";
+  return date && !Number.isNaN(date.getTime()) ? date.toLocaleString(locale) : "Not available";
 }
 
 export default function ProjectsTablePage() {
   const { isAdmin } = useDashboardAccess();
-  const { t } = useDashboardTranslation();
+  const { locale, t } = useDashboardTranslation();
   const { users: dashboardUsers, error: usersError } = useDashboardUsers();
   const [projects, setProjects] = useState([]);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -389,10 +389,10 @@ export default function ProjectsTablePage() {
               className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 dark:bg-slate-950 dark:border-slate-800 text-xs font-medium focus:outline-none focus:border-blue-500 cursor-pointer"
             >
               <option value="All">{t("All Categories")}</option>
-              <option value="Frontend">Frontend</option>
-              <option value="Full Stack">Full Stack</option>
-              <option value="Mobile">Mobile</option>
-              <option value="AI & Data">AI & Data</option>
+              <option value="Frontend">{t("Frontend")}</option>
+              <option value="Full Stack">{t("Full Stack")}</option>
+              <option value="Mobile">{t("Mobile")}</option>
+              <option value="AI & Data">{t("AI & Data")}</option>
             </select>
 
             <select
@@ -412,7 +412,7 @@ export default function ProjectsTablePage() {
                 onClick={() => { setSearchQuery(""); setCategoryFilter("All"); setStatusFilter("All"); setCurrentPage(1); }}
                 className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline px-2 py-1 whitespace-nowrap"
               >
-                Reset
+                {t("Reset")}
               </button>
             )}
           </div>
@@ -482,28 +482,28 @@ export default function ProjectsTablePage() {
                         <td className="py-4 px-6 font-mono text-xs font-semibold text-slate-400 dark:text-slate-500">{project.projectId}</td>
                         <td className="py-4 px-6">
                           <span className="font-semibold block text-slate-800 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">{project.name}</span>
-                          <span className="text-xs text-slate-400 dark:text-slate-500 mt-0.5 inline-block">{project.category} · {project.projectType === "internal" ? "Internal" : "Client-facing"}</span>
+                          <span className="text-xs text-slate-400 dark:text-slate-500 mt-0.5 inline-block">                          {t(project.category)} · {t(project.projectType === "internal" ? "Internal" : "Client-facing")}</span>
                           {project.teamName && (
                             <span className="block text-xs text-slate-500 dark:text-slate-400 mt-1">
-                              {project.teamName} · {project.assignedUserIds.length} team members
+                              {project.teamName} · {project.assignedUserIds.length.toLocaleString(locale)} {t("team members")}
                             </span>
                           )}
                         </td>
-                        <td className="py-4 px-6 text-slate-600 dark:text-slate-300">{project.client || "Internal project"}</td>
+                        <td className="py-4 px-6 text-slate-600 dark:text-slate-300">{project.client || t("Internal project")}</td>
                         <td className="py-4 px-6 font-medium text-slate-700 dark:text-slate-300">{project.budget}</td>
                         <td className="py-4 px-6">
                           <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getStatusStyle(project.status)}`}>
                             <span className="w-1.5 h-1.5 rounded-full bg-currentColor mr-1.5 opacity-80"></span>
-                            {project.status}
+                            {t(project.status === "IN PROGRESS" ? "In Progress" : project.status)}
                           </span>
                         </td>
                         <td className="py-4 px-6 text-right relative">
                           <button 
                             onClick={(e) => { e.stopPropagation(); setActiveMenuId(isMenuOpen ? null : rowKey); }}
                             className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-all"
-                            aria-label={`Actions for ${project.name}`}
+                            aria-label={`${t("Actions for")} ${project.name}`}
                             aria-expanded={isMenuOpen}
-                            title="Action options"
+                            title={t("Action options")}
                           >
                             <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" /></svg>
                           </button>
@@ -515,19 +515,19 @@ export default function ProjectsTablePage() {
                                 onClick={() => { setViewingProject(project); setActiveMenuId(null); }}
                                 className="w-full px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 flex items-center gap-2"
                               >
-                                View Details
+                                {t("View Details")}
                               </button>
                               <button
                                 onClick={() => handleOpenEditModal(project)}
                                 className="w-full px-4 py-2 text-xs font-medium text-blue-600 dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800/60 flex items-center gap-2"
                               >
-                                Edit Project
+                                {t("Edit Project")}
                               </button>
                               <button
                                 onClick={() => { setProjectToDelete(project); setActiveMenuId(null); }}
                                 className="w-full px-4 py-2 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 flex items-center gap-2 border-t border-slate-100 dark:border-slate-800"
                               >
-                                Delete Project
+                                {t("Delete Project")}
                               </button>
                             </div>
                           )}
@@ -538,7 +538,7 @@ export default function ProjectsTablePage() {
                 ) : (
                   <tr>
                     <td colSpan="6" className="text-center py-12 text-slate-400 text-sm">
-                      {loadError || "No projects found in the registry."}
+                      {t(loadError || "No projects found in the registry.")}
                     </td>
                   </tr>
                 )}
@@ -550,9 +550,9 @@ export default function ProjectsTablePage() {
           {!isLoading && filteredAndSortedProjects.length > 0 && (
             <div className="flex items-center justify-between px-6 py-3.5 bg-slate-50/50 dark:bg-slate-900/50 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500">
               <div>
-                Showing <span className="font-semibold">{(currentPage - 1) * pageSize + 1}</span> to{" "}
-                <span className="font-semibold">{Math.min(currentPage * pageSize, filteredAndSortedProjects.length)}</span> of{" "}
-                <span className="font-semibold">{filteredAndSortedProjects.length}</span> results
+                {t("Showing")} <span className="font-semibold">{((currentPage - 1) * pageSize + 1).toLocaleString(locale)}</span> {t("to")}{" "}
+                <span className="font-semibold">{Math.min(currentPage * pageSize, filteredAndSortedProjects.length).toLocaleString(locale)}</span> {t("of")}{" "}
+                <span className="font-semibold">{filteredAndSortedProjects.length.toLocaleString(locale)}</span> {t("results")}
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -560,17 +560,17 @@ export default function ProjectsTablePage() {
                   disabled={currentPage === 1}
                   className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 disabled:opacity-40 hover:bg-slate-50 transition-colors"
                 >
-                  Previous
+                  {t("Previous")}
                 </button>
                 <span className="font-medium px-1">
-                  Page {currentPage} of {totalPages}
+                  {t("Page")} {currentPage.toLocaleString(locale)} {t("of")} {totalPages.toLocaleString(locale)}
                 </span>
                 <button
                   onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
                   disabled={currentPage === totalPages}
                   className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 disabled:opacity-40 hover:bg-slate-50 transition-colors"
                 >
-                  Next
+                  {t("Next")}
                 </button>
               </div>
             </div>
@@ -604,7 +604,7 @@ export default function ProjectsTablePage() {
                     <div>
                       <span className="font-bold text-slate-800 dark:text-slate-100 block text-base">{project.name}</span>
                       <span className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md text-slate-500 dark:text-slate-400 mt-1 inline-block">
-                        {project.category} · {project.projectType === "internal" ? "Internal" : "Client-facing"}
+                        {t(project.category)} · {t(project.projectType === "internal" ? "Internal" : "Client-facing")}
                       </span>
                     </div>
 
@@ -614,7 +614,7 @@ export default function ProjectsTablePage() {
                         className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-all"
                         aria-label={`Actions for ${project.name}`}
                         aria-expanded={isMenuOpen}
-                        title="Action options"
+                        title={t("Action options")}
                       >
                         <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" /></svg>
                       </button>
@@ -626,19 +626,19 @@ export default function ProjectsTablePage() {
                             onClick={() => { setViewingProject(project); setActiveMenuId(null); }}
                             className="w-full px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 text-left"
                           >
-                            View Details
+                            {t("View Details")}
                           </button>
                           <button
                             onClick={() => handleOpenEditModal(project)}
                             className="w-full px-4 py-2 text-xs font-medium text-blue-600 dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800/60 text-left"
                           >
-                            Edit Project
+                            {t("Edit Project")}
                           </button>
                           <button
                             onClick={() => { setProjectToDelete(project); setActiveMenuId(null); }}
                             className="w-full px-4 py-2 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border-t border-slate-100 dark:border-slate-800 text-left"
                           >
-                            Delete Project
+                            {t("Delete Project")}
                           </button>
                         </div>
                       )}
@@ -655,9 +655,9 @@ export default function ProjectsTablePage() {
                       <span className="text-slate-900 dark:text-slate-50 font-bold text-sm">{project.budget}</span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block mb-0.5 font-medium">Team</span>
+                      <span className="text-slate-400 block mb-0.5 font-medium">{t("Team")}</span>
                       <span className="text-slate-700 dark:text-slate-200 font-medium">
-                        {project.teamName || "No team"} · {project.assignedUserIds.length} members
+                        {project.teamName || t("No team")} · {project.assignedUserIds.length.toLocaleString(locale)} {t("members")}
                       </span>
                     </div>
                   </div>
@@ -666,7 +666,7 @@ export default function ProjectsTablePage() {
                     <span>{project.projectId}</span>
                     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getStatusStyle(project.status)}`}>
                       <span className="w-1.5 h-1.5 rounded-full bg-currentColor mr-1.5 opacity-80" />
-                      {project.status}
+                      {t(project.status === "IN PROGRESS" ? "In Progress" : project.status)}
                     </span>
                   </div>
                 </div>
@@ -674,28 +674,28 @@ export default function ProjectsTablePage() {
             })
           ) : (
             <div className="text-center py-12 text-slate-400 text-sm bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
-              {loadError || "No projects found."}
+              {t(loadError || "No projects found.")}
             </div>
           )}
 
           {/* Mobile Pagination */}
           {!isLoading && filteredAndSortedProjects.length > 0 && (
             <div className="flex items-center justify-between px-2 pt-2 text-xs text-slate-500">
-              <span>Page {currentPage} of {totalPages}</span>
+              <span>{t("Page")} {currentPage.toLocaleString(locale)} {t("of")} {totalPages.toLocaleString(locale)}</span>
               <div className="flex gap-2">
                 <button
                   onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
                   disabled={currentPage === 1}
                   className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 disabled:opacity-40"
                 >
-                  Prev
+                  {t("Prev")}
                 </button>
                 <button
                   onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
                   disabled={currentPage === totalPages}
                   className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 disabled:opacity-40"
                 >
-                  Next
+                  {t("Next")}
                 </button>
               </div>
             </div>
@@ -710,7 +710,7 @@ export default function ProjectsTablePage() {
             
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800">
               <h3 className="text-lg font-bold text-slate-900 dark:text-slate-50">
-                {editingProject ? "Edit Project Asset" : "Create New Project"}
+                {t(editingProject ? "Edit Project Asset" : "Create New Project")}
               </h3>
               <button 
                 onClick={() => setIsModalOpen(false)}
@@ -730,7 +730,7 @@ export default function ProjectsTablePage() {
                   name="name"
                   value={formData.name}
                   onChange={handleInputChange}
-                  placeholder="e.g. Analytics Pipeline"
+                  placeholder={t("e.g. Analytics Pipeline")}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-transparent text-sm focus:outline-none focus:border-blue-500 dark:border-slate-800 dark:bg-slate-950"
                   required
                 />
@@ -751,32 +751,32 @@ export default function ProjectsTablePage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Category</label>
+                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">{t("Category")}</label>
                   <select
                     name="category"
                     value={formData.category}
                     onChange={handleInputChange}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white dark:bg-slate-950 text-sm focus:outline-none focus:border-blue-500 dark:border-slate-800"
                   >
-                    <option value="Frontend">Frontend</option>
-                    <option value="Full Stack">Full Stack</option>
-                    <option value="Mobile">Mobile</option>
-                    <option value="AI & Data">AI & Data</option>
+                    <option value="Frontend">{t("Frontend")}</option>
+                    <option value="Full Stack">{t("Full Stack")}</option>
+                    <option value="Mobile">{t("Mobile")}</option>
+                    <option value="AI & Data">{t("AI & Data")}</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Status</label>
+                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">{t("Status")}</label>
                   <select
                     name="status"
                     value={formData.status}
                     onChange={handleInputChange}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white dark:bg-slate-950 text-sm focus:outline-none focus:border-blue-500 dark:border-slate-800"
                   >
-                    <option value="IN PROGRESS">In Progress</option>
-                    <option value="ACTIVE">Active</option>
-                    <option value="REVIEW">Review</option>
-                    <option value="COMPLETED">Completed</option>
+                    <option value="IN PROGRESS">{t("In Progress")}</option>
+                    <option value="ACTIVE">{t("Active")}</option>
+                    <option value="REVIEW">{t("Review")}</option>
+                    <option value="COMPLETED">{t("Completed")}</option>
                   </select>
                 </div>
               </div>
@@ -789,7 +789,7 @@ export default function ProjectsTablePage() {
                     name="client"
                     value={formData.client}
                     onChange={handleInputChange}
-                    placeholder="e.g. Acme Corp"
+                    placeholder={t("e.g. Acme Corp")}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-transparent text-sm focus:outline-none focus:border-blue-500 dark:border-slate-800 dark:bg-slate-950"
                     required
                   />
@@ -804,7 +804,7 @@ export default function ProjectsTablePage() {
                   value={formData.teamName}
                   onChange={handleInputChange}
                   maxLength={120}
-                  placeholder="e.g. Platform Development"
+                  placeholder={t("e.g. Platform Development")}
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-transparent text-sm focus:outline-none focus:border-blue-500 dark:border-slate-800 dark:bg-slate-950"
                 />
               </div>
@@ -812,7 +812,7 @@ export default function ProjectsTablePage() {
               {isAdmin && (
                 <>
                   <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                    Project Manager
+                    {t("Project Manager")}
                     <select
                       name="managerUserId"
                       value={formData.managerUserId}
@@ -864,7 +864,7 @@ export default function ProjectsTablePage() {
                   name="budget"
                   value={formData.budget}
                   onChange={handleInputChange}
-                  placeholder="e.g. 7500"
+                  placeholder={t("e.g. 7500")}
                   min="0"
                   step="0.01"
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-transparent text-sm focus:outline-none focus:border-blue-500 dark:border-slate-800 dark:bg-slate-950"
@@ -879,14 +879,14 @@ export default function ProjectsTablePage() {
                   disabled={isSubmitting}
                   className="px-4 py-2 text-sm font-semibold rounded-xl border border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800 transition-colors"
                 >
-                  Cancel
+                  {t("Cancel")}
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
                   className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-md active:scale-95 transition-all disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {isSubmitting ? "Saving..." : editingProject ? "Save Changes" : "Save Project"}
+                  {t(isSubmitting ? "Saving..." : editingProject ? "Save Changes" : "Save Project")}
                 </button>
               </div>
             </form>
@@ -916,7 +916,7 @@ export default function ProjectsTablePage() {
               </div>
               <button
                 type="button"
-                aria-label="Close project details"
+                aria-label={t("Close project details")}
                 onClick={() => setViewingProject(null)}
                 className="p-2 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
@@ -930,7 +930,7 @@ export default function ProjectsTablePage() {
               </div>
               <div>
                 <p className="text-xs font-semibold text-slate-400">{t("Status")}</p>
-                <p className="mt-1 text-slate-800 dark:text-slate-100">{viewingProject.status}</p>
+                <p className="mt-1 text-slate-800 dark:text-slate-100">{t(viewingProject.status === "IN PROGRESS" ? "In Progress" : viewingProject.status)}</p>
               </div>
               <div>
                 <p className="text-xs font-semibold text-slate-400">{t("Category")}</p>
@@ -939,23 +939,23 @@ export default function ProjectsTablePage() {
               <div>
                 <p className="text-xs font-semibold text-slate-400">{t("Project type")}</p>
                 <p className="mt-1 text-slate-800 dark:text-slate-100">
-                  {viewingProject.projectType === "internal" ? "Internal" : "Client-facing"}
+                  {t(viewingProject.projectType === "internal" ? "Internal" : "Client-facing")}
                 </p>
               </div>
               <div>
                 <p className="text-xs font-semibold text-slate-400">{t("Client partner")}</p>
-                <p className="mt-1 text-slate-800 dark:text-slate-100">{viewingProject.client || "Internal project"}</p>
+                <p className="mt-1 text-slate-800 dark:text-slate-100">{viewingProject.client || t("Internal project")}</p>
               </div>
               <div>
                 <p className="text-xs font-semibold text-slate-400">{t("Team")}</p>
                 <p className="mt-1 text-slate-800 dark:text-slate-100">
-                  {viewingProject.teamName || "No team"} · {viewingProject.assignedUserIds.length} members
+                  {viewingProject.teamName || t("No team")} · {viewingProject.assignedUserIds.length.toLocaleString(locale)} {t("members")}
                 </p>
               </div>
               <div>
                 <p className="text-xs font-semibold text-slate-400">{t("Project manager")}</p>
                 <p className="mt-1 text-slate-800 dark:text-slate-100">
-                  {viewingProject.managerUserId ? "Assigned" : "Unassigned"}
+                  {t(viewingProject.managerUserId ? "Assigned" : "Unassigned")}
                 </p>
               </div>
               <div>
@@ -963,12 +963,12 @@ export default function ProjectsTablePage() {
                 <p className="mt-1 font-semibold text-slate-900 dark:text-slate-50">{viewingProject.budget}</p>
               </div>
               <div>
-                <p className="text-xs font-semibold text-slate-400">Created</p>
-                <p className="mt-1 text-slate-800 dark:text-slate-100">{formatProjectDate(viewingProject.createdAt)}</p>
+                <p className="text-xs font-semibold text-slate-400">{t("Created")}</p>
+                <p className="mt-1 text-slate-800 dark:text-slate-100">{t(formatProjectDate(viewingProject.createdAt, locale))}</p>
               </div>
               <div className="sm:col-span-2">
-                <p className="text-xs font-semibold text-slate-400">Last updated</p>
-                <p className="mt-1 text-slate-800 dark:text-slate-100">{formatProjectDate(viewingProject.updatedAt)}</p>
+                <p className="text-xs font-semibold text-slate-400">{t("Last updated")}</p>
+                <p className="mt-1 text-slate-800 dark:text-slate-100">{t(formatProjectDate(viewingProject.updatedAt, locale))}</p>
               </div>
             </div>
             <footer className="flex justify-end px-6 py-4 border-t border-slate-100 dark:border-slate-800">
@@ -977,7 +977,7 @@ export default function ProjectsTablePage() {
                 onClick={() => setViewingProject(null)}
                 className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl"
               >
-                Close
+                {t("Close")}
               </button>
             </footer>
           </section>
@@ -1003,10 +1003,10 @@ export default function ProjectsTablePage() {
                 <span aria-hidden="true" className="text-xl font-bold">!</span>
               </div>
               <h2 id="delete-project-title" className="text-lg font-bold text-slate-900 dark:text-slate-50">
-                Delete this project?
+                {t("Delete this project?")}
               </h2>
               <p id="delete-project-description" className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-                <span className="font-semibold text-slate-700 dark:text-slate-200">{projectToDelete.name}</span> will be permanently removed from the project registry.
+                <span className="font-semibold text-slate-700 dark:text-slate-200">{projectToDelete.name}</span> {t("will be permanently removed from the project registry.")}
               </p>
             </div>
             <footer className="flex justify-end gap-3 px-6 py-4 border-t border-slate-100 dark:border-slate-800">
@@ -1016,7 +1016,7 @@ export default function ProjectsTablePage() {
                 onClick={() => setProjectToDelete(null)}
                 className="px-4 py-2 text-sm font-semibold rounded-xl border border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800 disabled:opacity-60"
               >
-                Cancel
+                {t("Cancel")}
               </button>
               <button
                 type="button"
@@ -1024,7 +1024,7 @@ export default function ProjectsTablePage() {
                 onClick={handleDeleteProject}
                 className="px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {isDeleting ? "Deleting..." : "Delete Project"}
+                {t(isDeleting ? "Deleting..." : "Delete Project")}
               </button>
             </footer>
           </section>

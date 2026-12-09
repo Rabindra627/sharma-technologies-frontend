@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import toast from "react-hot-toast";
+import { useDashboardTranslation } from "@/app/dashboard/DashboardSettingsContext";
+import { translateDashboardText } from "@/lib/dashboardTranslations";
 
 const EMPTY_FORM = {
   employeeCode: "",
@@ -62,6 +64,16 @@ function dateInputValue(value) {
   return value ? new Date(value).toISOString().slice(0, 10) : "";
 }
 
+function formatEmployeeDate(value, locale) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "—"
+    : new Intl.DateTimeFormat(locale, {
+        dateStyle: "medium",
+        timeZone: "UTC",
+      }).format(date);
+}
+
 function employeeInitials(fullName) {
   return fullName
     .trim()
@@ -83,6 +95,7 @@ function statusStyle(status) {
 }
 
 export default function EmployeesPage() {
+  const { language, locale, t } = useDashboardTranslation();
   const [employees, setEmployees] = useState([]);
   const [departments, setDepartments] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -97,11 +110,11 @@ export default function EmployeesPage() {
       setEmployees(await requestEmployees());
     } catch (error) {
       console.error("Failed to load employees:", error);
-      toast.error(error.message || "Unable to load employees.");
+      toast.error(translateDashboardText(language, error.message || "Unable to load employees."));
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [language]);
 
   useEffect(() => {
     let active = true;
@@ -111,7 +124,11 @@ export default function EmployeesPage() {
       })
       .catch((error) => {
         console.error("Failed to load employees:", error);
-        if (active) toast.error(error.message || "Unable to load employees.");
+        if (active) {
+          toast.error(
+            translateDashboardText(language, error.message || "Unable to load employees.")
+          );
+        }
       })
       .finally(() => {
         if (active) setIsLoading(false);
@@ -119,7 +136,7 @@ export default function EmployeesPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [language]);
 
   useEffect(() => {
     let active = true;
@@ -129,12 +146,16 @@ export default function EmployeesPage() {
       })
       .catch((error) => {
         console.error("Failed to load employee departments:", error);
-        if (active) toast.error(error.message || "Unable to load departments.");
+        if (active) {
+          toast.error(
+            translateDashboardText(language, error.message || "Unable to load departments.")
+          );
+        }
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [language]);
 
   const visibleEmployees = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -193,13 +214,13 @@ export default function EmployeesPage() {
       if (!response.ok || !result.success) {
         throw new Error(result.error || "Unable to save employee.");
       }
-      toast.success(result.message || "Employee saved.");
+      toast.success(t(result.message || "Employee saved."));
       setFormOpen(false);
       setEditingId(null);
       setForm(EMPTY_FORM);
       await loadEmployees();
     } catch (error) {
-      toast.error(error.message || "Unable to save employee.");
+      toast.error(t(error.message || "Unable to save employee."));
     } finally {
       setIsSaving(false);
     }
@@ -225,13 +246,13 @@ export default function EmployeesPage() {
         <div>
           <div className="inline-flex items-center gap-2 rounded-full border border-indigo-100 bg-indigo-50/80 px-3 py-1 text-xs font-semibold tracking-wide text-indigo-700 dark:border-indigo-900/70 dark:bg-indigo-950/40 dark:text-indigo-300">
             <Users size={15} aria-hidden="true" />
-            HR workspace
+            {t("HR workspace")}
           </div>
           <h1 className="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
-            Employee Management
+            {t("Employee Management")}
           </h1>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Maintain employee profiles, departments, and employment status.
+            {t("Maintain employee profiles, departments, and employment status.")}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -240,7 +261,7 @@ export default function EmployeesPage() {
             className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:bg-indigo-50/60 hover:text-indigo-700 active:translate-y-0 active:scale-[0.98] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-indigo-900 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-300"
           >
             <Building2 size={16} aria-hidden="true" />
-            Departments
+            {t("Departments")}
           </Link>
           <button
             type="button"
@@ -255,7 +276,7 @@ export default function EmployeesPage() {
               aria-hidden="true"
               className={isLoading ? "animate-spin" : ""}
             />
-            Refresh
+            {t("Refresh")}
           </button>
           <button
             type="button"
@@ -263,7 +284,7 @@ export default function EmployeesPage() {
             className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/20 transition-all duration-200 hover:-translate-y-0.5 hover:from-indigo-500 hover:to-violet-500 hover:shadow-xl hover:shadow-indigo-600/25 active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-200 dark:focus-visible:ring-indigo-950"
           >
             <Plus size={16} aria-hidden="true" />
-            Add employee
+            {t("Add employee")}
           </button>
         </div>
       </motion.header>
@@ -272,7 +293,7 @@ export default function EmployeesPage() {
         initial="hidden"
         animate="show"
         className="grid gap-3 sm:grid-cols-3"
-        aria-label="Employee overview"
+        aria-label={t("Employee overview")}
       >
         {[
           {
@@ -313,10 +334,10 @@ export default function EmployeesPage() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
-                  {label}
+                  {t(label)}
                 </p>
                 <p className="mt-2 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-                  {count}
+                  {count.toLocaleString(locale)}
                 </p>
               </div>
               <span className={`flex h-11 w-11 items-center justify-center rounded-2xl transition-transform duration-200 group-hover:scale-105 ${iconStyle}`}>
@@ -340,7 +361,7 @@ export default function EmployeesPage() {
         >
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
-              {editingId ? "Update employee" : "Add employee"}
+              {t(editingId ? "Update employee" : "Add employee")}
             </h2>
             <button
               type="button"
@@ -349,7 +370,7 @@ export default function EmployeesPage() {
                 setEditingId(null);
               }}
               className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-white hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-white"
-              aria-label="Close employee form"
+              aria-label={t("Close employee form")}
             >
               <X size={18} />
             </button>
@@ -364,7 +385,7 @@ export default function EmployeesPage() {
               ["hireDate", "Hire date", "date"],
             ].map(([name, label, type]) => (
               <label key={name} className="space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300">
-                {label}
+                {t(label)}
                 <input
                   required={name !== "phone"}
                   type={type}
@@ -377,7 +398,7 @@ export default function EmployeesPage() {
               </label>
             ))}
             <label className="space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300">
-              Department
+              {t("Department")}
               <select
                 required
                 value={form.department}
@@ -389,10 +410,10 @@ export default function EmployeesPage() {
                 }
                 className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition-all duration-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100/70 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:ring-indigo-950"
               >
-                <option value="">Select a department</option>
+                <option value="">{t("Select a department")}</option>
                 {form.department &&
                   !departments.some((department) => department.name === form.department) && (
-                    <option value={form.department}>{form.department} (existing)</option>
+                    <option value={form.department}>{form.department} ({t("existing")})</option>
                   )}
                 {departments.map((department) => (
                   <option key={department._id} value={department.name}>
@@ -402,15 +423,15 @@ export default function EmployeesPage() {
               </select>
               {departments.length === 0 && (
                 <p className="text-xs font-normal text-amber-700 dark:text-amber-400">
-                  Add a department before creating new employee records.{" "}
+                  {t("Add a department before creating new employee records.")}{" "}
                   <Link href="/dashboard/departments" className="font-semibold underline">
-                    Manage departments
+                    {t("Manage departments")}
                   </Link>
                 </p>
               )}
             </label>
             <label className="space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300">
-              Employment status
+              {t("Employment status")}
               <select
                 value={form.status}
                 onChange={(event) =>
@@ -419,7 +440,7 @@ export default function EmployeesPage() {
                 className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition-all duration-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100/70 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:ring-indigo-950"
               >
                 {Object.entries(STATUS_LABELS).map(([value, label]) => (
-                  <option key={value} value={value}>{label}</option>
+                  <option key={value} value={value}>{t(label)}</option>
                 ))}
               </select>
             </label>
@@ -430,14 +451,14 @@ export default function EmployeesPage() {
               onClick={() => setFormOpen(false)}
               className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-all duration-200 hover:bg-slate-50 active:scale-[0.98] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
             >
-              Cancel
+              {t("Cancel")}
             </button>
             <button
               type="submit"
               disabled={isSaving}
               className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-600/20 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {isSaving ? "Saving..." : editingId ? "Save changes" : "Create employee"}
+              {t(isSaving ? "Saving..." : editingId ? "Save changes" : "Create employee")}
             </button>
           </div>
         </motion.form>
@@ -452,9 +473,10 @@ export default function EmployeesPage() {
       >
         <div className="flex flex-col gap-3 border-b border-slate-200 bg-gradient-to-r from-white to-slate-50/80 p-4 dark:border-slate-800 dark:from-slate-900 dark:to-slate-900/70 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div>
-            <h2 className="font-semibold text-slate-900 dark:text-white">Employee directory</h2>
+            <h2 className="font-semibold text-slate-900 dark:text-white">{t("Employee directory")}</h2>
             <p className="text-sm text-slate-500 dark:text-slate-400">
-              {visibleEmployees.length} employee{visibleEmployees.length === 1 ? "" : "s"}
+              {visibleEmployees.length.toLocaleString(locale)}{" "}
+              {t(visibleEmployees.length === 1 ? "employee" : "employees")}
             </p>
           </div>
           <label className="relative block sm:w-72">
@@ -463,7 +485,7 @@ export default function EmployeesPage() {
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search employees"
+              placeholder={t("Search employees")}
               className="peer w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 outline-none transition-all duration-200 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100/70 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:ring-indigo-950"
             />
           </label>
@@ -472,12 +494,12 @@ export default function EmployeesPage() {
           <table className="w-full min-w-[760px] text-left text-sm">
             <thead className="bg-slate-50/80 text-[11px] uppercase tracking-wider text-slate-500 dark:bg-slate-950 dark:text-slate-400">
               <tr>
-                <th className="px-5 py-3.5">Employee</th>
-                <th className="px-5 py-3.5">Department</th>
-                <th className="px-5 py-3.5">Job title</th>
-                <th className="px-5 py-3.5">Hire date</th>
-                <th className="px-5 py-3.5">Status</th>
-                <th className="px-5 py-3.5 text-right">Action</th>
+                <th className="px-5 py-3.5">{t("Employee")}</th>
+                <th className="px-5 py-3.5">{t("Department")}</th>
+                <th className="px-5 py-3.5">{t("Job title")}</th>
+                <th className="px-5 py-3.5">{t("Hire date")}</th>
+                <th className="px-5 py-3.5">{t("Status")}</th>
+                <th className="px-5 py-3.5 text-right">{t("Action")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -522,13 +544,13 @@ export default function EmployeesPage() {
                   <td className="px-5 py-4 text-slate-500 dark:text-slate-400">
                     <span className="inline-flex items-center gap-2">
                       <CalendarDays size={15} className="text-slate-400" aria-hidden="true" />
-                      {dateInputValue(employee.hireDate)}
+                      {formatEmployeeDate(employee.hireDate, locale)}
                     </span>
                   </td>
                   <td className="px-5 py-4">
                     <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${statusStyle(employee.status)}`}>
                       <span className={`h-1.5 w-1.5 rounded-full ${employee.status === "active" ? "bg-emerald-500" : employee.status === "on-leave" ? "bg-amber-500" : "bg-slate-400"}`} />
-                      {STATUS_LABELS[employee.status] || employee.status}
+                      {t(STATUS_LABELS[employee.status] || employee.status)}
                     </span>
                   </td>
                   <td className="px-5 py-4 text-right">
@@ -540,7 +562,7 @@ export default function EmployeesPage() {
                       className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 font-semibold text-indigo-600 transition-colors hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/60"
                     >
                       <Pencil size={14} aria-hidden="true" />
-                      Edit
+                      {t("Edit")}
                     </motion.button>
                   </td>
                 </motion.tr>
@@ -551,10 +573,10 @@ export default function EmployeesPage() {
                       <Users size={22} aria-hidden="true" />
                     </div>
                     <p className="mt-3 font-semibold text-slate-700 dark:text-slate-200">
-                      {search ? "No employees match your search." : "No employees have been added yet."}
+                      {t(search ? "No employees match your search." : "No employees have been added yet.")}
                     </p>
                     <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                      {search ? "Try a different name, department, or employee ID." : "Add your first employee to get the directory started."}
+                      {t(search ? "Try a different name, department, or employee ID." : "Add your first employee to get the directory started.")}
                     </p>
                   </td>
                 </tr>

@@ -1,5 +1,7 @@
 "use client";
 
+import { useDashboardTranslation } from "@/app/dashboard/DashboardSettingsContext";
+
 export default function UserAssignmentPicker({
   users,
   value = [],
@@ -8,19 +10,20 @@ export default function UserAssignmentPicker({
   disabled = false,
   error = "",
 }) {
+  const { t } = useDashboardTranslation();
   const selectedIds = new Set((value || []).map(String));
 
   return (
     <fieldset className="space-y-2" disabled={disabled}>
       <legend className="text-xs font-bold uppercase tracking-wide text-slate-500">
-        {label}
+        {t(label)}
       </legend>
       {error ? (
         <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
-          {error}
+          {t(error)}
         </p>
       ) : users.length === 0 ? (
-        <p className="text-xs text-slate-500">No active users are available.</p>
+        <p className="text-xs text-slate-500">{t("No active users are available.")}</p>
       ) : (
         <div className="grid max-h-40 grid-cols-1 gap-2 overflow-y-auto rounded-xl border border-slate-200 p-3 dark:border-slate-800 sm:grid-cols-2">
           {users.map((user) => {

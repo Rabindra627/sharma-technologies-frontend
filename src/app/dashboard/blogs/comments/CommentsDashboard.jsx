@@ -17,17 +17,17 @@ import { useDashboardTranslation } from "@/app/dashboard/DashboardSettingsContex
 
 const EMPTY_COUNTS = { total: 0, visible: 0, hidden: 0 };
 
-function formatDate(value) {
+function formatDate(value, locale) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Date unavailable";
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(date);
 }
 
 export default function CommentsDashboard() {
-  const { t } = useDashboardTranslation();
+  const { locale, t } = useDashboardTranslation();
   const [comments, setComments] = useState([]);
   const [counts, setCounts] = useState(EMPTY_COUNTS);
   const [pagination, setPagination] = useState({
@@ -106,10 +106,10 @@ export default function CommentsDashboard() {
         throw new Error(result.error || "Unable to update comment visibility.");
       }
 
-      toast.success(result.message || "Comment visibility updated.");
+      toast.success(t(result.message || "Comment visibility updated."));
       setRefreshKey((current) => current + 1);
     } catch (error) {
-      toast.error(error.message || "Unable to update comment visibility.");
+      toast.error(t(error.message || "Unable to update comment visibility."));
     } finally {
       setUpdatingId("");
     }
@@ -211,7 +211,7 @@ export default function CommentsDashboard() {
                     {t(label)}
                   </span>
                   <span className="mt-1 block text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-                    {isLoading || loadError ? "—" : count.toLocaleString()}
+                    {isLoading || loadError ? "—" : count.toLocaleString(locale)}
                   </span>
                   <span className="mt-1 block text-xs text-slate-500 dark:text-slate-400">
                     {t(
@@ -275,16 +275,16 @@ export default function CommentsDashboard() {
               }}
               className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-400 dark:border-slate-700 dark:bg-slate-950"
             >
-              <option value="all">All comments</option>
-              <option value="visible">Visible</option>
-              <option value="hidden">Hidden</option>
+              <option value="all">{t("All comments")}</option>
+              <option value="visible">{t("Visible")}</option>
+              <option value="hidden">{t("Hidden")}</option>
             </select>
           </label>
         </div>
 
         {loadError ? (
           <div role="alert" className="m-4 rounded-xl bg-rose-50 p-4 text-sm text-rose-700">
-            {loadError}
+            {t(loadError)}
           </div>
         ) : isLoading ? (
           <div className="flex items-center justify-center gap-3 p-12 text-sm text-slate-500">
@@ -309,7 +309,7 @@ export default function CommentsDashboard() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold">
-                          {comment.user?.name || "Former user"}
+                          {comment.user?.name || t("Former user")}
                         </span>
                         {comment.user?.email && (
                           <span className="text-xs text-slate-400">
@@ -331,7 +331,7 @@ export default function CommentsDashboard() {
                       </p>
                       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400">
                         <time dateTime={comment.createdAt}>
-                          {formatDate(comment.createdAt)}
+                          {t(formatDate(comment.createdAt, locale))}
                         </time>
                         {comment.blog?.slug ? (
                           <Link
@@ -374,7 +374,7 @@ export default function CommentsDashboard() {
         {!loadError && pagination.total > 0 && (
           <div className="flex flex-col gap-3 border-t border-slate-100 px-4 py-3 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-slate-500">
-              {t("Page")} {pagination.page} {t("of")} {totalPages} · {pagination.total} {t("comments")}
+              {t("Page")} {pagination.page.toLocaleString(locale)} {t("of")} {totalPages.toLocaleString(locale)} · {pagination.total.toLocaleString(locale)} {t("comments")}
             </p>
             <div className="flex items-center gap-2">
               <button

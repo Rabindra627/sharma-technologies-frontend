@@ -163,11 +163,11 @@ export default function CareerApplicationsPage() {
         throw new Error(result.error || "Unable to update application status.");
       }
 
-      toast.success(result.message || "Application status updated.");
+      toast.success(t(result.message || "Application status updated."));
       setRefreshKey((current) => current + 1);
     } catch (error) {
       console.error("Career application status update failed:", error);
-      toast.error(error.message || "Unable to update application status.");
+      toast.error(t(error.message || "Unable to update application status."));
     } finally {
       setUpdatingId("");
     }
@@ -251,7 +251,7 @@ export default function CareerApplicationsPage() {
             </span>
             <div>
               <p className="text-sm text-slate-500">{t(label)}</p>
-              <p className="text-2xl font-bold tracking-tight text-slate-900">{value}</p>
+              <p className="text-2xl font-bold tracking-tight text-slate-900">{value.toLocaleString(locale)}</p>
             </div>
           </article>
         ))}
@@ -308,10 +308,10 @@ export default function CareerApplicationsPage() {
 
         {loadError ? (
           <div role="alert" className="m-5 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
-            {loadError}
+            {t(loadError)}
           </div>
         ) : isLoading ? (
-          <div className="space-y-4 p-5" aria-label="Loading applications">
+          <div className="space-y-4 p-5" aria-label={t("Loading applications")}>
             {[1, 2, 3].map((item) => (
               <div key={item} className="h-40 animate-pulse rounded-xl bg-slate-100" />
             ))}
@@ -380,7 +380,7 @@ export default function CareerApplicationsPage() {
                           className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 transition hover:border-blue-200 hover:bg-blue-100"
                         >
                           <Eye size={14} aria-hidden="true" />
-                          View PDF - {application.resumeFile.fileName}
+                          {t("View PDF")} - {application.resumeFile.fileName}
                         </a>
                       ) : (
                         <a
@@ -388,7 +388,7 @@ export default function CareerApplicationsPage() {
                           className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-700 transition hover:border-blue-200 hover:bg-blue-100"
                         >
                           <Download size={14} aria-hidden="true" />
-                          Download Resume - {application.resumeFile?.fileName || "Download"}
+                          {t("Download Resume")} - {application.resumeFile?.fileName || t("Download")}
                         </a>
                       )}
                       {application.portfolioUrl && (
@@ -398,7 +398,7 @@ export default function CareerApplicationsPage() {
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-blue-700"
                         >
-                          Portfolio
+                          {t("Portfolio")}
                           <ExternalLink size={12} aria-hidden="true" />
                         </a>
                       )}
@@ -421,7 +421,7 @@ export default function CareerApplicationsPage() {
                       htmlFor={`application-status-${application._id}`}
                       className="sr-only"
                     >
-                      Update status for {application.fullName}
+                      {t("Update status for")} {application.fullName}
                     </label>
                     <select
                       id={`application-status-${application._id}`}
@@ -436,7 +436,7 @@ export default function CareerApplicationsPage() {
                     >
                       {APPLICATION_STATUSES.map((status) => (
                         <option key={status} value={status}>
-                          {STATUS_LABELS[status]}
+                          {t(STATUS_LABELS[status])}
                         </option>
                       ))}
                     </select>
@@ -455,8 +455,8 @@ export default function CareerApplicationsPage() {
                     >
                       <Users size={14} />
                       {assigningApplicationId === application._id
-                        ? "Close assignment"
-                        : `Responsible users (${application.assignedUserIds?.length || 0})`}
+                        ? t("Close assignment")
+                        : `${t("Responsible users")} (${(application.assignedUserIds?.length || 0).toLocaleString(locale)})`}
                     </button>
                     {assigningApplicationId === application._id && (
                       <div className="mt-3 max-w-2xl">
@@ -489,26 +489,26 @@ export default function CareerApplicationsPage() {
         {!loadError && (
           <footer className="flex flex-col gap-3 border-t border-slate-200 px-4 py-4 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <p>
-              Showing {firstItem} to {lastItem} of {pagination.total} applications
+              {t("Showing")} {firstItem.toLocaleString(locale)} {t("to")} {lastItem.toLocaleString(locale)} {t("of")} {pagination.total.toLocaleString(locale)} {t("applications")}
             </p>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setPage((current) => Math.max(1, current - 1))}
                 disabled={page <= 1 || isLoading}
-                aria-label="Previous page"
+                aria-label={t("Previous page")}
                 className="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-blue-200 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ChevronLeft size={17} aria-hidden="true" />
               </button>
               <span className="min-w-20 text-center text-xs font-medium">
-                Page {page} of {totalPages}
+                {t("Page")} {page.toLocaleString(locale)} {t("of")} {totalPages.toLocaleString(locale)}
               </span>
               <button
                 type="button"
                 onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
                 disabled={page >= totalPages || isLoading}
-                aria-label="Next page"
+                aria-label={t("Next page")}
                 className="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:border-blue-200 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ChevronRight size={17} aria-hidden="true" />

@@ -13,6 +13,7 @@ import {
   useDashboardAccess,
   useDashboardTranslation,
 } from "@/app/dashboard/DashboardSettingsContext";
+import { translateDashboardText } from "@/lib/dashboardTranslations";
 import UserAssignmentPicker from "@/app/dashboard/UserAssignmentPicker";
 import useDashboardUsers from "@/app/dashboard/useDashboardUsers";
 
@@ -63,7 +64,7 @@ async function loadClientRecords(archived = false) {
 
 export default function ClientsPage() {
   const { isAdmin } = useDashboardAccess();
-  const { t } = useDashboardTranslation();
+  const { language, locale, t } = useDashboardTranslation();
   const { users: dashboardUsers, error: usersError } = useDashboardUsers();
   const [clients, setClients] = useState([]);
   const [clientAnalytics, setClientAnalytics] = useState(EMPTY_CLIENT_ANALYTICS);
@@ -126,7 +127,11 @@ export default function ClientsPage() {
       })
       .catch((error) => {
         console.error("Failed to load clients:", error);
-        if (active) toast.error(error.message || "Unable to load clients.");
+        if (active) {
+          toast.error(
+            translateDashboardText(language, error.message || "Unable to load clients.")
+          );
+        }
       })
       .finally(() => {
         if (active) setIsLoading(false);
@@ -134,17 +139,17 @@ export default function ClientsPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [language]);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
     setIsLoading(true);
     try {
       await syncClientRecords(showArchived);
-      toast.success("Client hub synced successfully");
+      toast.success(t("Client hub synced successfully"));
     } catch (error) {
       console.error("Failed to refresh clients:", error);
-      toast.error(error.message || "Unable to refresh clients.");
+      toast.error(t(error.message || "Unable to refresh clients."));
     } finally {
       setIsRefreshing(false);
       setIsLoading(false);
@@ -197,10 +202,10 @@ export default function ClientsPage() {
       }
       setClients((prev) => prev.filter((client) => client.id !== id));
       await syncClientRecords(showArchived);
-      toast.success(result.message || "Client archived.");
+      toast.success(t(result.message || "Client archived."));
       setActiveMenuId(null);
     } catch (error) {
-      toast.error(error.message || "Unable to archive client.");
+      toast.error(t(error.message || "Unable to archive client."));
     }
   };
 
@@ -218,10 +223,10 @@ export default function ClientsPage() {
       }
       setClients((previous) => previous.filter((client) => client.id !== id));
       await syncClientRecords(showArchived);
-      toast.success("Client restored.");
+      toast.success(t("Client restored."));
       setActiveMenuId(null);
     } catch (error) {
-      toast.error(error.message || "Unable to restore client.");
+      toast.error(t(error.message || "Unable to restore client."));
     }
   };
 
@@ -240,7 +245,7 @@ export default function ClientsPage() {
       await syncClientRecords(archived);
     } catch (error) {
       console.error("Failed to load archived client records:", error);
-      toast.error(error.message || "Unable to load clients.");
+      toast.error(t(error.message || "Unable to load clients."));
     } finally {
       setIsLoading(false);
     }
@@ -305,7 +310,7 @@ export default function ClientsPage() {
           )
         );
         await syncClientRecords(showArchived);
-        toast.success("Client profile updated successfully");
+        toast.success(t("Client profile updated successfully"));
       } else {
         const res = await fetch("/api/auth/clients", {
           method: "POST",
@@ -315,7 +320,7 @@ export default function ClientsPage() {
 
         const data = await res.json();
         if (res.ok && data.success) {
-          toast.success(data.message || "New client onboarded!");
+          toast.success(t(data.message || "New client onboarded!"));
           const newEntry = {
             id: data.data?._id || `CLN-${Math.floor(1000 + Math.random() * 9000)}`,
             name: formData.name,
@@ -338,7 +343,7 @@ export default function ClientsPage() {
       setEditingClient(null);
     } catch (error) {
       console.error(error);
-      toast.error(error.message || "Something went wrong!");
+      toast.error(t(error.message || "Something went wrong!"));
     }
   };
 
@@ -589,8 +594,8 @@ export default function ClientsPage() {
               className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 dark:bg-slate-950 dark:border-slate-800 text-xs font-medium focus:outline-none focus:border-blue-500 cursor-pointer"
             >
               <option value="All">{t("All Industries")}</option>
-              <option value="Technology">Technology</option>
-              <option value="Finance">Finance</option>
+              <option value="Technology">{t("Technology")}</option>
+              <option value="Finance">{t("Finance")}</option>
               <option value="Healthcare">{t("Healthcare")}</option>
               <option value="Infrastructure">{t("Infrastructure")}</option>
               <option value="Real Estate">{t("Real Estate")}</option>
@@ -715,7 +720,7 @@ export default function ClientsPage() {
                           <button
                             onClick={(e) => { e.stopPropagation(); setActiveMenuId(isMenuOpen ? null : client.id); }}
                             className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60 active:scale-95 transition-all"
-                            title="Action options"
+                            title={t("Action options")}
                           >
                             <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                               <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
@@ -726,16 +731,16 @@ export default function ClientsPage() {
                           {isMenuOpen && (
                             <div className="absolute right-6 top-14 w-44 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl z-30 py-1 text-left animate-fadeIn">
                               <button
-                                onClick={() => { toast.success(`Viewing dashboard for ${client.name}`); setActiveMenuId(null); }}
+                                onClick={() => { toast.success(`${t("Viewing dashboard for")} ${client.name}`); setActiveMenuId(null); }}
                                 className="w-full px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60"
                               >
-                                View Dashboard
+                                {t("View Dashboard")}
                               </button>
                               <button
                                 onClick={() => handleOpenEditModal(client)}
                                 className="w-full px-4 py-2 text-xs font-medium text-blue-600 dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800/60"
                               >
-                                Edit Profile
+                                {t("Edit Profile")}
                               </button>
                               {showArchived ? (
                                 isAdmin && (
@@ -743,7 +748,7 @@ export default function ClientsPage() {
                                     onClick={() => handleRestoreClient(client.id)}
                                     className="w-full px-4 py-2 text-xs font-medium text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/30 border-t border-slate-100 dark:border-slate-800"
                                   >
-                                    Restore Account
+                                    {t("Restore Account")}
                                   </button>
                                 )
                               ) : (
@@ -751,7 +756,7 @@ export default function ClientsPage() {
                                   onClick={() => handleArchiveClient(client.id)}
                                   className="w-full px-4 py-2 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border-t border-slate-100 dark:border-slate-800"
                                 >
-                                  Archive Account
+                                  {t("Archive Account")}
                                 </button>
                               )}
                             </div>
@@ -763,7 +768,7 @@ export default function ClientsPage() {
                 ) : (
                   <tr>
                     <td colSpan="6" className="text-center py-12 text-slate-400 text-sm">
-                      No matching client accounts found.
+                      {t("No matching client accounts found.")}
                     </td>
                   </tr>
                 )}
@@ -775,9 +780,9 @@ export default function ClientsPage() {
           {!isLoading && filteredAndSortedClients.length > 0 && (
             <div className="flex items-center justify-between px-6 py-3.5 bg-slate-50/50 dark:bg-slate-900/50 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500">
               <div>
-                Showing <span className="font-semibold">{(currentPage - 1) * pageSize + 1}</span> to{" "}
-                <span className="font-semibold">{Math.min(currentPage * pageSize, filteredAndSortedClients.length)}</span> of{" "}
-                <span className="font-semibold">{filteredAndSortedClients.length}</span> results
+                {t("Showing")} <span className="font-semibold">{((currentPage - 1) * pageSize + 1).toLocaleString(locale)}</span> {t("to")}{" "}
+                <span className="font-semibold">{Math.min(currentPage * pageSize, filteredAndSortedClients.length).toLocaleString(locale)}</span> {t("of")}{" "}
+                <span className="font-semibold">{filteredAndSortedClients.length.toLocaleString(locale)}</span> {t("results")}
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -785,17 +790,17 @@ export default function ClientsPage() {
                   disabled={currentPage === 1}
                   className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 disabled:opacity-40 hover:bg-slate-50 transition-colors"
                 >
-                  Previous
+                  {t("Previous")}
                 </button>
                 <span className="font-medium px-1">
-                  Page {currentPage} of {totalPages}
+                  {t("Page")} {currentPage.toLocaleString(locale)} {t("of")} {totalPages.toLocaleString(locale)}
                 </span>
                 <button
                   onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
                   disabled={currentPage === totalPages}
                   className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 disabled:opacity-40 hover:bg-slate-50 transition-colors"
                 >
-                  Next
+                  {t("Next")}
                 </button>
               </div>
             </div>
@@ -851,16 +856,16 @@ export default function ClientsPage() {
                       {isMenuOpen && (
                         <div className="absolute right-0 top-10 w-44 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl z-30 py-1 text-left">
                           <button
-                            onClick={() => { toast.success(`Viewing dashboard for ${client.name}`); setActiveMenuId(null); }}
+                            onClick={() => { toast.success(`${t("Viewing dashboard for")} ${client.name}`); setActiveMenuId(null); }}
                             className="w-full px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60"
                           >
-                            View Dashboard
+                            {t("View Dashboard")}
                           </button>
                           <button
                             onClick={() => handleOpenEditModal(client)}
                             className="w-full px-4 py-2 text-xs font-medium text-blue-600 dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800/60"
                           >
-                            Edit Profile
+                            {t("Edit Profile")}
                           </button>
                           {showArchived ? (
                             isAdmin && (
@@ -868,7 +873,7 @@ export default function ClientsPage() {
                                 onClick={() => handleRestoreClient(client.id)}
                                 className="w-full px-4 py-2 text-xs font-medium text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/30 border-t border-slate-100 dark:border-slate-800"
                               >
-                                Restore
+                                {t("Restore")}
                               </button>
                             )
                           ) : (
@@ -876,7 +881,7 @@ export default function ClientsPage() {
                               onClick={() => handleArchiveClient(client.id)}
                               className="w-full px-4 py-2 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border-t border-slate-100 dark:border-slate-800"
                             >
-                              Archive
+                              {t("Archive")}
                             </button>
                           )}
                         </div>
@@ -885,7 +890,7 @@ export default function ClientsPage() {
                   </div>
 
                   <div className="bg-slate-50/50 dark:bg-slate-950/40 p-3 rounded-xl space-y-1 text-xs">
-                    <span className="text-slate-400 dark:text-slate-500 block font-medium uppercase tracking-wider text-xxs">Account Director</span>
+                    <span className="text-slate-400 dark:text-slate-500 block font-medium uppercase tracking-wider text-xxs">{t("Account Director")}</span>
                     <div className="flex justify-between items-center text-slate-700 dark:text-slate-300">
                       <span className="font-semibold">{client.liaison}</span>
                       <span className="text-slate-400 font-mono select-all text-xxs max-w-[150px] truncate">{client.email}</span>
@@ -894,13 +899,13 @@ export default function ClientsPage() {
 
                   <div className="flex items-center justify-between text-xs pt-1">
                     <div>
-                      <span className="text-slate-400 dark:text-slate-500 block mb-0.5 font-medium">LTV Revenue</span>
+                      <span className="text-slate-400 dark:text-slate-500 block mb-0.5 font-medium">{t("LTV Revenue")}</span>
                       <span className="text-slate-900 dark:text-slate-50 font-extrabold text-sm">{client.revenue}</span>
                     </div>
                     <div className="text-right">
-                      <span className="text-slate-400 dark:text-slate-500 block mb-1 font-medium">Health Status</span>
+                      <span className="text-slate-400 dark:text-slate-500 block mb-1 font-medium">{t("Health Status")}</span>
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full font-semibold border ${getHealthStyle(client.health)}`}>
-                        {client.health}
+                        {t(client.health)}
                       </span>
                     </div>
                   </div>
@@ -909,28 +914,28 @@ export default function ClientsPage() {
             })
           ) : (
             <div className="text-center py-12 text-slate-400 text-sm bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
-              No matching client accounts found.
+              {t("No matching client accounts found.")}
             </div>
           )}
 
           {/* Mobile Pagination Control */}
           {!isLoading && filteredAndSortedClients.length > 0 && (
             <div className="flex items-center justify-between px-2 pt-2 text-xs text-slate-500">
-              <span>{t("Page")} {currentPage} {t("of")} {totalPages}</span>
+              <span>{t("Page")} {currentPage.toLocaleString(locale)} {t("of")} {totalPages.toLocaleString(locale)}</span>
               <div className="flex gap-2">
                 <button
                   onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
                   disabled={currentPage === 1}
                   className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 disabled:opacity-40"
                 >
-                  Prev
+                  {t("Prev")}
                 </button>
                 <button
                   onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
                   disabled={currentPage === totalPages}
                   className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 disabled:opacity-40"
                 >
-                  Next
+                  {t("Next")}
                 </button>
               </div>
             </div>
@@ -943,7 +948,7 @@ export default function ClientsPage() {
           <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl animate-scaleIn overflow-hidden transform transition-all">
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-slate-800">
               <h3 className="text-lg font-bold text-slate-900 dark:text-slate-50">
-                {editingClient ? "Edit Client Profile" : "Onboard New Client"}
+                {t(editingClient ? "Edit Client Profile" : "Onboard New Client")}
               </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
@@ -957,7 +962,7 @@ export default function ClientsPage() {
 
             <form onSubmit={handleFormSubmit} className="p-6 space-y-4">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Company Name</label>
+                <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">{t("Company Name")}</label>
                 <input
                   type="text"
                   name="name"
@@ -971,41 +976,41 @@ export default function ClientsPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Industry</label>
+                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">{t("Industry")}</label>
                   <select
                     name="industry"
                     value={formData.industry}
                     onChange={handleInputChange}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white dark:bg-slate-950 text-sm focus:outline-none focus:border-blue-500 dark:border-slate-800"
                   >
-                    <option value="Technology">Technology</option>
-                    <option value="Finance">Finance</option>
-                    <option value="Healthcare">Healthcare</option>
-                    <option value="Infrastructure">Infrastructure</option>
-                    <option value="Real Estate">Real Estate</option>
-                    <option value="Retail">Retail</option>
-                    <option value="Other">Other</option>
+                    <option value="Technology">{t("Technology")}</option>
+                    <option value="Finance">{t("Finance")}</option>
+                    <option value="Healthcare">{t("Healthcare")}</option>
+                    <option value="Infrastructure">{t("Infrastructure")}</option>
+                    <option value="Real Estate">{t("Real Estate")}</option>
+                    <option value="Retail">{t("Retail")}</option>
+                    <option value="Other">{t("Other")}</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Account Health</label>
+                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">{t("Account Health")}</label>
                   <select
                     name="health"
                     value={formData.health}
                     onChange={handleInputChange}
                     className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white dark:bg-slate-950 text-sm focus:outline-none focus:border-blue-500 dark:border-slate-800"
                   >
-                    <option value="Good">Good</option>
-                    <option value="Fair">Fair</option>
-                    <option value="At Risk">At Risk</option>
+                    <option value="Good">{t("Good")}</option>
+                    <option value="Fair">{t("Fair")}</option>
+                    <option value="At Risk">{t("At Risk")}</option>
                   </select>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Account Director</label>
+                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">{t("Account Director")}</label>
                   <input
                     type="text"
                     name="liaison"
@@ -1018,7 +1023,7 @@ export default function ClientsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Pipeline LTV</label>
+                  <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">{t("Pipeline LTV")}</label>
                   <input
                     type="text"
                     name="revenue"
@@ -1032,7 +1037,7 @@ export default function ClientsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">Liaison Contact Email</label>
+                <label className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 mb-1">{t("Liaison Contact Email")}</label>
                 <input
                   type="email"
                   name="email"
@@ -1062,13 +1067,13 @@ export default function ClientsPage() {
                   onClick={() => setIsModalOpen(false)}
                   className="px-4 py-2 text-sm font-semibold rounded-xl border border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800 transition-colors"
                 >
-                  Dismiss
+                  {t("Dismiss")}
                 </button>
                 <button
                   type="submit"
                   className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-md active:scale-95 transition-all"
                 >
-                  {editingClient ? "Save Changes" : "Save Partner"}
+                  {t(editingClient ? "Save Changes" : "Save Partner")}
                 </button>
               </div>
             </form>

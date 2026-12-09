@@ -80,7 +80,7 @@ function getSortValue(blog, key) {
   }
 }
 
-function StatusBadge({ suspended }) {
+function StatusBadge({ suspended, t }) {
   return (
     <span
       className={`inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-semibold ${
@@ -89,7 +89,7 @@ function StatusBadge({ suspended }) {
           : "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400"
       }`}
     >
-      {suspended ? "Suspended" : "Active"}
+      {t(suspended ? "Suspended" : "Active")}
     </span>
   );
 }
@@ -105,7 +105,7 @@ function SortIcon({ active, dir }) {
 
 export default function BlogsManager() {
   const { isAdmin } = useDashboardAccess();
-  const { t } = useDashboardTranslation();
+  const { locale, t } = useDashboardTranslation();
   const { users: dashboardUsers, error: usersError } = useDashboardUsers();
   const [blogs, setBlogs] = useState([]);
   const [analytics, setAnalytics] = useState(EMPTY_BLOG_ANALYTICS);
@@ -196,12 +196,12 @@ export default function BlogsManager() {
     e.preventDefault();
 
     if (!formData.title || !formData.description || !formData.author) {
-      toast.error("Please fill all required fields.");
+      toast.error(t("Please fill all required fields."));
       return;
     }
 
     if (!editingBlog && !imageInputRef.current?.files[0]) {
-      toast.error("Please upload a banner image.");
+      toast.error(t("Please upload a banner image."));
       return;
     }
 
@@ -227,13 +227,14 @@ export default function BlogsManager() {
       const data = await res.json();
 
       if (!res.ok || !data.success) {
-        toast.error(data.message || "Failed to save the blog post.");
+        toast.error(t(data.message || "Failed to save the blog post."));
         return;
       }
 
       toast.success(
-        data.message ||
+        t(data.message ||
           (editingBlog ? "Blog updated successfully!" : "New blog added successfully!")
+        )
       );
 
       const savedBlog = data.data || data;
@@ -265,7 +266,7 @@ export default function BlogsManager() {
       if (imageInputRef.current) imageInputRef.current.value = "";
     } catch (error) {
       console.error("Failed to save blog:", error);
-      toast.error(error.message || "Failed to save the blog post.");
+      toast.error(t(error.message || "Failed to save the blog post."));
     } finally {
       setIsLoading(false);
     }
@@ -326,7 +327,7 @@ export default function BlogsManager() {
       const data = await response.json();
 
       if (!response.ok || !data.success) {
-        toast.error(data.message || "Failed to update blog status.");
+        toast.error(t(data.message || "Failed to update blog status."));
         return;
       }
 
@@ -340,15 +341,17 @@ export default function BlogsManager() {
       setActionMenu(null);
       setStatusConfirmationBlog(null);
       toast.success(
-        data.message ||
+        t(data.message ||
           (nextSuspended ? "Blog suspended successfully." : "Blog unsuspended successfully.")
+        )
       );
     } catch (error) {
       console.error("Failed to update blog publication status:", error);
       toast.error(
-        error instanceof Error
+        t(error instanceof Error
           ? error.message
           : "Something went wrong while updating blog status."
+        )
       );
     } finally {
       setIsLoading(false);
@@ -539,7 +542,7 @@ export default function BlogsManager() {
       data-action-trigger
       onClick={(e) => toggleMenu(e, blog)}
       className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 active:scale-95 transition-all cursor-pointer"
-      aria-label="Blog actions"
+      aria-label={t("Blog actions")}
     >
       <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
         <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
@@ -561,7 +564,7 @@ export default function BlogsManager() {
             active ? "text-slate-900 dark:text-white" : ""
           }`}
         >
-          {label}
+          {t(label)}
           <SortIcon active={active} dir={sortConfig.dir} />
         </button>
       </th>
@@ -605,7 +608,7 @@ export default function BlogsManager() {
       id: "engagement",
       label: "Reader engagement",
       value: analytics.totalEngagement,
-      detail: `${analytics.totalLikes} likes · ${analytics.totalComments} comments`,
+      detail: `${analytics.totalLikes.toLocaleString(locale)} ${t("likes")} · ${analytics.totalComments.toLocaleString(locale)} ${t("comments")}`,
       icon: Activity,
       iconStyle: "bg-violet-100 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300",
       glow: "bg-violet-400/15 group-hover:bg-violet-400/25",
@@ -619,10 +622,10 @@ export default function BlogsManager() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 pb-4 sm:pb-5 border-b border-slate-200/80 dark:border-slate-800">
           <div className="min-w-0">
             <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">
-              Manage Blogs
+              {t("Manage Blogs")}
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-              Create, update, and manage publication statuses securely.
+              {t("Create, update, and manage publication statuses securely.")}
             </p>
           </div>
 
@@ -631,7 +634,7 @@ export default function BlogsManager() {
               onClick={handleRefresh}
               disabled={isRefreshing}
               className="inline-flex items-center justify-center p-2.5 rounded-xl border border-slate-200 bg-white shadow-sm hover:bg-slate-50 active:scale-95 transition-all text-slate-600 dark:bg-slate-900 dark:border-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 disabled:opacity-50 shrink-0 cursor-pointer"
-              title="Refresh Feed"
+              title={t("Refresh Feed")}
             >
               <svg
                 className={`w-5 h-5 ${isRefreshing ? "animate-spin text-blue-500" : ""}`}
@@ -696,7 +699,7 @@ export default function BlogsManager() {
                       {t(label)}
                     </span>
                     <span className="mt-1 block truncate text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-                      {isLoading || loadError ? "—" : value.toLocaleString()}
+                      {isLoading || loadError ? "—" : value.toLocaleString(locale)}
                     </span>
                     <span className="mt-1 block truncate text-xs text-slate-500 dark:text-slate-400">
                       {t(detail)}
@@ -741,7 +744,7 @@ export default function BlogsManager() {
                   type="button"
                   onClick={() => setSearchTerm("")}
                   className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
-                  aria-label="Clear search"
+                  aria-label={t("Clear search")}
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -763,7 +766,7 @@ export default function BlogsManager() {
               <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 4.5h18M6.5 12h11M10 19.5h4" />
               </svg>
-              Filters
+              {t("Filters")}
               {activeFilterCount > 0 && (
                 <span className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-blue-600 text-white text-[11px] font-bold">
                   {activeFilterCount}
@@ -776,16 +779,16 @@ export default function BlogsManager() {
             <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div>
-                  <label className={labelCls}>Status</label>
+                  <label className={labelCls}>{t("Status")}</label>
                   <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setActiveOverviewCard("custom"); }} className={`${filterCls} cursor-pointer`}>
                     <option value="ALL">{t("All Status")}</option>
-                    <option value="ACTIVE">Active</option>
-                    <option value="SUSPENDED">Suspended</option>
+                    <option value="ACTIVE">{t("Active")}</option>
+                    <option value="SUSPENDED">{t("Suspended")}</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className={labelCls}>Category</label>
+                  <label className={labelCls}>{t("Category")}</label>
                   <select value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); setActiveOverviewCard("custom"); }} className={`${filterCls} cursor-pointer`}>
                     <option value="ALL">{t("All Categories")}</option>
                     {categoryOptions.map((c) => (
@@ -795,7 +798,7 @@ export default function BlogsManager() {
                 </div>
 
                 <div>
-                  <label className={labelCls}>Author</label>
+                  <label className={labelCls}>{t("Author")}</label>
                   <select value={authorFilter} onChange={(e) => { setAuthorFilter(e.target.value); setActiveOverviewCard("custom"); }} className={`${filterCls} cursor-pointer`}>
                     <option value="ALL">{t("All Authors")}</option>
                     {authorOptions.map((a) => (
@@ -851,7 +854,7 @@ export default function BlogsManager() {
                     disabled={!hasAnyFilter}
                     className="w-full sm:w-auto px-4 py-2 text-sm font-semibold rounded-xl border border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                   >
-                    Clear all filters
+                    {t("Clear all filters")}
                   </button>
                 </div>
               </div>
@@ -899,7 +902,7 @@ export default function BlogsManager() {
               ) : loadError ? (
                 <tr>
                   <td colSpan={8} role="alert" className="py-12 text-center text-sm text-rose-600">
-                    {loadError}
+                    {t(loadError)}
                   </td>
                 </tr>
               ) : pagedBlogs.length > 0 ? (
@@ -909,7 +912,7 @@ export default function BlogsManager() {
                     onClick={() => handleOpenBlogDetails(blog)}
                     onKeyDown={(event) => handleBlogRowKeyDown(event, blog)}
                     tabIndex={0}
-                    aria-label={`View details for ${blog.title}`}
+                    aria-label={`${t("View details for")} ${blog.title}`}
                     title={t("Click to view full blog details")}
                     className="cursor-pointer hover:bg-slate-50/60 focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:bg-slate-800/30 transition-colors"
                   >
@@ -918,7 +921,7 @@ export default function BlogsManager() {
                         {blog.title}
                       </div>
                       <div className="mt-1 truncate text-[11px] text-slate-400">
-                        {blog.likeCount || 0} likes · {blog.commentCount || 0} comments
+                        {(blog.likeCount || 0).toLocaleString(locale)} {t("likes")} · {(blog.commentCount || 0).toLocaleString(locale)} {t("comments")}
                       </div>
                       {blog.category && (
                         <div className="lg:hidden mt-1 text-xs text-slate-500 truncate">{blog.category}</div>
@@ -936,13 +939,13 @@ export default function BlogsManager() {
                       </span>
                     </td>
                     <td className="py-3.5 px-4 lg:px-5">
-                      <StatusBadge suspended={blog.suspended} />
+                      <StatusBadge suspended={blog.suspended} t={t} />
                     </td>
                     <td className="py-3.5 px-4 lg:px-5 text-slate-500 truncate hidden 2xl:table-cell">
                       {blog.content}
                     </td>
                     <td className="py-3.5 px-4 lg:px-5 text-xs text-slate-500 whitespace-nowrap">
-                      {blog.createdAt ? new Date(blog.createdAt).toLocaleDateString() : "Just Now"}
+                      {blog.createdAt ? new Date(blog.createdAt).toLocaleDateString(locale) : t("Just now")}
                     </td>
                     <td className="py-3.5 px-3 text-right">
                       <DotsButton blog={blog} />
@@ -952,10 +955,10 @@ export default function BlogsManager() {
               ) : (
                 <tr>
                   <td colSpan={8} className="text-center py-12 text-slate-400 text-sm">
-                    No blog publications found matching your filters.
+                    {t("No blog publications found matching your filters.")}
                     {hasAnyFilter && (
                       <button type="button" onClick={clearAllFilters} className="block mx-auto mt-2 font-semibold text-blue-600 dark:text-blue-400 cursor-pointer">
-                        Clear filters
+                        {t("Clear filters")}
                       </button>
                     )}
                   </td>
@@ -969,11 +972,11 @@ export default function BlogsManager() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 sm:p-4 bg-slate-50/50 dark:bg-slate-950/30 md:hidden">
           {isLoading ? (
             <div className="col-span-full text-center py-6 animate-pulse text-sm text-slate-500">
-              Loading posts...
+              {t("Loading posts...")}
             </div>
           ) : loadError ? (
             <div role="alert" className="col-span-full rounded-2xl border border-rose-100 bg-rose-50 p-5 text-center text-sm text-rose-700">
-              {loadError}
+              {t(loadError)}
             </div>
           ) : pagedBlogs.length > 0 ? (
             pagedBlogs.map((blog) => (
@@ -982,7 +985,7 @@ export default function BlogsManager() {
                 onClick={() => handleOpenBlogDetails(blog)}
                 onKeyDown={(event) => handleBlogRowKeyDown(event, blog)}
                 tabIndex={0}
-                aria-label={`View details for ${blog.title}`}
+                aria-label={`${t("View details for")} ${blog.title}`}
                 title={t("Click to view full blog details")}
                 className="cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-500 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 space-y-3 shadow-sm min-w-0"
               >
@@ -1011,22 +1014,22 @@ export default function BlogsManager() {
 
                 <div className="bg-slate-50 dark:bg-slate-950/50 p-2.5 rounded-xl flex flex-wrap gap-x-3 gap-y-2 justify-between items-center text-xs text-slate-500">
                   <span className="min-w-0 truncate">
-                    Author: <b>{blog.author}</b>
+                    {t("Author")}: <b>{blog.author}</b>
                   </span>
-                  <span>{blog.likeCount || 0} likes · {blog.commentCount || 0} comments</span>
-                  <StatusBadge suspended={blog.suspended} />
+                  <span>{(blog.likeCount || 0).toLocaleString(locale)} {t("likes")} · {(blog.commentCount || 0).toLocaleString(locale)} {t("comments")}</span>
+                  <StatusBadge suspended={blog.suspended} t={t} />
                   <span className="w-full text-[11px] text-slate-400">
-                    {blog.createdAt ? new Date(blog.createdAt).toLocaleDateString() : "Just Now"}
+                    {blog.createdAt ? new Date(blog.createdAt).toLocaleDateString(locale) : t("Just now")}
                   </span>
                 </div>
               </div>
             ))
           ) : (
             <div className="col-span-full text-center py-12 text-slate-400 text-sm bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800">
-              No publications match your filters.
+              {t("No publications match your filters.")}
               {hasAnyFilter && (
                 <button type="button" onClick={clearAllFilters} className="block mx-auto mt-2 font-semibold text-blue-600 dark:text-blue-400 cursor-pointer">
-                  Clear filters
+                  {t("Clear filters")}
                 </button>
               )}
             </div>
@@ -1038,35 +1041,35 @@ export default function BlogsManager() {
           <div className="flex flex-col lg:flex-row items-center justify-between gap-3 px-4 py-3 border-t border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30">
             <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
               <span>
-                Showing <b className="text-slate-700 dark:text-slate-200">{startIndex + 1}</b>–
-                <b className="text-slate-700 dark:text-slate-200">{Math.min(startIndex + pageSize, totalItems)}</b> of{" "}
-                <b className="text-slate-700 dark:text-slate-200">{totalItems}</b>
+                {t("Showing")} <b className="text-slate-700 dark:text-slate-200">{(startIndex + 1).toLocaleString(locale)}</b>–
+                <b className="text-slate-700 dark:text-slate-200">{Math.min(startIndex + pageSize, totalItems).toLocaleString(locale)}</b> {t("of")}{" "}
+                <b className="text-slate-700 dark:text-slate-200">{totalItems.toLocaleString(locale)}</b>
               </span>
               <label className="inline-flex items-center gap-2">
-                Rows per page
+                {t("Rows per page")}
                 <select
                   value={pageSize}
                   onChange={(e) => setPageSize(Number(e.target.value))}
                   className="px-2 py-1 text-sm rounded-lg border border-slate-200 bg-slate-50/50 dark:bg-slate-950 dark:border-slate-800 focus:outline-none focus:border-blue-500 cursor-pointer"
                 >
                   {PAGE_SIZES.map((s) => (
-                    <option key={s} value={s}>{s}</option>
+                    <option key={s} value={s}>{s.toLocaleString(locale)}</option>
                   ))}
                 </select>
               </label>
             </div>
 
-            <nav className="flex items-center gap-1.5 flex-wrap justify-center" aria-label="Pagination">
-              <button type="button" onClick={() => setPage(1)} disabled={safePage === 1} className={`${pageBtn} ${pageBtnIdle} hidden sm:inline-flex`} aria-label="First page">
+            <nav className="flex items-center gap-1.5 flex-wrap justify-center" aria-label={t("Pagination")}>
+              <button type="button" onClick={() => setPage(1)} disabled={safePage === 1} className={`${pageBtn} ${pageBtnIdle} hidden sm:inline-flex`} aria-label={t("First page")}>
                 «
               </button>
-              <button type="button" onClick={() => setPage(safePage - 1)} disabled={safePage === 1} className={`${pageBtn} ${pageBtnIdle}`} aria-label="Previous page">
+              <button type="button" onClick={() => setPage(safePage - 1)} disabled={safePage === 1} className={`${pageBtn} ${pageBtnIdle}`} aria-label={t("Previous page")}>
                 ‹
               </button>
 
               {/* Compact indicator on phones, numbered buttons from sm up */}
               <span className="sm:hidden px-2 text-sm text-slate-500">
-                Page {safePage} / {totalPages}
+                {t("Page")} {safePage.toLocaleString(locale)} / {totalPages.toLocaleString(locale)}
               </span>
               <div className="hidden sm:flex items-center gap-1.5">
                 {getPageItems(safePage, totalPages).map((item) =>
@@ -1080,16 +1083,16 @@ export default function BlogsManager() {
                       aria-current={item === safePage ? "page" : undefined}
                       className={`${pageBtn} ${item === safePage ? pageBtnActive : pageBtnIdle}`}
                     >
-                      {item}
+                      {item.toLocaleString(locale)}
                     </button>
                   )
                 )}
               </div>
 
-              <button type="button" onClick={() => setPage(safePage + 1)} disabled={safePage === totalPages} className={`${pageBtn} ${pageBtnIdle}`} aria-label="Next page">
+              <button type="button" onClick={() => setPage(safePage + 1)} disabled={safePage === totalPages} className={`${pageBtn} ${pageBtnIdle}`} aria-label={t("Next page")}>
                 ›
               </button>
-              <button type="button" onClick={() => setPage(totalPages)} disabled={safePage === totalPages} className={`${pageBtn} ${pageBtnIdle} hidden sm:inline-flex`} aria-label="Last page">
+              <button type="button" onClick={() => setPage(totalPages)} disabled={safePage === totalPages} className={`${pageBtn} ${pageBtnIdle} hidden sm:inline-flex`} aria-label={t("Last page")}>
                 »
               </button>
             </nav>
@@ -1111,7 +1114,7 @@ export default function BlogsManager() {
             className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
           >
             <span>✏️</span>
-            Edit Blog
+            {t("Edit Blog")}
           </button>
           <button
             type="button"
@@ -1124,7 +1127,7 @@ export default function BlogsManager() {
             } disabled:opacity-50`}
           >
             <span>{menuBlog.suspended ? "▶️" : "⏸️"}</span>
-            {menuBlog.suspended ? "Unsuspend Blog" : "Suspend Blog"}
+            {t(menuBlog.suspended ? "Unsuspend Blog" : "Suspend Blog")}
           </button>
         </div>
       )}
@@ -1164,10 +1167,10 @@ export default function BlogsManager() {
 
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    Publication status
+                    {t("Publication status")}
                   </p>
                   <h2 id="blog-status-confirmation-title" className="mt-1 text-lg font-bold text-slate-900 dark:text-slate-100">
-                    {statusConfirmationBlog.suspended ? "Unsuspend this blog?" : "Suspend this blog?"}
+                    {t(statusConfirmationBlog.suspended ? "Unsuspend this blog?" : "Suspend this blog?")}
                   </h2>
                 </div>
 
@@ -1176,7 +1179,7 @@ export default function BlogsManager() {
                   onClick={() => setStatusConfirmationBlog(null)}
                   disabled={isLoading}
                   className="shrink-0 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 disabled:opacity-50 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-                  aria-label="Close confirmation"
+                  aria-label={t("Close confirmation")}
                 >
                   <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" aria-hidden="true">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -1189,13 +1192,13 @@ export default function BlogsManager() {
                 className="mt-4 text-sm leading-6 text-slate-600 dark:text-slate-300"
               >
                 {statusConfirmationBlog.suspended
-                  ? "This post will become visible on the public site again."
-                  : "This post will be hidden from the public site until it is unsuspended."}
+                  ? t("This post will become visible on the public site again.")
+                  : t("This post will be hidden from the public site until it is unsuspended.")}
               </p>
 
               <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-950/50">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Blog post
+                  {t("Blog post")}
                 </p>
                 <p className="mt-1 break-words text-sm font-semibold text-slate-900 dark:text-slate-100">
                   {statusConfirmationBlog.title}
@@ -1203,7 +1206,7 @@ export default function BlogsManager() {
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
                   <span className="text-slate-500 dark:text-slate-400">{t("Status change:")}</span>
                   <span className="rounded-full bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
-                    {statusConfirmationBlog.suspended ? "Suspended" : "Active"}
+                    {t(statusConfirmationBlog.suspended ? "Suspended" : "Active")}
                   </span>
                   <span className="text-slate-400" aria-hidden="true">→</span>
                   <span className={`rounded-full px-2.5 py-1 font-semibold ${
@@ -1211,7 +1214,7 @@ export default function BlogsManager() {
                       ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400"
                       : "bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-400"
                   }`}>
-                    {statusConfirmationBlog.suspended ? "Active" : "Suspended"}
+                    {t(statusConfirmationBlog.suspended ? "Active" : "Suspended")}
                   </span>
                 </div>
               </div>
@@ -1224,7 +1227,7 @@ export default function BlogsManager() {
                 disabled={isLoading}
                 className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
               >
-                Cancel
+                {t("Cancel")}
               </button>
               <button
                 type="button"
@@ -1242,9 +1245,9 @@ export default function BlogsManager() {
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
                   </svg>
                 )}
-                {isLoading
+                {t(isLoading
                   ? statusConfirmationBlog.suspended ? "Unsuspending..." : "Suspending..."
-                  : statusConfirmationBlog.suspended ? "Unsuspend blog" : "Suspend blog"}
+                  : statusConfirmationBlog.suspended ? "Unsuspend blog" : "Suspend blog")}
               </button>
             </footer>
           </section>
@@ -1266,7 +1269,7 @@ export default function BlogsManager() {
             <header className="flex items-start justify-between gap-4 px-5 py-4 border-b border-slate-100 dark:border-slate-800">
               <div className="min-w-0">
                 <p className="text-xs font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-                  Blog details
+                  {t("Blog details")}
                 </p>
                 <h2 id="blog-details-title" className="mt-1 text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100 break-words">
                   {selectedBlog.title}
@@ -1276,7 +1279,7 @@ export default function BlogsManager() {
                 type="button"
                 onClick={() => setSelectedBlog(null)}
                 className="shrink-0 p-2 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                aria-label="Close blog details"
+                aria-label={t("Close blog details")}
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -1295,10 +1298,10 @@ export default function BlogsManager() {
 
               <section>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Description
+                  {t("Description")}
                 </h3>
                 <p className="mt-2 text-sm leading-6 text-slate-700 dark:text-slate-300 whitespace-pre-wrap break-words">
-                  {selectedBlog.description || "No description provided."}
+                  {selectedBlog.description || t("No description provided.")}
                 </p>
               </section>
 
@@ -1309,15 +1312,15 @@ export default function BlogsManager() {
                   ["Reading time", selectedBlog.readTime],
                   ["Slug", selectedBlog.slug],
                   ["Status", selectedBlog.suspended ? "Suspended" : "Active"],
-                  ["Published", selectedBlog.createdAt ? new Date(selectedBlog.createdAt).toLocaleString() : "Not available"],
-                  ["Last updated", selectedBlog.updatedAt ? new Date(selectedBlog.updatedAt).toLocaleString() : "Not available"],
+                  ["Published", selectedBlog.createdAt ? new Date(selectedBlog.createdAt).toLocaleString(locale) : t("Not available")],
+                  ["Last updated", selectedBlog.updatedAt ? new Date(selectedBlog.updatedAt).toLocaleString(locale) : t("Not available")],
                 ].map(([label, value]) => (
                   <div key={label} className="min-w-0 rounded-xl bg-slate-50 dark:bg-slate-950/50 p-3">
                     <dt className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      {label}
+                        {t(label)}
                     </dt>
                     <dd className="mt-1 text-sm text-slate-800 dark:text-slate-200 break-words">
-                      {value || "Not provided"}
+                      {value || t("Not provided")}
                     </dd>
                   </div>
                 ))}
@@ -1325,10 +1328,10 @@ export default function BlogsManager() {
 
               <section>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Full content
+                  {t("Full content")}
                 </h3>
                 <p className="mt-2 rounded-xl bg-slate-50 dark:bg-slate-950/50 p-4 text-sm leading-6 text-slate-700 dark:text-slate-300 whitespace-pre-wrap break-words">
-                  {selectedBlog.content || "No content provided."}
+                  {selectedBlog.content || t("No content provided.")}
                 </p>
               </section>
             </div>
@@ -1339,7 +1342,7 @@ export default function BlogsManager() {
                 onClick={() => setSelectedBlog(null)}
                 className="px-4 py-2 text-sm font-semibold rounded-lg bg-slate-900 text-white hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 cursor-pointer"
               >
-                Close
+                {t("Close")}
               </button>
             </footer>
           </section>
@@ -1357,7 +1360,7 @@ export default function BlogsManager() {
               <button
                 onClick={handleCloseModal}
                 className="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                aria-label="Close"
+                aria-label={t("Close")}
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -1369,7 +1372,7 @@ export default function BlogsManager() {
               <div className="p-5 sm:p-6 space-y-4 overflow-y-auto">
                 <div>
                   <label className={labelCls}>{t("Title")}</label>
-                  <input type="text" name="title" value={formData.title} onChange={handleInputChange} placeholder="e.g. Smart Technology Advancements" className={inputCls} required />
+                  <input type="text" name="title" value={formData.title} onChange={handleInputChange} placeholder={t("e.g. Smart Technology Advancements")} className={inputCls} required />
                 </div>
 
                 <div>
@@ -1378,7 +1381,7 @@ export default function BlogsManager() {
                 </div>
 
                 <div>
-                  <label className={labelCls}>Banner Image{!editingBlog && "*"}</label>
+                  <label className={labelCls}>{t("Banner Image")}{!editingBlog && "*"}</label>
                   <input
                     type="file"
                     name="image"
@@ -1399,18 +1402,18 @@ export default function BlogsManager() {
                   </div>
                   <div>
                     <label className={labelCls}>{t("Category")}</label>
-                    <input type="text" name="category" value={formData.category} onChange={handleInputChange} placeholder="e.g. Technology" className={inputCls} required />
+                    <input type="text" name="category" value={formData.category} onChange={handleInputChange} placeholder={t("e.g. Technology")} className={inputCls} required />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
                     <label className={labelCls}>{t("Read Time")}</label>
-                    <input type="text" name="readTime" value={formData.readTime} onChange={handleInputChange} placeholder="e.g. 5 min read" className={inputCls} required />
+                    <input type="text" name="readTime" value={formData.readTime} onChange={handleInputChange} placeholder={t("e.g. 5 min read")} className={inputCls} required />
                   </div>
                   <div>
                     <label className={labelCls}>{t("Slug")}</label>
-                    <input type="text" name="slug" value={formData.slug} onChange={handleInputChange} placeholder="e.g. unique-slug" className={inputCls} required />
+                    <input type="text" name="slug" value={formData.slug} onChange={handleInputChange} placeholder={t("e.g. unique-slug")} className={inputCls} required />
                   </div>
                 </div>
 
@@ -1441,14 +1444,14 @@ export default function BlogsManager() {
                   onClick={handleCloseModal}
                   className="px-4 py-2.5 text-sm font-semibold rounded-xl border border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                 >
-                  Dismiss
+                  {t("Dismiss")}
                 </button>
                 <button
                   type="submit"
                   disabled={isLoading}
                   className="px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-md shadow-blue-500/20 active:scale-95 transition-all disabled:opacity-50 cursor-pointer"
                 >
-                  {isLoading ? "Saving..." : editingBlog ? "Update Blog" : "Save Blog"}
+                  {t(isLoading ? "Saving..." : editingBlog ? "Update Blog" : "Save Blog")}
                 </button>
               </div>
             </form>

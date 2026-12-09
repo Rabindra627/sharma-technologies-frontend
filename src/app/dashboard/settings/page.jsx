@@ -592,10 +592,10 @@ export default function SettingsPage() {
                       disabled={isLoading}
                       className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white dark:bg-slate-950 text-sm focus:outline-none focus:border-purple-500 dark:border-slate-800"
                     >
-                      <option value="USD">USD - United States Dollar ($)</option>
-                      <option value="EUR">EUR - Euro (€)</option>
-                      <option value="GBP">GBP - British Pound (£)</option>
-                      <option value="NPR">NPR - Nepalese Rupee (Rs)</option>
+                      <option value="USD">{t("USD - United States Dollar ($)")}</option>
+                      <option value="EUR">{t("EUR - Euro (€)")}</option>
+                      <option value="GBP">{t("GBP - British Pound (£)")}</option>
+                      <option value="NPR">{t("NPR - Nepalese Rupee (Rs)")}</option>
                     </select>
                   </div>
 
@@ -608,10 +608,10 @@ export default function SettingsPage() {
                       disabled={isLoading}
                       className="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white dark:bg-slate-950 text-sm focus:outline-none focus:border-purple-500 dark:border-slate-800"
                     >
-                      <option value="America/New_York">UTC-05:00 Eastern Time (US)</option>
-                      <option value="Etc/UTC">UTC+00:00 Coordinated Universal Time</option>
-                      <option value="Asia/Kolkata">UTC+05:30 Indian Standard Time</option>
-                      <option value="Asia/Kathmandu">UTC+05:45 Kathmandu, Nepal</option>
+                      <option value="America/New_York">{t("UTC-05:00 Eastern Time (US)")}</option>
+                      <option value="Etc/UTC">{t("UTC+00:00 Coordinated Universal Time")}</option>
+                      <option value="Asia/Kolkata">{t("UTC+05:30 Indian Standard Time")}</option>
+                      <option value="Asia/Kathmandu">{t("UTC+05:45 Kathmandu, Nepal")}</option>
                     </select>
                   </div>
                 </div>
@@ -683,7 +683,7 @@ export default function SettingsPage() {
                         disabled={isMfaUpdating || settingsState.twoFactorEnforced}
                         className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold hover:bg-slate-50 disabled:opacity-50 dark:border-slate-800 dark:hover:bg-slate-800"
                       >
-                        Disable authenticator
+                        {t("Disable authenticator")}
                       </button>
                     ) : !mfaSecret ? (
                       <button
@@ -699,7 +699,7 @@ export default function SettingsPage() {
                   {mfaSecret && (
                     <div className="mt-4 space-y-3">
                       <p className="text-xs text-slate-500 dark:text-slate-400">
-                        Add this key to your authenticator app, then enter its current 6-digit code.
+                        {t("Add this key to your authenticator app, then enter its current 6-digit code.")}
                       </p>
                       <code className="block select-all rounded-lg bg-slate-100 px-3 py-2 text-sm tracking-widest dark:bg-slate-950">
                         {mfaSecret}
@@ -846,7 +846,7 @@ export default function SettingsPage() {
                               rel="noreferrer"
                               className="text-xs font-semibold text-purple-600 hover:underline dark:text-purple-400"
                             >
-                              Download
+                              {t("Download")}
                             </a>
                           )}
                         </span>
@@ -855,11 +855,11 @@ export default function SettingsPage() {
                   </div>
                 )}
                 {billingData.configured && billingData.invoices?.length === 0 && (
-                  <p className="text-xs text-slate-500">No Stripe invoices are available for this account yet.</p>
+                  <p className="text-xs text-slate-500">{t("No Stripe invoices are available for this account yet.")}</p>
                 )}
                 {!billingData.configured && (
                   <p className="text-xs text-amber-700 dark:text-amber-300">
-                    Configure STRIPE_SECRET_KEY, STRIPE_PRICE_ID, and APP_URL in the server environment to enable checkout and invoices.
+                    {t("Configure STRIPE_SECRET_KEY, STRIPE_PRICE_ID, and APP_URL in the server environment to enable checkout and invoices.")}
                   </p>
                 )}
               </form>

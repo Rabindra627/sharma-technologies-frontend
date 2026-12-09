@@ -362,7 +362,7 @@ export default function ProfilePage() {
             <div className="relative group/avatar">
               <img
                 src={profileData.avatarUrl || "/images/profile/default-user.png"}
-                alt="Profile Avatar"
+                alt={t("Profile Avatar")}
                 className="h-24 w-24 rounded-full bg-white object-cover shadow-lg ring-4 ring-white transition-transform duration-300 group-hover/avatar:scale-[1.02] dark:ring-slate-900 sm:h-28 sm:w-28"
               />
               <button
@@ -648,17 +648,17 @@ export default function ProfilePage() {
                 <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <span className="font-semibold block">{t("Two-Factor Authentication (MFA)")}</span>
-                    <span className="text-xs text-slate-400 dark:text-slate-500">Enforce mobile token handshake challenges on every session deployment.</span>
+                    <span className="text-xs text-slate-400 dark:text-slate-500">{t("Enforce mobile token handshake challenges on every session deployment.")}</span>
                   </div>
                   <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xxs font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200/50 dark:bg-emerald-500/10 dark:text-emerald-400 tracking-wider uppercase self-start sm:self-auto">
-                    Active Sec-Tier
+                    {t("Active Sec-Tier")}
                   </span>
                 </div>
 
                 <div className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <span className="font-semibold block">{t("Hardware Security Token Keys")}</span>
-                    <span className="text-xs text-slate-400 dark:text-slate-500">Register cryptographic FIDO2 USB devices or alternative keys.</span>
+                    <span className="text-xs text-slate-400 dark:text-slate-500">{t("Register cryptographic FIDO2 USB devices or alternative keys.")}</span>
                   </div>
                   <button className="text-xs font-bold text-purple-600 dark:text-purple-400 hover:underline self-start sm:self-auto">
                     {t("Configure Keys")} &rarr;
@@ -673,20 +673,20 @@ export default function ProfilePage() {
             <div className="space-y-6 animate-fadeIn">
               <div>
                 <h3 className="text-base font-bold">{t("Notification Protocols")}</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Configure delivery channels for event-driven system logs.</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">{t("Configure delivery channels for event-driven system logs.")}</p>
               </div>
 
               <div className="space-y-4">
                 <div className="flex items-center justify-between p-3.5 bg-slate-50/50 dark:bg-slate-950/20 rounded-xl border border-slate-100 dark:border-slate-800/60">
                   <div>
-                    <span className="text-sm font-semibold block">Critical Security Vulnerability Advisories</span>
-                    <span className="text-xs text-slate-400">Receive real-time alerts upon anomalous session intrusions.</span>
+                    <span className="text-sm font-semibold block">{t("Critical Security Vulnerability Advisories")}</span>
+                    <span className="text-xs text-slate-400">{t("Receive real-time alerts upon anomalous session intrusions.")}</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleToggleChange("securityAlerts")}
                     disabled={isSavingPreferences || isLoading}
-                    aria-label="Toggle critical security vulnerability advisories"
+                    aria-label={t("Toggle critical security vulnerability advisories")}
                     aria-pressed={profileData.notifications.securityAlerts}
                     className={`w-11 h-6 rounded-full transition-colors relative outline-none shrink-0 ${profileData.notifications.securityAlerts ? "bg-purple-600" : "bg-slate-200 dark:bg-slate-800"}`}
                   >
@@ -696,14 +696,14 @@ export default function ProfilePage() {
 
                 <div className="flex items-center justify-between p-3.5 bg-slate-50/50 dark:bg-slate-950/20 rounded-xl border border-slate-100 dark:border-slate-800/60">
                   <div>
-                    <span className="text-sm font-semibold block">Continuous Deployment Pipeline Outputs</span>
-                    <span className="text-xs text-slate-400">Notify upon successful container orchestration and node instances.</span>
+                    <span className="text-sm font-semibold block">{t("Continuous Deployment Pipeline Outputs")}</span>
+                    <span className="text-xs text-slate-400">{t("Notify upon successful container orchestration and node instances.")}</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleToggleChange("pipelineUpdates")}
                     disabled={isSavingPreferences || isLoading}
-                    aria-label="Toggle continuous deployment pipeline outputs"
+                    aria-label={t("Toggle continuous deployment pipeline outputs")}
                     aria-pressed={profileData.notifications.pipelineUpdates}
                     className={`w-11 h-6 rounded-full transition-colors relative outline-none shrink-0 ${profileData.notifications.pipelineUpdates ? "bg-purple-600" : "bg-slate-200 dark:bg-slate-800"}`}
                   >
@@ -713,14 +713,14 @@ export default function ProfilePage() {
 
                 <div className="flex items-center justify-between p-3.5 bg-slate-50/50 dark:bg-slate-950/20 rounded-xl border border-slate-100 dark:border-slate-800/60">
                   <div>
-                    <span className="text-sm font-semibold block">Weekly Operations Digest</span>
-                    <span className="text-xs text-slate-400">Receive aggregated system throughput analytics reports.</span>
+                    <span className="text-sm font-semibold block">{t("Weekly Operations Digest")}</span>
+                    <span className="text-xs text-slate-400">{t("Receive aggregated system throughput analytics reports.")}</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleToggleChange("weeklyDigest")}
                     disabled={isSavingPreferences || isLoading}
-                    aria-label="Toggle weekly operations digest"
+                    aria-label={t("Toggle weekly operations digest")}
                     aria-pressed={profileData.notifications.weeklyDigest}
                     className={`w-11 h-6 rounded-full transition-colors relative outline-none shrink-0 ${profileData.notifications.weeklyDigest ? "bg-purple-600" : "bg-slate-200 dark:bg-slate-800"}`}
                   >

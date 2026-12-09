@@ -303,14 +303,14 @@ function handleNotificationTabKeyDown(event, currentIndex) {
       if (res.ok) {
         localStorage.removeItem("user");
         sessionStorage.clear();
-        toast.success('Logged Out Successfully!');
+        toast.success(t("Logged Out Successfully!"));
         setTimeout(() => {
           router.push("/");
           router.refresh();
         }, 500);
       }
     } catch (error) {
-      toast.error("Error logging out");
+      toast.error(t("Error logging out"));
       console.error(error);
     }
   };
@@ -410,7 +410,7 @@ function handleNotificationTabKeyDown(event, currentIndex) {
                 setIsOpen(false);
                 setIsNotificationsOpen((open) => !open);
               }}
-              aria-label={`${t("Notifications")}${unreadNotificationCount ? `, ${unreadNotificationCount} ${t("Unread").toLowerCase()}` : ""}`}
+              aria-label={`${t("Notifications")}${unreadNotificationCount ? `, ${unreadNotificationCount.toLocaleString(locale)} ${t("Unread").toLowerCase()}` : ""}`}
               aria-expanded={isNotificationsOpen}
               aria-haspopup="dialog"
               className="relative rounded-2xl bg-slate-100 p-3 transition-colors hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700"
@@ -438,7 +438,7 @@ function handleNotificationTabKeyDown(event, currentIndex) {
                   </div>
                   {notifications.length > 0 && (
                     <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">
-                      {notifications.length}
+                      {notifications.length.toLocaleString(locale)}
                     </span>
                   )}
                 </div>
@@ -476,7 +476,7 @@ function handleNotificationTabKeyDown(event, currentIndex) {
                           }`}
                         >
                           {tab.label}
-                          <span className="ml-1 opacity-70">{tab.count}</span>
+                          <span className="ml-1 opacity-70">{tab.count.toLocaleString(locale)}</span>
                         </button>
                       );
                     })}
@@ -498,7 +498,7 @@ function handleNotificationTabKeyDown(event, currentIndex) {
                         role="alert"
                         className="px-3 py-8 text-center text-sm text-rose-600 dark:text-rose-400"
                       >
-                        {notificationsError}
+                        {t(notificationsError)}
                       </p>
                     ) : visibleNotifications.length === 0 ? (
                       <p className="px-3 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
