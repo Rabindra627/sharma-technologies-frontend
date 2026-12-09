@@ -513,6 +513,9 @@ export default function SettingsPage() {
                 {/* Theme Mode Selector Matrix */}
                 <div className="space-y-3">
                   <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500">{t("Interface Theme Engine")}</label>
+                  <p className="max-w-xl text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                    {t("Applies across the entire dashboard and syncs to all devices.")}
+                  </p>
                   <div className="grid grid-cols-3 gap-2.5 max-w-md">
                     {[
                       { id: "light", label: t("Light"), icon: Sun },

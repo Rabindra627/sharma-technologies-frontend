@@ -30,7 +30,6 @@ function isDarkTheme(theme) {
 }
 
 function applyDashboardSettings(settings) {
-  document.documentElement.classList.toggle("dark", isDarkTheme(settings.theme));
   document.documentElement.lang = ["en", "ne", "hi"].includes(settings.language)
     ? settings.language
     : "en";
@@ -42,6 +41,7 @@ function applyDashboardSettings(settings) {
 
 export function DashboardSettingsProvider({ children }) {
   const [settings, setSettings] = useState(initialDashboardSettings);
+  const [isDark, setIsDark] = useState(false);
   const [access, setAccess] = useState(null);
   const [accessLoading, setAccessLoading] = useState(true);
 
@@ -102,6 +102,9 @@ export function DashboardSettingsProvider({ children }) {
             language: ["en", "ne", "hi"].includes(result.language)
               ? result.language
               : "en",
+            theme: ["light", "dark", "system"].includes(result.theme)
+              ? result.theme
+              : "system",
             currency: ["USD", "EUR", "GBP", "NPR"].includes(result.currency)
               ? result.currency
               : "USD",
@@ -173,11 +176,16 @@ export function DashboardSettingsProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    applyDashboardSettings(settings);
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-    const handleSystemThemeChange = () => {
-      if (settings.theme === "system") applyDashboardSettings(settings);
+    const applySettings = () => {
+      setIsDark(isDarkTheme(settings.theme));
+      applyDashboardSettings(settings);
     };
+    const handleSystemThemeChange = () => {
+      if (settings.theme === "system") applySettings();
+    };
+
+    applySettings();
     mediaQuery.addEventListener("change", handleSystemThemeChange);
     return () => mediaQuery.removeEventListener("change", handleSystemThemeChange);
   }, [settings]);
@@ -185,7 +193,9 @@ export function DashboardSettingsProvider({ children }) {
   return (
     <DashboardAccessContext.Provider value={{ access, loading: accessLoading }}>
       <DashboardSettingsContext.Provider value={settings}>
-        {children}
+        <div className={isDark ? "dashboard-theme-root dark" : "dashboard-theme-root"}>
+          {children}
+        </div>
       </DashboardSettingsContext.Provider>
     </DashboardAccessContext.Provider>
   );

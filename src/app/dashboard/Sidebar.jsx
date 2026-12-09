@@ -152,18 +152,18 @@ export default function Sidebar({
       <aside
         className={`
           fixed lg:relative z-50
-          h-screen
-          bg-white/95 backdrop-blur-xl
-          border-r border-slate-200
-          shadow-[0_20px_50px_rgba(8,_112,_184,_0.08)]
+          h-dvh
+          bg-white/95 backdrop-blur-xl dark:bg-slate-900/95
+          border-r border-slate-200 dark:border-slate-800
+          shadow-[0_20px_50px_rgba(8,_112,_184,_0.08)] dark:shadow-black/20
           transition-all duration-300 ease-in-out overflow-x-hidden
           ${collapsed ? "w-20" : "w-64"}
           ${mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
         `}
       >
         {/* Logo Section */}
-        <div className="h-15 flex items-center px-4 border-b border-slate-100 overflow-hidden">
-          <div className="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-xl bg-slate-50">
+        <div className="h-15 flex items-center px-4 border-b border-slate-100 dark:border-slate-800 overflow-hidden">
+          <div className="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-xl bg-slate-50 dark:bg-slate-800">
             <img
               src="/images/sharma-tech.png"
               alt={settings.siteName}
@@ -176,7 +176,7 @@ export default function Sidebar({
               collapsed ? "opacity-0 translate-x-[-10px] pointer-events-none" : "opacity-100 translate-x-0"
             }`}
           >            
-            <p className="text-xs font-semibold tracking-wide text-slate-600">
+            <p className="text-xs font-semibold tracking-wide text-slate-600 dark:text-slate-300">
               {settings.siteName}
             </p>
           </div>
@@ -203,15 +203,15 @@ export default function Sidebar({
                       transition-all duration-300 ease-in-out
                       ${
                         isParentActive && !collapsed
-                          ? "bg-slate-50 text-slate-900 font-medium" 
-                          : "text-slate-600 hover:bg-slate-50/70"
+                          ? "bg-slate-50 text-slate-900 font-medium dark:bg-slate-800 dark:text-white"
+                          : "text-slate-600 hover:bg-slate-50/70 dark:text-slate-300 dark:hover:bg-slate-800/60"
                       }
                     `}
                   >
                     <div
                       className={`
                         p-1.5 rounded-lg transition-all duration-300 flex-shrink-0
-                        ${isParentActive ? "bg-slate-200/60 text-slate-800" : "bg-slate-50 group-hover:bg-white text-slate-500"}
+                        ${isParentActive ? "bg-slate-200/60 text-slate-800 dark:bg-slate-700 dark:text-slate-100" : "bg-slate-50 group-hover:bg-white text-slate-500 dark:bg-slate-800 dark:text-slate-400 dark:group-hover:bg-slate-700"}
                       `}
                     >
                       <Icon size={16} />
@@ -257,14 +257,14 @@ export default function Sidebar({
                               flex items-center gap-2 py-1.5 px-2.5 rounded-lg text-[11px] font-medium transition-all duration-200
                               ${
                                 isChildActive
-                                  ? "text-slate-900 bg-slate-100 font-semibold"
-                                  : "text-slate-500 hover:text-slate-900 hover:bg-slate-50"
+                                  ? "text-slate-900 bg-slate-100 font-semibold dark:text-slate-100 dark:bg-slate-800"
+                                  : "text-slate-500 hover:text-slate-900 hover:bg-slate-50 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800"
                               }
                             `}
                           >
                             <Circle 
                               size={5} 
-                              className={isChildActive ? "fill-slate-800 stroke-slate-800" : "fill-slate-300 stroke-slate-300"} 
+                              className={isChildActive ? "fill-slate-800 stroke-slate-800 dark:fill-slate-100 dark:stroke-slate-100" : "fill-slate-300 stroke-slate-300 dark:fill-slate-600 dark:stroke-slate-600"}
                             />
                             <span className="whitespace-nowrap">{t(sub.name)}</span>
                           </Link>
@@ -287,13 +287,13 @@ export default function Sidebar({
                   transition-all duration-300 ease-in-out
                   ${
                     isParentActive
-                      ? "bg-slate-50 text-slate-900 font-semibold"
-                      : "text-slate-600 hover:bg-slate-50/70"
+                      ? "bg-slate-50 text-slate-900 font-semibold dark:bg-slate-800 dark:text-white"
+                      : "text-slate-600 hover:bg-slate-50/70 dark:text-slate-300 dark:hover:bg-slate-800/60"
                   }
                 `}
               >
                 {isParentActive && (
-                  <span className="absolute left-0 top-2 bottom-2 w-0.5 bg-slate-900 rounded-r-full" />
+                  <span className="absolute left-0 top-2 bottom-2 w-0.5 bg-slate-900 rounded-r-full dark:bg-slate-100" />
                 )}
 
                 <div
@@ -301,8 +301,8 @@ export default function Sidebar({
                     p-1.5 rounded-lg transition-all duration-300 flex-shrink-0
                     ${
                       isParentActive
-                        ? "bg-slate-200/60 text-slate-800"
-                        : "bg-slate-50 group-hover:bg-white text-slate-500"
+                        ? "bg-slate-200/60 text-slate-800 dark:bg-slate-700 dark:text-slate-100"
+                        : "bg-slate-50 group-hover:bg-white text-slate-500 dark:bg-slate-800 dark:text-slate-400 dark:group-hover:bg-slate-700"
                     }
                   `}
                 >

@@ -12,7 +12,7 @@ export default function AdminLayout({ children }) {
 
   return (
     <DashboardSettingsProvider>
-    <div className="flex h-screen bg-gray-100">
+    <div className="flex h-dvh bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       {/* Sidebar added on 03.08.2026 */}
       <Sidebar
         collapsed={collapsed}
