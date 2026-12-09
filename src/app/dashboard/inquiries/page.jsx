@@ -2,6 +2,14 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
+import { MotionConfig, motion } from "framer-motion";
+import {
+  CheckCircle2,
+  Clock3,
+  Inbox,
+  Mail,
+  TriangleAlert,
+} from "lucide-react";
 import toast from "react-hot-toast";
 import { FaRobot } from "react-icons/fa";
 import {
@@ -11,16 +19,27 @@ import {
 import RecordAssignmentEditor from "@/app/dashboard/RecordAssignmentEditor";
 import useDashboardUsers from "@/app/dashboard/useDashboardUsers";
 
+const EMPTY_ENQUIRY_ANALYTICS = {
+  total: 0,
+  unread: 0,
+  inProgress: 0,
+  resolved: 0,
+  highPriority: 0,
+};
+
 export default function EnquiriesPage() {
   const { isAdmin } = useDashboardAccess();
   const { t } = useDashboardTranslation();
   const { users: dashboardUsers, error: usersError } = useDashboardUsers();
   const [enquiries, setEnquiries] = useState([]);
+  const [analytics, setAnalytics] = useState(EMPTY_ENQUIRY_ANALYTICS);
+  const [activeOverviewCard, setActiveOverviewCard] = useState("all");
   const [selectedEnquiry, setSelectedEnquiry] = useState(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [showArchived, setShowArchived] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [activeMenuId, setActiveMenuId] = useState("");
   const [editingLead, setEditingLead] = useState(null);
   const [leadForm, setLeadForm] = useState(null);
@@ -80,6 +99,7 @@ export default function EnquiriesPage() {
         message: item.message || "No content provided.",
       }));
 
+      setAnalytics({ ...EMPTY_ENQUIRY_ANALYTICS, ...json.analytics });
       setEnquiries(normalized);
     } catch (err) {
       if (err.name !== "AbortError") {
@@ -101,7 +121,7 @@ export default function EnquiriesPage() {
       clearTimeout(timeoutId);
       controller.abort();
     };
-  }, [fetchEnquiries, showArchived]);
+  }, [fetchEnquiries, refreshKey, showArchived]);
 
   useEffect(() => {
     function closeMenuOutside(event) {
@@ -135,6 +155,7 @@ export default function EnquiriesPage() {
     setEnquiries((previous) =>
       previous.filter((item) => item.id !== id && item._id !== id)
     );
+    setRefreshKey((current) => current + 1);
     if (selectedEnquiry?.id === id || selectedEnquiry?._id === id) {
       setSelectedEnquiry(null);
     }
@@ -164,6 +185,7 @@ export default function EnquiriesPage() {
     setEnquiries((previous) =>
       previous.filter((item) => item.id !== id && item._id !== id)
     );
+    setRefreshKey((current) => current + 1);
     setActiveMenuId("");
     toast.success("Lead restored.");
     } catch (restoreError) {
@@ -223,6 +245,7 @@ export default function EnquiriesPage() {
         ? updatedLead
         : current
     );
+    setRefreshKey((current) => current + 1);
     setEditingLead(null);
     setLeadForm(null);
     toast.success(result.message || "Lead updated.");
@@ -259,6 +282,7 @@ export default function EnquiriesPage() {
         ? { ...current, stage: result.data.stage }
         : current
     );
+    setRefreshKey((current) => current + 1);
     } catch (stageError) {
     console.error("Failed to update lead stage:", stageError);
     toast.error(stageError.message || "Unable to update lead stage.");
@@ -276,7 +300,11 @@ export default function EnquiriesPage() {
           (enq.message && enq.message.toLowerCase().includes(searchQuery.toLowerCase()));
 
         const matchesStage = filterStage === "All" || enq.stage === filterStage;
-        const matchesPriority = filterPriority === "All" || enq.priority === filterPriority;
+        const matchesPriority =
+          filterPriority === "All" ||
+          (filterPriority === "High Priority"
+            ? enq.priority === "Critical" || enq.priority === "High"
+            : enq.priority === filterPriority);
 
         return matchesSearch && matchesStage && matchesPriority;
       })
@@ -303,6 +331,7 @@ export default function EnquiriesPage() {
   }, [filteredAndSortedEnquiries, currentPage]);
 
   const handleSort = (field) => {
+    setActiveOverviewCard("custom");
     if (sortField === field) {
       setSortOrder(sortOrder === "asc" ? "desc" : "asc");
     } else {
@@ -329,6 +358,80 @@ export default function EnquiriesPage() {
     }
   };
 
+  const applyOverviewCard = (cardId) => {
+    const nextCard =
+      activeOverviewCard === cardId && cardId !== "all" ? "all" : cardId;
+    setActiveOverviewCard(nextCard);
+    setSearchQuery("");
+    setFilterStage(
+      nextCard === "unread"
+        ? "Unread"
+        : nextCard === "inProgress"
+          ? "In Progress"
+          : nextCard === "resolved"
+            ? "Resolved"
+            : "All"
+    );
+    setFilterPriority(nextCard === "highPriority" ? "High Priority" : "All");
+    setCurrentPage(1);
+  };
+
+  const overviewCards = [
+    {
+      id: "all",
+      label: showArchived
+        ? "Archived enquiries"
+        : isAdmin
+          ? "Total enquiries"
+          : "Assigned enquiries",
+      value: analytics.total,
+      detail: showArchived
+        ? "All archived records"
+        : isAdmin
+          ? "All accessible active records"
+          : "Enquiries assigned to you",
+      icon: Inbox,
+      iconStyle: "bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300",
+      glow: "bg-blue-400/15 group-hover:bg-blue-400/25",
+    },
+    {
+      id: "unread",
+      label: "Unread",
+      value: analytics.unread,
+      detail: "Waiting for a first response",
+      icon: Mail,
+      iconStyle: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300",
+      glow: "bg-indigo-400/15 group-hover:bg-indigo-400/25",
+    },
+    {
+      id: "inProgress",
+      label: "In progress",
+      value: analytics.inProgress,
+      detail: "Currently being handled",
+      icon: Clock3,
+      iconStyle: "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300",
+      glow: "bg-amber-400/15 group-hover:bg-amber-400/25",
+    },
+    {
+      id: "resolved",
+      label: "Resolved",
+      value: analytics.resolved,
+      detail: "Successfully handled enquiries",
+      icon: CheckCircle2,
+      iconStyle: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300",
+      glow: "bg-emerald-400/15 group-hover:bg-emerald-400/25",
+    },
+    {
+      id: "highPriority",
+      label: "High priority",
+      value: analytics.highPriority,
+      detail: "Critical and high-priority leads",
+      icon: TriangleAlert,
+      iconStyle: "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300",
+      glow: "bg-rose-400/15 group-hover:bg-rose-400/25",
+    },
+  ];
+
   return (
     <div className="min-h-full bg-slate-50/50 p-0 dark:bg-slate-950 text-slate-900 dark:text-slate-50 relative overflow-x-hidden selection:bg-blue-500/10">
       <div className="w-full space-y-3">
@@ -346,6 +449,10 @@ export default function EnquiriesPage() {
                 type="button"
                 onClick={() => {
                   setShowArchived((current) => !current);
+                  setSearchQuery("");
+                  setFilterStage("All");
+                  setFilterPriority("All");
+                  setActiveOverviewCard("all");
                   setCurrentPage(1);
                 }}
                 disabled={isLoading}
@@ -359,7 +466,7 @@ export default function EnquiriesPage() {
               {["All", "Unread", "In Progress"].map((stg) => (
                 <button
                   key={stg}
-                  onClick={() => { setFilterStage(stg); setCurrentPage(1); }}
+                  onClick={() => { setFilterStage(stg); setActiveOverviewCard("custom"); setCurrentPage(1); }}
                   className={`px-3 py-1.5 rounded-lg transition-all ${filterStage === stg ? "bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-sm" : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"}`}
                 >
                   {t(stg)}
@@ -387,6 +494,65 @@ export default function EnquiriesPage() {
           </div>
         )}
 
+        <MotionConfig reducedMotion="user">
+          <motion.section
+            initial="hidden"
+            animate="show"
+            aria-label={t("Enquiry overview")}
+            className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5"
+          >
+            {overviewCards.map(
+              ({ id, label, value, detail, icon: Icon, iconStyle, glow }, index) => (
+                <motion.button
+                  key={id}
+                  type="button"
+                  onClick={() => applyOverviewCard(id)}
+                  disabled={isLoading || Boolean(error)}
+                  aria-pressed={activeOverviewCard === id}
+                  variants={{
+                    hidden: { opacity: 0, y: 12 },
+                    show: {
+                      opacity: 1,
+                      y: 0,
+                      transition: { duration: 0.26, delay: index * 0.05 },
+                    },
+                  }}
+                  whileHover={{ y: -3 }}
+                  whileTap={{ scale: 0.99 }}
+                  className={`group relative flex min-h-28 items-center justify-between overflow-hidden rounded-2xl border bg-gradient-to-br from-white via-white to-blue-50/40 p-4 text-left shadow-sm transition-all duration-300 hover:border-blue-200 hover:shadow-xl hover:shadow-blue-100/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70 dark:from-slate-900 dark:via-slate-900 dark:to-blue-950/20 dark:hover:border-blue-900 dark:hover:shadow-blue-950/25 dark:focus-visible:ring-offset-slate-950 ${
+                    activeOverviewCard === id
+                      ? "border-blue-400 ring-2 ring-blue-500/20 dark:border-blue-700"
+                      : "border-slate-200/80 dark:border-slate-800"
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full blur-2xl transition-all duration-500 group-hover:scale-150 ${glow}`}
+                  />
+                  <span className="relative min-w-0">
+                    <span className="block text-sm font-medium text-slate-500 dark:text-slate-400">
+                      {t(label)}
+                    </span>
+                    <span className="mt-1 block truncate text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                      {isLoading || error ? "—" : value.toLocaleString()}
+                    </span>
+                    <span className="mt-1 block truncate text-xs text-slate-500 dark:text-slate-400">
+                      {t(detail)}
+                    </span>
+                  </span>
+                  <motion.span
+                    whileHover={{ rotate: -5, scale: 1.08 }}
+                    transition={{ type: "spring", stiffness: 350, damping: 18 }}
+                    className={`relative ml-3 grid h-11 w-11 shrink-0 place-items-center rounded-xl shadow-sm transition-shadow duration-300 group-hover:shadow-md ${iconStyle}`}
+                  >
+                    <Icon size={20} aria-hidden="true" />
+                  </motion.span>
+                </motion.button>
+              )
+            )}
+          </motion.section>
+        </MotionConfig>
+
         {/* --- DATATABLE CONTROLS BAR (Search & Dropdowns) --- */}
         <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row items-center justify-between gap-3">
           {/* Global Search Box */}
@@ -399,7 +565,7 @@ export default function EnquiriesPage() {
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => { setSearchQuery(e.target.value); setCurrentPage(1); }}
+              onChange={(e) => { setSearchQuery(e.target.value); setActiveOverviewCard("custom"); setCurrentPage(1); }}
               placeholder={t("Search sender, company, message...")}
               className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 bg-slate-50/50 dark:bg-slate-950 dark:border-slate-800 text-sm focus:outline-none focus:border-blue-500 transition-colors"
             />
@@ -409,7 +575,7 @@ export default function EnquiriesPage() {
           <div className="flex items-center gap-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
             <select
               value={filterStage}
-              onChange={(e) => { setFilterStage(e.target.value); setCurrentPage(1); }}
+              onChange={(e) => { setFilterStage(e.target.value); setActiveOverviewCard("custom"); setCurrentPage(1); }}
               className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 dark:bg-slate-950 dark:border-slate-800 text-xs font-medium focus:outline-none focus:border-blue-500 cursor-pointer"
             >
               <option value="All">{t("All Stages")}</option>
@@ -420,10 +586,11 @@ export default function EnquiriesPage() {
 
             <select
               value={filterPriority}
-              onChange={(e) => { setFilterPriority(e.target.value); setCurrentPage(1); }}
+              onChange={(e) => { setFilterPriority(e.target.value); setActiveOverviewCard("custom"); setCurrentPage(1); }}
               className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 dark:bg-slate-950 dark:border-slate-800 text-xs font-medium focus:outline-none focus:border-blue-500 cursor-pointer"
             >
               <option value="All">{t("All Priorities")}</option>
+              <option value="High Priority">{t("Critical + High")}</option>
               <option value="Critical">{t("Critical")}</option>
               <option value="High">{t("High")}</option>
               <option value="Medium">{t("Medium")}</option>
@@ -432,7 +599,7 @@ export default function EnquiriesPage() {
 
             {(searchQuery || filterStage !== "All" || filterPriority !== "All") && (
               <button
-                onClick={() => { setSearchQuery(""); setFilterStage("All"); setFilterPriority("All"); setCurrentPage(1); }}
+                onClick={() => { setSearchQuery(""); setFilterStage("All"); setFilterPriority("All"); setActiveOverviewCard("all"); setCurrentPage(1); }}
                 className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline px-2 py-1 whitespace-nowrap"
               >
                 {t("Reset Filters")}

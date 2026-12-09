@@ -19,14 +19,59 @@ export async function GET(request) {
       archived: archived ? true : { $ne: true },
       ...(access.isAdmin ? {} : { assignedUserIds: access.user._id }),
     };
-    const allEnquiries = await Contact.find(filter)
-      .select("+assignedUserIds")
-      .sort({ createdAt: -1 });
+    const [allEnquiries, analyticsRows] = await Promise.all([
+      Contact.find(filter)
+        .select("+assignedUserIds")
+        .sort({ createdAt: -1 }),
+      Contact.aggregate([
+        { $match: filter },
+        {
+          $group: {
+            _id: null,
+            total: { $sum: 1 },
+            unread: {
+              $sum: {
+                $cond: [
+                  {
+                    $in: [{ $ifNull: ["$stage", ""] }, ["", "Unread"]],
+                  },
+                  1,
+                  0,
+                ],
+              },
+            },
+            inProgress: {
+              $sum: {
+                $cond: [{ $eq: ["$stage", "In Progress"] }, 1, 0],
+              },
+            },
+            resolved: {
+              $sum: {
+                $cond: [{ $eq: ["$stage", "Resolved"] }, 1, 0],
+              },
+            },
+            highPriority: {
+              $sum: {
+                $cond: [{ $in: ["$priority", ["Critical", "High"]] }, 1, 0],
+              },
+            },
+          },
+        },
+        { $project: { _id: 0 } },
+      ]),
+    ]);
 
     return NextResponse.json({
       success: true,
       count: allEnquiries.length,
       data: allEnquiries,
+      analytics: analyticsRows[0] || {
+        total: 0,
+        unread: 0,
+        inProgress: 0,
+        resolved: 0,
+        highPriority: 0,
+      },
     }, { status: 200 });
 
   } catch (error) {
