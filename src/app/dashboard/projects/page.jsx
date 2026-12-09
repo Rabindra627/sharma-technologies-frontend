@@ -1,6 +1,17 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import {
+  Building2,
+  CheckCircle2,
+  CircleDollarSign,
+  Clock3,
+  Eye,
+  FolderKanban,
+  MoreVertical,
+  Users,
+} from "lucide-react";
 import toast from "react-hot-toast";
 import {
   useDashboardAccess,
@@ -54,7 +65,21 @@ function formatProjectDate(value, locale) {
   return date && !Number.isNaN(date.getTime()) ? date.toLocaleString(locale) : "Not available";
 }
 
-export default function ProjectsTablePage() {
+const ANALYTICS_GRID_VARIANTS = {
+  hidden: { opacity: 0 },
+  show: { opacity: 1, transition: { staggerChildren: 0.06 } },
+};
+
+const ANALYTICS_CARD_VARIANTS = {
+  hidden: { opacity: 0, y: 10 },
+  show: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.24, ease: "easeOut" },
+  },
+};
+
+export default function ProjectsPage() {
   const { isAdmin } = useDashboardAccess();
   const { locale, t } = useDashboardTranslation();
   const { currency } = useDashboardSettings();
@@ -94,6 +119,65 @@ export default function ProjectsTablePage() {
       }).format,
     [currency, locale]
   );
+  const projectAnalytics = useMemo(
+    () =>
+      projects.reduce(
+        (summary, project) => ({
+          total: summary.total + 1,
+          active:
+            summary.active + (project.status === "ACTIVE" ? 1 : 0),
+          inProgress:
+            summary.inProgress + (project.status === "IN PROGRESS" ? 1 : 0),
+          review: summary.review + (project.status === "REVIEW" ? 1 : 0),
+          budgetAllocation:
+            summary.budgetAllocation + (Number(project.budgetAmount) || 0),
+        }),
+        { total: 0, active: 0, inProgress: 0, review: 0, budgetAllocation: 0 }
+      ),
+    [projects]
+  );
+  const analyticsCards = [
+    {
+      label: "Total Projects",
+      value: projectAnalytics.total.toLocaleString(locale),
+      icon: FolderKanban,
+      iconClass: "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300",
+      glowClass: "bg-blue-400/10 group-hover:bg-blue-400/25",
+      cardClass: "hover:border-blue-200 hover:shadow-blue-100/70 dark:hover:border-blue-900 dark:hover:shadow-blue-950/30",
+    },
+    {
+      label: "Active Projects",
+      value: projectAnalytics.active.toLocaleString(locale),
+      icon: CheckCircle2,
+      iconClass: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300",
+      glowClass: "bg-emerald-400/10 group-hover:bg-emerald-400/25",
+      cardClass: "hover:border-emerald-200 hover:shadow-emerald-100/70 dark:hover:border-emerald-900 dark:hover:shadow-emerald-950/30",
+    },
+    {
+      label: "In Progress",
+      value: projectAnalytics.inProgress.toLocaleString(locale),
+      icon: Clock3,
+      iconClass: "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300",
+      glowClass: "bg-amber-400/10 group-hover:bg-amber-400/25",
+      cardClass: "hover:border-amber-200 hover:shadow-amber-100/70 dark:hover:border-amber-900 dark:hover:shadow-amber-950/30",
+    },
+    {
+      label: "Projects in Review",
+      value: projectAnalytics.review.toLocaleString(locale),
+      icon: Eye,
+      iconClass: "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300",
+      glowClass: "bg-blue-400/10 group-hover:bg-blue-400/25",
+      cardClass: "hover:border-blue-200 hover:shadow-blue-100/70 dark:hover:border-blue-900 dark:hover:shadow-blue-950/30",
+    },
+    {
+      label: "Total Budget Allocation",
+      value: formatMoney(projectAnalytics.budgetAllocation),
+      icon: CircleDollarSign,
+      iconClass: "bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300",
+      glowClass: "bg-violet-400/10 group-hover:bg-violet-400/25",
+      cardClass: "hover:border-violet-200 hover:shadow-violet-100/70 dark:hover:border-violet-900 dark:hover:shadow-violet-950/30",
+    },
+  ];
 
   // New / Edit Project Form State
   const [formData, setFormData] = useState({
@@ -334,13 +418,74 @@ export default function ProjectsTablePage() {
       case "ACTIVE": return "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400 border-emerald-200/50";
       case "IN PROGRESS": return "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400 border-amber-200/50";
       case "REVIEW": return "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400 border-blue-200/50";
-      case "COMPLETED": return "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200";
+      case "COMPLETED": return "bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300 border-violet-200/50";
       default: return "bg-slate-50 text-slate-600";
     }
   };
 
+  const getProjectCardStyle = (status) => {
+    switch (status) {
+      case "ACTIVE":
+        return {
+          card: "border-emerald-200/70 hover:border-emerald-300 hover:shadow-emerald-100/70 dark:border-emerald-900/70 dark:hover:shadow-emerald-950/30",
+          surface: "bg-gradient-to-br from-white via-emerald-50/50 to-white dark:from-slate-900 dark:via-emerald-950/30 dark:to-slate-900",
+          icon: "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300",
+          statusIcon: CheckCircle2,
+          title: "group-hover:text-emerald-700 dark:group-hover:text-emerald-300",
+          glow: "bg-emerald-400/10 group-hover:bg-emerald-400/25",
+          strip: "from-emerald-500 to-teal-400",
+          budget: "bg-emerald-50/70 dark:bg-emerald-500/5",
+        };
+      case "IN PROGRESS":
+        return {
+          card: "border-amber-200/70 hover:border-amber-300 hover:shadow-amber-100/70 dark:border-amber-900/70 dark:hover:shadow-amber-950/30",
+          surface: "bg-gradient-to-br from-white via-amber-50/50 to-white dark:from-slate-900 dark:via-amber-950/30 dark:to-slate-900",
+          icon: "bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300",
+          statusIcon: Clock3,
+          title: "group-hover:text-amber-700 dark:group-hover:text-amber-300",
+          glow: "bg-amber-400/10 group-hover:bg-amber-400/25",
+          strip: "from-amber-500 to-orange-400",
+          budget: "bg-amber-50/70 dark:bg-amber-500/5",
+        };
+      case "REVIEW":
+        return {
+          card: "border-blue-200/70 hover:border-blue-300 hover:shadow-blue-100/70 dark:border-blue-900/70 dark:hover:shadow-blue-950/30",
+          surface: "bg-gradient-to-br from-white via-blue-50/50 to-white dark:from-slate-900 dark:via-blue-950/30 dark:to-slate-900",
+          icon: "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300",
+          statusIcon: Eye,
+          title: "group-hover:text-blue-700 dark:group-hover:text-blue-300",
+          glow: "bg-blue-400/10 group-hover:bg-blue-400/25",
+          strip: "from-blue-500 to-cyan-400",
+          budget: "bg-blue-50/70 dark:bg-blue-500/5",
+        };
+      case "COMPLETED":
+        return {
+          card: "border-violet-200/70 hover:border-violet-300 hover:shadow-violet-100/70 dark:border-violet-900/70 dark:hover:shadow-violet-950/30",
+          surface: "bg-gradient-to-br from-white via-violet-50/50 to-white dark:from-slate-900 dark:via-violet-950/30 dark:to-slate-900",
+          icon: "bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300",
+          statusIcon: CheckCircle2,
+          title: "group-hover:text-violet-700 dark:group-hover:text-violet-300",
+          glow: "bg-violet-400/10 group-hover:bg-violet-400/25",
+          strip: "from-violet-500 to-fuchsia-400",
+          budget: "bg-violet-50/70 dark:bg-violet-500/5",
+        };
+      default:
+        return {
+          card: "border-slate-200 hover:border-slate-300 hover:shadow-slate-200/70 dark:border-slate-800 dark:hover:shadow-slate-950/30",
+          surface: "bg-gradient-to-br from-white via-slate-50/70 to-white dark:from-slate-900 dark:via-slate-800/50 dark:to-slate-900",
+          icon: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300",
+          statusIcon: FolderKanban,
+          title: "group-hover:text-slate-700 dark:group-hover:text-slate-200",
+          glow: "bg-slate-400/10 group-hover:bg-slate-400/20",
+          strip: "from-slate-400 to-slate-300",
+          budget: "bg-slate-50 dark:bg-slate-800/50",
+        };
+    }
+  };
+
   return (
-    <div className="min-h-full bg-slate-50/50 p-0 dark:bg-slate-950 text-slate-900 dark:text-slate-50 relative selection:bg-blue-500/10">
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-full bg-slate-50/50 p-0 dark:bg-slate-950 text-slate-900 dark:text-slate-50 relative selection:bg-blue-500/10">
       <div className="w-full space-y-3">
         
         {/* Header Block & Action Toolbar */}
@@ -373,6 +518,52 @@ export default function ProjectsTablePage() {
             </button>
           </div>
         </div>
+
+        <motion.section
+          aria-label={t("Project analytics")}
+          className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5"
+          variants={ANALYTICS_GRID_VARIANTS}
+          initial="hidden"
+          animate="show"
+        >
+          {analyticsCards.map(({ label, value, icon: Icon, iconClass, glowClass, cardClass }) => (
+            <motion.article
+              key={label}
+              layout
+              variants={ANALYTICS_CARD_VARIANTS}
+              whileHover={{ y: -3 }}
+              className={`group relative overflow-hidden rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition-all duration-300 dark:border-slate-800 dark:bg-slate-900 ${cardClass}`}
+            >
+              <span className={`pointer-events-none absolute -right-5 -top-6 h-20 w-20 rounded-full blur-2xl transition-colors duration-500 ${glowClass}`} />
+              <div className="relative">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="min-h-7 text-[10px] font-semibold leading-tight text-slate-500 dark:text-slate-400 sm:text-[11px]">
+                    {t(label)}
+                  </p>
+                  <motion.span
+                    whileHover={{ rotate: -7, scale: 1.08 }}
+                    className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-shadow duration-300 group-hover:shadow-md ${iconClass}`}
+                  >
+                    <Icon size={15} aria-hidden="true" />
+                  </motion.span>
+                </div>
+                {isLoading ? (
+                  <span className="mt-1 block h-5 w-16 animate-pulse rounded bg-slate-100 dark:bg-slate-800" />
+                ) : (
+                  <motion.p
+                    key={value}
+                    initial={{ opacity: 0, y: 5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.2, ease: "easeOut" }}
+                    className="mt-1 whitespace-nowrap text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-lg xl:text-base 2xl:text-lg"
+                  >
+                    {value}
+                  </motion.p>
+                )}
+              </div>
+            </motion.article>
+          ))}
+        </motion.section>
 
         {/* --- DATATABLE CONTROLS BAR (Search & Filters) --- */}
         <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row items-center justify-between gap-3">
@@ -418,6 +609,29 @@ export default function ProjectsTablePage() {
               <option value="COMPLETED">{t("Completed")}</option>
             </select>
 
+            <select
+              aria-label={t("Sort projects")}
+              value={`${sortField}:${sortOrder}`}
+              onChange={(event) => {
+                const [field, order] = event.target.value.split(":");
+                setSortField(field);
+                setSortOrder(order);
+                setCurrentPage(1);
+              }}
+              className="max-w-44 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/50 dark:bg-slate-950 dark:border-slate-800 text-xs font-medium focus:outline-none focus:border-blue-500 cursor-pointer md:hidden"
+            >
+              {[
+                ["name", "Project Details"],
+                ["projectId", "Project ID"],
+                ["client", "Client Partner"],
+                ["budget", "Budget Allocation"],
+                ["status", "Status Indicator"],
+              ].flatMap(([field, label]) => [
+                <option key={`${field}:asc`} value={`${field}:asc`}>{t(label)} ↑</option>,
+                <option key={`${field}:desc`} value={`${field}:desc`}>{t(label)} ↓</option>,
+              ])}
+            </select>
+
             {(searchQuery || categoryFilter !== "All" || statusFilter !== "All") && (
               <button
                 onClick={() => { setSearchQuery(""); setCategoryFilter("All"); setStatusFilter("All"); setCurrentPage(1); }}
@@ -430,7 +644,7 @@ export default function ProjectsTablePage() {
         </div>
 
         {/* --- DESKTOP INTERACTIVE TABLE VIEW --- */}
-        <div className="hidden md:block bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 md:block">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
@@ -484,12 +698,18 @@ export default function ProjectsTablePage() {
                     </tr>
                   ))
                 ) : paginatedProjects.length > 0 ? (
-                  paginatedProjects.map((project) => {
+                  paginatedProjects.map((project, index) => {
                     const rowKey = project.id || project.projectId;
                     const isMenuOpen = activeMenuId === rowKey;
 
                     return (
-                      <tr key={rowKey} className="group hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors duration-200 relative">
+                      <motion.tr
+                        key={rowKey}
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.2, delay: Math.min(index * 0.035, 0.14) }}
+                        className="group relative transition-colors duration-200 hover:bg-slate-50/60 dark:hover:bg-slate-800/30"
+                      >
                         <td className="py-4 px-6 font-mono text-xs font-semibold text-slate-400 dark:text-slate-500">{project.projectId}</td>
                         <td className="py-4 px-6">
                           <span className="font-semibold block text-slate-800 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">{project.name}</span>
@@ -543,7 +763,7 @@ export default function ProjectsTablePage() {
                             </div>
                           )}
                         </td>
-                      </tr>
+                      </motion.tr>
                     );
                   })
                 ) : (
@@ -588,11 +808,11 @@ export default function ProjectsTablePage() {
           )}
         </div>
 
-        {/* --- MOBILE CARDS GRID VIEW --- */}
-        <div className="block md:hidden space-y-4">
+        {/* --- ANIMATED PROJECT CARDS --- */}
+        <div className="grid grid-cols-1 gap-4 md:hidden">
           {isLoading ? (
             Array.from({ length: 3 }).map((_, idx) => (
-              <div key={idx} className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3 animate-pulse">
+              <div key={idx} className="min-h-48 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3 animate-pulse">
                 <div className="flex justify-between items-start">
                   <div className="space-y-2 flex-1">
                     <div className="h-4 w-2/3 bg-slate-200 dark:bg-slate-800 rounded" />
@@ -602,109 +822,178 @@ export default function ProjectsTablePage() {
               </div>
             ))
           ) : paginatedProjects.length > 0 ? (
-            paginatedProjects.map((project) => {
-              const rowKey = project.id || project.projectId;
-              const isMenuOpen = activeMenuId === rowKey;
+            <AnimatePresence mode="popLayout">
+              {paginatedProjects.map((project, index) => {
+                const rowKey = project.id || project.projectId;
+                const isMenuOpen = activeMenuId === rowKey;
+                const accent = getProjectCardStyle(project.status);
+                const StatusIcon = accent.statusIcon;
 
-              return (
-                <div 
-                  key={rowKey} 
-                  className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4 relative shadow-sm"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <span className="font-bold text-slate-800 dark:text-slate-100 block text-base">{project.name}</span>
-                      <span className="text-xs bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md text-slate-500 dark:text-slate-400 mt-1 inline-block">
-                        {t(project.category)} · {t(project.projectType === "internal" ? "Internal" : "Client-facing")}
-                      </span>
-                    </div>
-
-                    <div className="relative">
-                      <button 
-                        onClick={(e) => { e.stopPropagation(); setActiveMenuId(isMenuOpen ? null : rowKey); }}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-all"
-                        aria-label={`Actions for ${project.name}`}
-                        aria-expanded={isMenuOpen}
-                        title={t("Action options")}
-                      >
-                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" /></svg>
-                      </button>
-
-                      {/* Mobile Floating Action Menu */}
-                      {isMenuOpen && (
-                        <div ref={mobileMenuRef} className="absolute right-0 top-10 w-36 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl z-30 py-1 text-left">
-                          <button
-                            onClick={() => { setViewingProject(project); setActiveMenuId(null); }}
-                            className="w-full px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60 text-left"
+                return (
+                  <motion.article
+                    key={rowKey}
+                    layout
+                    initial={{ opacity: 0, y: 16, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 10, scale: 0.98 }}
+                    transition={{
+                      duration: 0.28,
+                      delay: Math.min(index * 0.045, 0.18),
+                      ease: "easeOut",
+                      layout: { duration: 0.24 },
+                    }}
+                    whileHover={{ y: -4 }}
+                    className={`group relative h-full overflow-hidden rounded-2xl border shadow-sm transition-all duration-300 hover:shadow-xl motion-reduce:transition-none ${accent.card} ${accent.surface}`}
+                  >
+                    <span className={`pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full blur-2xl transition-all duration-500 group-hover:scale-150 ${accent.glow}`} />
+                    <span className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${accent.strip}`} />
+                    <div className="relative flex h-full flex-col gap-4 p-4 sm:p-5">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <motion.span
+                            whileHover={{ rotate: -7, scale: 1.08 }}
+                            className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl shadow-sm transition-shadow duration-300 group-hover:shadow-md motion-reduce:transition-none ${accent.icon}`}
                           >
-                            {t("View Details")}
-                          </button>
-                          <button
-                            onClick={() => handleOpenEditModal(project)}
-                            className="w-full px-4 py-2 text-xs font-medium text-blue-600 dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800/60 text-left"
-                          >
-                            {t("Edit Project")}
-                          </button>
-                          <button
-                            onClick={() => { setProjectToDelete(project); setActiveMenuId(null); }}
-                            className="w-full px-4 py-2 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 border-t border-slate-100 dark:border-slate-800 text-left"
-                          >
-                            {t("Delete Project")}
-                          </button>
+                            <StatusIcon size={19} aria-hidden="true" />
+                          </motion.span>
+                          <span className="truncate rounded-lg border border-slate-200/80 bg-white/80 px-2.5 py-1 font-mono text-[11px] font-semibold text-slate-500 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300">
+                            {project.projectId}
+                          </span>
                         </div>
-                      )}
-                    </div>
-                  </div>
 
-                  <div className="grid grid-cols-2 gap-3 text-xs border-t border-slate-100 dark:border-slate-800/60 pt-3">
-                    <div>
-                      <span className="text-slate-400 block mb-0.5 font-medium">{t("Client Partner")}</span>
-                      <span className="text-slate-700 dark:text-slate-200 font-medium">{project.client || "Internal project"}</span>
-                    </div>
-                    <div>
-                      <span className="text-slate-400 block mb-0.5 font-medium">{t("Budget")}</span>
-                      <span className="text-slate-900 dark:text-slate-50 font-bold text-sm">{formatMoney(project.budgetAmount)}</span>
-                    </div>
-                    <div>
-                      <span className="text-slate-400 block mb-0.5 font-medium">{t("Team")}</span>
-                      <span className="text-slate-700 dark:text-slate-200 font-medium">
-                        {project.teamName || t("No team")} · {project.assignedUserIds.length.toLocaleString(locale)} {t("members")}
-                      </span>
-                    </div>
-                  </div>
+                        <div className="relative shrink-0">
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setActiveMenuId(isMenuOpen ? null : rowKey);
+                            }}
+                            className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                            aria-label={`${t("Actions for")} ${project.name}`}
+                            aria-expanded={isMenuOpen}
+                            title={t("Action options")}
+                          >
+                            <MoreVertical size={18} aria-hidden="true" />
+                          </button>
+                          {isMenuOpen && (
+                            <div
+                              ref={mobileMenuRef}
+                              className="absolute right-0 top-10 z-30 w-40 rounded-xl border border-slate-200 bg-white py-1 text-left shadow-xl dark:border-slate-800 dark:bg-slate-900"
+                            >
+                              <button
+                                type="button"
+                                onClick={() => { setViewingProject(project); setActiveMenuId(null); }}
+                                className="w-full px-4 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800/60"
+                              >
+                                {t("View Details")}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleOpenEditModal(project)}
+                                className="w-full px-4 py-2 text-left text-xs font-medium text-blue-600 hover:bg-slate-50 dark:text-blue-400 dark:hover:bg-slate-800/60"
+                              >
+                                {t("Edit Project")}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => { setProjectToDelete(project); setActiveMenuId(null); }}
+                                className="w-full border-t border-slate-100 px-4 py-2 text-left text-xs font-medium text-rose-600 hover:bg-rose-50 dark:border-slate-800 dark:text-rose-400 dark:hover:bg-rose-950/30"
+                              >
+                                {t("Delete Project")}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
 
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-50 dark:border-slate-800/30 text-xs font-mono text-slate-400">
-                    <span>{project.projectId}</span>
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getStatusStyle(project.status)}`}>
-                      <span className="w-1.5 h-1.5 rounded-full bg-currentColor mr-1.5 opacity-80" />
-                      {t(project.status === "IN PROGRESS" ? "In Progress" : project.status)}
-                    </span>
-                  </div>
-                </div>
-              );
-            })
+                      <div className="min-w-0">
+                        <h2 className={`truncate text-base font-bold text-slate-900 transition-colors duration-200 dark:text-slate-100 ${accent.title}`}>
+                          {project.name}
+                        </h2>
+                        <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
+                          {t(project.category)} · {t(project.projectType === "internal" ? "Internal" : "Client-facing")}
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="min-w-0 rounded-xl border border-slate-100 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/50">
+                          <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                            <Building2
+                              size={13}
+                              aria-hidden="true"
+                              className="transition-transform duration-300 group-hover:-translate-y-0.5 motion-reduce:transition-none"
+                            />
+                            {t("Client Partner")}
+                          </p>
+                          <p className="mt-1 truncate text-xs font-semibold text-slate-700 dark:text-slate-200">
+                            {project.client || t("Internal project")}
+                          </p>
+                        </div>
+                        <div className={`min-w-0 rounded-xl border border-transparent p-3 ${accent.budget}`}>
+                          <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                            <CircleDollarSign
+                              size={13}
+                              aria-hidden="true"
+                              className="transition-transform duration-300 group-hover:rotate-12 motion-reduce:transition-none"
+                            />
+                            {t("Budget Allocation")}
+                          </p>
+                          <p className="mt-1 truncate text-sm font-bold text-slate-900 dark:text-slate-100">
+                            {formatMoney(project.budgetAmount)}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="mt-auto flex items-center justify-between gap-3 border-t border-slate-100 pt-3 dark:border-slate-800">
+                        <div className="flex min-w-0 items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                          <Users
+                            size={15}
+                            className="shrink-0 transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none"
+                            aria-hidden="true"
+                          />
+                          <span className="truncate">
+                            {project.teamName || t("No team")} · {project.assignedUserIds.length.toLocaleString(locale)} {t("team members")}
+                          </span>
+                        </div>
+                        <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold ${getStatusStyle(project.status)}`}>
+                          <span className="h-1.5 w-1.5 rounded-full bg-current opacity-80" />
+                          {t(project.status === "IN PROGRESS" ? "In Progress" : project.status)}
+                        </span>
+                      </div>
+                    </div>
+                  </motion.article>
+                );
+              })}
+            </AnimatePresence>
           ) : (
-            <div className="text-center py-12 text-slate-400 text-sm bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">
+            <div className="col-span-full rounded-2xl border border-slate-200 bg-white py-12 text-center text-sm text-slate-400 dark:border-slate-800 dark:bg-slate-900">
               {t(loadError || "No projects found.")}
             </div>
           )}
 
-          {/* Mobile Pagination */}
+          {/* Card pagination */}
           {!isLoading && filteredAndSortedProjects.length > 0 && (
-            <div className="flex items-center justify-between px-2 pt-2 text-xs text-slate-500">
-              <span>{t("Page")} {currentPage.toLocaleString(locale)} {t("of")} {totalPages.toLocaleString(locale)}</span>
-              <div className="flex gap-2">
+            <div className="col-span-full flex flex-col items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs text-slate-500 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:flex-row">
+              <span>
+                {t("Showing")} {((currentPage - 1) * pageSize + 1).toLocaleString(locale)} {t("to")}{" "}
+                {Math.min(currentPage * pageSize, filteredAndSortedProjects.length).toLocaleString(locale)} {t("of")}{" "}
+                {filteredAndSortedProjects.length.toLocaleString(locale)} {t("results")}
+              </span>
+              <div className="flex items-center gap-2">
                 <button
                   onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
                   disabled={currentPage === 1}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 disabled:opacity-40"
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 transition-colors hover:bg-slate-50 disabled:opacity-40 dark:border-slate-800 dark:hover:bg-slate-800"
                 >
-                  {t("Prev")}
+                  {t("Previous")}
                 </button>
+                <span className="px-1 font-medium">
+                  {t("Page")} {currentPage.toLocaleString(locale)} {t("of")} {totalPages.toLocaleString(locale)}
+                </span>
                 <button
                   onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
                   disabled={currentPage === totalPages}
-                  className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 disabled:opacity-40"
+                  className="rounded-lg border border-slate-200 px-3 py-1.5 transition-colors hover:bg-slate-50 disabled:opacity-40 dark:border-slate-800 dark:hover:bg-slate-800"
                 >
                   {t("Next")}
                 </button>
@@ -1041,6 +1330,7 @@ export default function ProjectsTablePage() {
           </section>
         </div>
       )}
-    </div>
+      </div>
+    </MotionConfig>
   );
 }
