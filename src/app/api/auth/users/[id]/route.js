@@ -23,7 +23,9 @@ export async function PUT(request, { params }) {
   try {
     const { id } = await params;
     await connectDB();
-    const existingUser = await User.findById(id).select("role mfaEnabled");
+    const existingUser = await User.findById(id).select(
+      "role mfaEnabled roleIds accountTypeId"
+    );
     if (!existingUser) {
       return NextResponse.json({ message: "User not found" }, { status: 404 });
     }
@@ -70,14 +72,25 @@ export async function PUT(request, { params }) {
 
       const uniqueRoleIds = [...new Set(body.roleIds.map(String))];
       const roles = uniqueRoleIds.length
-        ? await Role.find({
-            _id: { $in: uniqueRoleIds },
-            active: { $ne: false },
-          }).select("_id")
+        ? await Role.find({ _id: { $in: uniqueRoleIds } }).select("_id active")
         : [];
-      if (roles.length !== uniqueRoleIds.length) {
+      const existingRoleIds = new Set(
+        (existingUser.roleIds || []).map(String)
+      );
+      const allowedRoleIds = new Set(
+        roles
+          .filter(
+            (role) =>
+              role.active !== false || existingRoleIds.has(String(role._id))
+          )
+          .map((role) => String(role._id))
+      );
+      if (uniqueRoleIds.some((roleId) => !allowedRoleIds.has(roleId))) {
         return NextResponse.json(
-          { message: "One or more selected roles are unavailable." },
+          {
+            message:
+              "New role assignments must use active roles. Remove inactive roles to revoke their assignment.",
+          },
           { status: 400 }
         );
       }
@@ -96,10 +109,8 @@ export async function PUT(request, { params }) {
       const accountTypeId = body.accountTypeId || null;
       if (
         accountTypeId &&
-        !(await AccountType.exists({
-          _id: accountTypeId,
-          active: { $ne: false },
-        }))
+        String(existingUser.accountTypeId || "") !== accountTypeId &&
+        !(await AccountType.exists({ _id: accountTypeId, active: { $ne: false } }))
       ) {
         return NextResponse.json(
           { message: "The selected account type is unavailable." },

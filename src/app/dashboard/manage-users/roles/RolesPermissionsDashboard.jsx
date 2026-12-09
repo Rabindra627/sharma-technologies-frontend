@@ -1,7 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { LockKeyhole, Plus, Save, ShieldCheck, Trash2, Users } from "lucide-react";
+import {
+  Building2,
+  LockKeyhole,
+  Plus,
+  Save,
+  Search,
+  ShieldCheck,
+  Trash2,
+  Users,
+} from "lucide-react";
 import toast from "react-hot-toast";
 import { useDashboardTranslation } from "@/app/dashboard/DashboardSettingsContext";
 
@@ -65,9 +74,58 @@ function createAssignmentDrafts(users) {
   return Object.fromEntries(
     users.map((user) => [
       String(user._id),
-      (user.roleIds || []).map(String),
+      {
+        roleIds: (user.roleIds || []).map(String),
+        accountTypeId: String(user.accountTypeId?._id || user.accountTypeId || ""),
+      },
     ])
   );
+}
+
+function hasUserAssignmentChanges(user, assignment) {
+  if (!assignment) return false;
+  const currentRoleIds = (user.roleIds || []).map(String).sort();
+  const draftRoleIds = [...assignment.roleIds].sort();
+  const currentAccountTypeId = String(
+    user.accountTypeId?._id || user.accountTypeId || ""
+  );
+  return (
+    currentAccountTypeId !== assignment.accountTypeId ||
+    currentRoleIds.join(",") !== draftRoleIds.join(",")
+  );
+}
+
+function getEffectiveUserModules(user, assignment, roles, accountTypes, modules) {
+  if (user.role === "ADMIN") return modules;
+
+  const accountType = accountTypes.find(
+    (item) =>
+      item._id === assignment.accountTypeId && item.active !== false
+  );
+  const assignedRoleIds = new Set(assignment.roleIds.map(String));
+  if (accountType?.dashboardRoleId) {
+    assignedRoleIds.add(String(accountType.dashboardRoleId));
+  }
+
+  const systemRoleKey =
+    user.role === "HR" ? "hr" : user.role === "FINANCE" ? "finance" : "";
+  const systemRole = systemRoleKey
+    ? roles.find(
+        (role) => role.key === systemRoleKey && role.active !== false
+      )
+    : null;
+  if (systemRole) assignedRoleIds.add(String(systemRole._id));
+
+  const grantedModuleIds = new Set(
+    roles
+      .filter(
+        (role) =>
+          role.active !== false && assignedRoleIds.has(String(role._id))
+      )
+      .flatMap((role) => role.modules || [])
+  );
+  if (grantedModuleIds.size > 0) grantedModuleIds.add("dashboard");
+  return modules.filter((module) => grantedModuleIds.has(module.id));
 }
 
 export default function RolesPermissionsDashboard() {
@@ -77,6 +135,8 @@ export default function RolesPermissionsDashboard() {
   const [modules, setModules] = useState([]);
   const [users, setUsers] = useState([]);
   const [assignmentDrafts, setAssignmentDrafts] = useState({});
+  const [userSearch, setUserSearch] = useState("");
+  const [activeSection, setActiveSection] = useState("roles");
   const [selectedRoleId, setSelectedRoleId] = useState("");
   const [roleDraft, setRoleDraft] = useState(EMPTY_ROLE);
   const [selectedAccountTypeId, setSelectedAccountTypeId] = useState("");
@@ -113,6 +173,21 @@ export default function RolesPermissionsDashboard() {
     () => users.filter((user) => user.active !== false),
     [users]
   );
+  const filteredActiveUsers = useMemo(() => {
+    const query = userSearch.trim().toLowerCase();
+    if (!query) return activeUsers;
+    return activeUsers.filter((user) => {
+      const accountTypeId = String(
+        user.accountTypeId?._id || user.accountTypeId || ""
+      );
+      const accountTypeName =
+        accountTypes.find((accountType) => accountType._id === accountTypeId)
+          ?.name || "";
+      return [user.name, user.email, user.role, accountTypeName].some(
+        (value) => String(value || "").toLowerCase().includes(query)
+      );
+    });
+  }, [activeUsers, accountTypes, userSearch]);
 
   const loadData = useCallback(async () => {
     try {
@@ -171,6 +246,7 @@ export default function RolesPermissionsDashboard() {
   }, []);
 
   const beginCreateRole = () => {
+    setActiveSection("roles");
     setSelectedRoleId("");
     setRoleDraft(EMPTY_ROLE);
     setIsCreatingRole(true);
@@ -181,12 +257,15 @@ export default function RolesPermissionsDashboard() {
     setRoleDraft({
       name: role.name,
       description: role.description || "",
-      modules: role.modules || [],
+      modules: (role.modules || []).filter((moduleId) =>
+        modules.some((module) => module.id === moduleId)
+      ),
     });
     setIsCreatingRole(false);
   };
 
   const beginCreateAccountType = () => {
+    setActiveSection("accountTypes");
     setSelectedAccountTypeId("");
     setAccountTypeDraft({
       ...EMPTY_ACCOUNT_TYPE,
@@ -299,28 +378,53 @@ export default function RolesPermissionsDashboard() {
 
   const toggleUserRole = (userId, roleId) => {
     setAssignmentDrafts((current) => {
-      const existing = current[userId] || [];
+      const assignment = current[userId] || {
+        roleIds: [],
+        accountTypeId: "",
+      };
+      const existing = assignment.roleIds;
       return {
         ...current,
-        [userId]: existing.includes(roleId)
-          ? existing.filter((id) => id !== roleId)
-          : [...existing, roleId],
+        [userId]: {
+          ...assignment,
+          roleIds: existing.includes(roleId)
+            ? existing.filter((id) => id !== roleId)
+            : [...existing, roleId],
+        },
       };
     });
+  };
+
+  const updateUserAccountType = (userId, accountTypeId) => {
+    setAssignmentDrafts((current) => ({
+      ...current,
+      [userId]: {
+        ...(current[userId] || { roleIds: [], accountTypeId: "" }),
+        accountTypeId,
+      },
+    }));
   };
 
   const saveUserRoles = async (userId) => {
     setSavingUserId(userId);
     setError("");
+    const assignment = assignmentDrafts[userId] || {
+      roleIds: [],
+      accountTypeId: "",
+    };
     try {
       const response = await fetch(`/api/auth/users/${userId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ roleIds: assignmentDrafts[userId] || [] }),
+        body: JSON.stringify({
+          roleIds: assignment.roleIds,
+          accountTypeId: assignment.accountTypeId || null,
+        }),
       });
       await readJson(response, "Unable to update user roles.");
-      toast.success(t("User roles saved."));
+      toast.success(t("User access saved."));
+      await loadData();
       window.dispatchEvent(new Event("dashboard-access-updated"));
     } catch (saveError) {
       setError(saveError.message || "Unable to update user roles.");
@@ -328,6 +432,22 @@ export default function RolesPermissionsDashboard() {
       setSavingUserId("");
     }
   };
+
+  const sections = [
+    { id: "roles", label: "Roles & modules", count: roles.length, icon: ShieldCheck },
+    {
+      id: "accountTypes",
+      label: "Account type mapping",
+      count: accountTypes.length,
+      icon: Building2,
+    },
+    {
+      id: "users",
+      label: "User assignments",
+      count: activeUsers.length,
+      icon: Users,
+    },
+  ];
 
   return (
     <div className="min-h-full space-y-5 bg-slate-50/50 p-0 text-slate-900 dark:bg-slate-950 dark:text-slate-50">
@@ -357,7 +477,48 @@ export default function RolesPermissionsDashboard() {
         </p>
       )}
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(240px,0.8fr)_minmax(0,1.8fr)]">
+      <nav
+        role="tablist"
+        aria-label={t("Role management sections")}
+        className="flex flex-wrap gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+      >
+        {sections.map(({ id, label, count, icon: Icon }) => (
+          <button
+            type="button"
+            role="tab"
+            id={`${id}-tab`}
+            aria-controls={`${id}-panel`}
+            aria-selected={activeSection === id}
+            key={id}
+            onClick={() => setActiveSection(id)}
+            className={`inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${
+              activeSection === id
+                ? "bg-purple-600 text-white shadow-sm"
+                : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            }`}
+          >
+            <Icon size={16} aria-hidden="true" />
+            <span>{t(label)}</span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] ${
+                activeSection === id
+                  ? "bg-white/20 text-white"
+                  : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300"
+              }`}
+            >
+              {count}
+            </span>
+          </button>
+        ))}
+      </nav>
+
+      {activeSection === "roles" && (
+      <div
+        role="tabpanel"
+        id="roles-panel"
+        aria-labelledby="roles-tab"
+        className="grid gap-5 xl:grid-cols-[minmax(240px,0.8fr)_minmax(0,1.8fr)]"
+      >
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="font-bold">{t("Configured roles")}</h2>
@@ -508,8 +669,15 @@ export default function RolesPermissionsDashboard() {
           )}
         </section>
       </div>
+      )}
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5">
+      {activeSection === "accountTypes" && (
+      <section
+        role="tabpanel"
+        id="accountTypes-panel"
+        aria-labelledby="accountTypes-tab"
+        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5"
+      >
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="font-bold">{t("Business account types")}</h2>
@@ -693,65 +861,203 @@ export default function RolesPermissionsDashboard() {
           )}
         </div>
       </section>
+      )}
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5">
+      {activeSection === "users" && (
+      <section
+        role="tabpanel"
+        id="users-panel"
+        aria-labelledby="users-tab"
+        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5"
+      >
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
-            <h2 className="font-bold">{t("Assign multiple roles to users")}</h2>
+            <h2 className="font-bold">{t("Assign roles and account types")}</h2>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              {t("A user receives the union of module access from all assigned roles.")}
+              {t("User access combines assigned roles with the role linked to their account type.")}
             </p>
           </div>
           <Users className="text-purple-600 dark:text-purple-400" size={20} />
         </div>
 
+        <label className="relative mb-4 block max-w-md">
+          <Search
+            size={16}
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+          />
+          <input
+            type="search"
+            value={userSearch}
+            onChange={(event) => setUserSearch(event.target.value)}
+            aria-label={t("Search users")}
+            placeholder={t("Search users by name, email, role, or account type")}
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-sm outline-none transition-colors focus:border-purple-500 dark:border-slate-800 dark:bg-slate-950"
+          />
+        </label>
+
         {isLoading ? (
           <p className="py-4 text-sm text-slate-500">{t("Loading users...")}</p>
         ) : activeUsers.length === 0 ? (
           <p className="py-4 text-sm text-slate-500">{t("No active user accounts are available.")}</p>
+        ) : filteredActiveUsers.length === 0 ? (
+          <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500 dark:bg-slate-950">
+            {t("No users match your search.")}
+          </p>
         ) : (
           <div className="space-y-3">
-            {activeUsers.map((user) => {
+            {filteredActiveUsers.map((user) => {
               const userId = String(user._id);
-              const currentRoleIds = assignmentDrafts[userId] || [];
+              const assignment = assignmentDrafts[userId] || {
+                roleIds: (user.roleIds || []).map(String),
+                accountTypeId: String(
+                  user.accountTypeId?._id || user.accountTypeId || ""
+                ),
+              };
+              const effectiveModules = getEffectiveUserModules(
+                user,
+                assignment,
+                roles,
+                accountTypes,
+                modules
+              );
+              const hasChanges = hasUserAssignmentChanges(user, assignment);
+              const isSaving = savingUserId === userId;
               return (
-                <div key={userId} className="grid gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-800 lg:grid-cols-[minmax(180px,0.7fr)_minmax(0,2fr)_auto] lg:items-center">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold">{user.name}</p>
-                    <p className="truncate text-xs text-slate-500">{user.email}</p>
-                    {user.role === "ADMIN" && (
-                      <p className="mt-1 text-[11px] font-semibold text-purple-600">{t("System administrator · full access")}</p>
+                <article
+                  key={userId}
+                  className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800"
+                >
+                  <div className="flex flex-col gap-3 bg-slate-50/70 p-4 dark:bg-slate-950/50 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold">{user.name}</p>
+                      <p className="truncate text-xs text-slate-500">{user.email}</p>
+                      <p className="mt-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                        {t("System role")}: {user.role}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => saveUserRoles(userId)}
+                      disabled={isSaving || !hasChanges}
+                      className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-purple-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-purple-700 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 dark:disabled:bg-slate-700 dark:disabled:text-slate-400"
+                    >
+                      <Save size={14} />
+                      {t(isSaving ? "Saving..." : "Save user access")}
+                    </button>
+                  </div>
+
+                  <div className="grid gap-4 p-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(240px,0.8fr)]">
+                    <fieldset>
+                      <legend className="mb-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        {t("Assigned dashboard roles")}
+                      </legend>
+                      {roles.length === 0 ? (
+                        <p className="text-xs text-slate-500">
+                          {t("Create a custom role to assign access.")}
+                        </p>
+                      ) : (
+                        <div className="flex flex-wrap gap-2">
+                          {roles.map((role) => {
+                            const roleId = String(role._id);
+                            const isAssigned = assignment.roleIds.includes(roleId);
+                            return (
+                              <label
+                                key={roleId}
+                                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs ${
+                                  isAssigned
+                                    ? "border-purple-200 bg-purple-50 text-purple-800 dark:border-purple-900 dark:bg-purple-950/30 dark:text-purple-200"
+                                    : "border-slate-200 bg-white text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+                                }`}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={isAssigned}
+                                  disabled={isSaving || (role.active === false && !isAssigned)}
+                                  onChange={() => toggleUserRole(userId, roleId)}
+                                  className="h-3.5 w-3.5 rounded border-slate-300 text-purple-600 focus:ring-purple-500"
+                                />
+                                {role.name}
+                                {role.active === false && (
+                                  <span className="text-[10px] text-amber-700 dark:text-amber-300">
+                                    {t("Inactive")}
+                                  </span>
+                                )}
+                              </label>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </fieldset>
+
+                    <div>
+                      <label
+                        htmlFor={`account-type-${userId}`}
+                        className="mb-2 block text-xs font-semibold text-slate-600 dark:text-slate-300"
+                      >
+                        {t("Account type")}
+                      </label>
+                      <select
+                        id={`account-type-${userId}`}
+                        value={assignment.accountTypeId}
+                        disabled={isSaving}
+                        onChange={(event) =>
+                          updateUserAccountType(userId, event.target.value)
+                        }
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-purple-500 disabled:opacity-60 dark:border-slate-800 dark:bg-slate-950"
+                      >
+                        <option value="">{t("No account type")}</option>
+                        {accountTypes.map((accountType) => (
+                          <option
+                            key={accountType._id}
+                            value={accountType._id}
+                            disabled={
+                              accountType.active === false &&
+                              accountType._id !== assignment.accountTypeId
+                            }
+                          >
+                            {accountType.name} ·{" "}
+                            {accountType.dashboardRole?.name || t("Unavailable")}
+                            {accountType.active === false
+                              ? ` (${t("Inactive")})`
+                              : ""}
+                          </option>
+                        ))}
+                      </select>
+                      <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                        {t("The mapped role's modules are included in this user's access.")}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="border-t border-slate-100 px-4 py-3 dark:border-slate-800">
+                    <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                      {t("Effective module access")}
+                    </p>
+                    {effectiveModules.length > 0 ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {effectiveModules.map((module) => (
+                          <span
+                            key={module.id}
+                            className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+                          >
+                            {t(module.label)}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-500">
+                        {t("No dashboard modules granted.")}
+                      </p>
                     )}
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    {roles.length === 0 ? (
-                      <span className="text-xs text-slate-500">{t("Create a custom role to assign access.")}</span>
-                    ) : roles.map((role) => (
-                      <label key={role._id} className="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs dark:bg-slate-800">
-                        <input
-                          type="checkbox"
-                          checked={currentRoleIds.includes(String(role._id))}
-                          onChange={() => toggleUserRole(userId, String(role._id))}
-                          className="h-3.5 w-3.5 rounded border-slate-300 text-purple-600 focus:ring-purple-500"
-                        />
-                        {role.name}
-                      </label>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => saveUserRoles(userId)}
-                    disabled={savingUserId === userId}
-                    className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold hover:bg-slate-50 disabled:opacity-50 dark:border-slate-800 dark:hover:bg-slate-800"
-                  >
-                    {t(savingUserId === userId ? "Saving..." : "Save roles")}
-                  </button>
-                </div>
+                </article>
               );
             })}
           </div>
         )}
       </section>
+      )}
     </div>
   );
 }

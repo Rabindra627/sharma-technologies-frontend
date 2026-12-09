@@ -15,7 +15,8 @@ export async function GET(request) {
       Role.find({}).sort({ name: 1 }).lean(),
       User.aggregate([
         { $unwind: "$roleIds" },
-        { $group: { _id: "$roleIds", count: { $sum: 1 } } },
+        { $group: { _id: { roleId: "$roleIds", userId: "$_id" } } },
+        { $group: { _id: "$_id.roleId", count: { $sum: 1 } } },
       ]),
     ]);
     const assignedCounts = new Map(

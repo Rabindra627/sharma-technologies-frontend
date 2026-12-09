@@ -11,6 +11,10 @@ const translations = {
     "User Management": "प्रयोगकर्ता व्यवस्थापन",
     "All Users": "सबै प्रयोगकर्ताहरू",
     "Roles & Permissions": "भूमिका र अनुमतिहरू",
+    "Role management sections": "भूमिका व्यवस्थापन खण्डहरू",
+    "Roles & modules": "भूमिका र मोड्युलहरू",
+    "Account type mapping": "खाता प्रकार नक्साङ्कन",
+    "User assignments": "प्रयोगकर्ता तोकाइहरू",
     "Inquiries Management": "सोधपुछ व्यवस्थापन",
     "Active Enquiry": "सक्रिय सोधपुछ",
     "Careers Management": "करियर व्यवस्थापन",
@@ -193,6 +197,18 @@ const translations = {
     "Save changes": "परिवर्तनहरू सुरक्षित गर्नुहोस्",
     "Choose a role or create one.": "भूमिका छान्नुहोस् वा नयाँ सिर्जना गर्नुहोस्।",
     "Assign multiple roles to users": "प्रयोगकर्ताहरूलाई धेरै भूमिका तोक्नुहोस्",
+    "Assign roles and account types": "भूमिका र खाता प्रकार तोक्नुहोस्",
+    "User access combines assigned roles with the role linked to their account type.": "प्रयोगकर्ताको पहुँच तोकिएका भूमिका र खाता प्रकारसँग जोडिएको भूमिकाबाट निर्धारण हुन्छ।",
+    "Search users": "प्रयोगकर्ता खोज्नुहोस्",
+    "Search users by name, email, role, or account type": "नाम, इमेल, भूमिका वा खाता प्रकारबाट प्रयोगकर्ता खोज्नुहोस्",
+    "No users match your search.": "तपाईंको खोजसँग मिल्ने प्रयोगकर्ता भेटिएन।",
+    "System role": "प्रणाली भूमिका",
+    "Save user access": "प्रयोगकर्ता पहुँच सुरक्षित गर्नुहोस्",
+    "Assigned dashboard roles": "तोकिएका ड्यासबोर्ड भूमिकाहरू",
+    "No account type": "खाता प्रकार छैन",
+    "The mapped role's modules are included in this user's access.": "नक्साङ्कित भूमिकाका मोड्युलहरू यो प्रयोगकर्ताको पहुँचमा समावेश हुन्छन्।",
+    "Effective module access": "प्रभावकारी मोड्युल पहुँच",
+    "No dashboard modules granted.": "कुनै ड्यासबोर्ड मोड्युल पहुँच दिइएको छैन।",
     "A user receives the union of module access from all assigned roles.": "प्रयोगकर्ताले तोकिएका सबै भूमिकाबाट मोड्युल पहुँच प्राप्त गर्छ।",
     "Loading users...": "प्रयोगकर्ताहरू लोड हुँदैछन्...",
     "No active user accounts are available.": "कुनै सक्रिय प्रयोगकर्ता खाता उपलब्ध छैन।",
@@ -203,6 +219,7 @@ const translations = {
     "Role updated.": "भूमिका अपडेट गरियो।",
     "Role deleted.": "भूमिका मेटाइयो।",
     "User roles saved.": "प्रयोगकर्ताका भूमिकाहरू सुरक्षित गरियो।",
+    "User access saved.": "प्रयोगकर्ताको पहुँच सुरक्षित गरियो।",
     "Careers": "करियर",
     "User Directory": "प्रयोगकर्ता सूची",
     "Manage user identities, access roles, and account statuses.": "प्रयोगकर्ता विवरण, पहुँच भूमिका र खाता स्थिति व्यवस्थापन गर्नुहोस्।",
@@ -685,6 +702,8 @@ const translations = {
     "Business account types": "व्यावसायिक खाता प्रकारहरू",
     "Each account type maps to one dashboard role and inherits its module access.": "प्रत्येक खाता प्रकार एउटा ड्यासबोर्ड भूमिकामा नक्साङ्कित हुन्छ र त्यसको मोड्युल पहुँच प्राप्त गर्छ।",
     "Create account type": "खाता प्रकार सिर्जना गर्नुहोस्",
+    "{count} module(s) inherited": "{count} मोड्युलको पहुँच प्राप्त हुन्छ",
+    "Assigned to {count} user(s); unassign them before disabling.": "{count} प्रयोगकर्तालाई तोकिएको छ; निष्क्रिय गर्नुअघि उनीहरूलाई हटाउनुहोस्।",
     "Loading account types...": "खाता प्रकारहरू लोड हुँदैछन्...",
     "No account types are configured.": "कुनै खाता प्रकार कन्फिगर गरिएको छैन।",
     "Dashboard role": "ड्यासबोर्ड भूमिका",
@@ -872,6 +891,10 @@ const translations = {
     "User Management": "उपयोगकर्ता प्रबंधन",
     "All Users": "सभी उपयोगकर्ता",
     "Roles & Permissions": "भूमिकाएँ और अनुमतियाँ",
+    "Role management sections": "भूमिका प्रबंधन अनुभाग",
+    "Roles & modules": "भूमिकाएँ और मॉड्यूल",
+    "Account type mapping": "खाता प्रकार मैपिंग",
+    "User assignments": "उपयोगकर्ता असाइनमेंट",
     "Inquiries Management": "पूछताछ प्रबंधन",
     "Active Enquiry": "सक्रिय पूछताछ",
     "Careers Management": "करियर प्रबंधन",
@@ -1052,6 +1075,18 @@ const translations = {
     "Save changes": "परिवर्तन सहेजें",
     "Choose a role or create one.": "भूमिका चुनें या बनाएँ।",
     "Assign multiple roles to users": "उपयोगकर्ताओं को कई भूमिकाएँ सौंपें",
+    "Assign roles and account types": "भूमिकाएँ और खाता प्रकार असाइन करें",
+    "User access combines assigned roles with the role linked to their account type.": "उपयोगकर्ता की पहुँच असाइन की गई भूमिकाओं और उसके खाते के प्रकार से जुड़ी भूमिका को मिलाकर निर्धारित होती है।",
+    "Search users": "उपयोगकर्ता खोजें",
+    "Search users by name, email, role, or account type": "नाम, ईमेल, भूमिका या खाता प्रकार से उपयोगकर्ता खोजें",
+    "No users match your search.": "आपकी खोज से कोई उपयोगकर्ता मेल नहीं खाता।",
+    "System role": "सिस्टम भूमिका",
+    "Save user access": "उपयोगकर्ता पहुँच सहेजें",
+    "Assigned dashboard roles": "असाइन की गई डैशबोर्ड भूमिकाएँ",
+    "No account type": "कोई खाता प्रकार नहीं",
+    "The mapped role's modules are included in this user's access.": "मैप की गई भूमिका के मॉड्यूल इस उपयोगकर्ता की पहुँच में शामिल हैं।",
+    "Effective module access": "प्रभावी मॉड्यूल पहुँच",
+    "No dashboard modules granted.": "कोई डैशबोर्ड मॉड्यूल पहुँच प्रदान नहीं की गई।",
     "A user receives the union of module access from all assigned roles.": "उपयोगकर्ता को सभी असाइन की गई भूमिकाओं की संयुक्त मॉड्यूल पहुँच मिलती है।",
     "Loading users...": "उपयोगकर्ता लोड हो रहे हैं...",
     "No active user accounts are available.": "कोई सक्रिय उपयोगकर्ता खाता उपलब्ध नहीं है।",
@@ -1062,6 +1097,7 @@ const translations = {
     "Role updated.": "भूमिका अपडेट की गई।",
     "Role deleted.": "भूमिका हटाई गई।",
     "User roles saved.": "उपयोगकर्ता की भूमिकाएँ सहेजी गईं।",
+    "User access saved.": "उपयोगकर्ता पहुँच सहेजी गई।",
     "Careers": "करियर",
     "User Directory": "उपयोगकर्ता सूची",
     "Manage user identities, access roles, and account statuses.": "उपयोगकर्ता पहचान, पहुँच भूमिकाएँ और खाता स्थिति प्रबंधित करें।",
@@ -1544,6 +1580,8 @@ const translations = {
     "Business account types": "व्यावसायिक खाता प्रकार",
     "Each account type maps to one dashboard role and inherits its module access.": "हर खाता प्रकार एक डैशबोर्ड भूमिका से मैप होता है और उसकी मॉड्यूल पहुँच प्राप्त करता है।",
     "Create account type": "खाता प्रकार बनाएँ",
+    "{count} module(s) inherited": "{count} मॉड्यूल की पहुँच मिलेगी",
+    "Assigned to {count} user(s); unassign them before disabling.": "{count} उपयोगकर्ताओं को सौंपा गया है; निष्क्रिय करने से पहले उनका असाइनमेंट हटाएँ।",
     "Loading account types...": "खाता प्रकार लोड हो रहे हैं...",
     "No account types are configured.": "कोई खाता प्रकार कॉन्फ़िगर नहीं है।",
     "Dashboard role": "डैशबोर्ड भूमिका",
@@ -1726,7 +1764,19 @@ export function getDashboardLocale(language) {
   return ({ en: "en-US", ne: "ne-NP", hi: "hi-IN" })[language] || "en-US";
 }
 
-export function translateDashboardText(language, text) {
-  if (language === "en" || typeof text !== "string") return text;
-  return translations[language]?.[text] ?? financeTranslations[language]?.[text] ?? text;
+export function translateDashboardText(language, text, values) {
+  if (typeof text !== "string") return text;
+  const translatedText =
+    language === "en"
+      ? text
+      : translations[language]?.[text] ??
+        financeTranslations[language]?.[text] ??
+        text;
+  if (!values || typeof values !== "object") return translatedText;
+
+  return translatedText.replace(/\{([^{}]+)\}/g, (placeholder, key) => {
+    if (!Object.prototype.hasOwnProperty.call(values, key)) return placeholder;
+    const value = values[key];
+    return value === undefined || value === null ? placeholder : String(value);
+  });
 }

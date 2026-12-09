@@ -218,7 +218,7 @@ export function useDashboardTranslation() {
   const settings = useDashboardSettings();
   const language = settings.language || "en";
   const t = useCallback(
-    (text) => translateDashboardText(language, text),
+    (text, values) => translateDashboardText(language, text, values),
     [language]
   );
 
