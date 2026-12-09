@@ -34,6 +34,27 @@ export async function GET(request) {
     const likesByBlog = new Map(
       likeCounts.map((row) => [row._id.toString(), row.count])
     );
+    const analytics = blogs.reduce(
+      (summary, blog) => {
+        const key = blog._id.toString();
+        const likes = likesByBlog.get(key) || 0;
+        const comments = commentsByBlog.get(key) || 0;
+        summary.totalPosts += 1;
+        summary.totalLikes += likes;
+        summary.totalComments += comments;
+        if (blog.suspended) summary.suspendedPosts += 1;
+        else summary.activePosts += 1;
+        return summary;
+      },
+      {
+        totalPosts: 0,
+        activePosts: 0,
+        suspendedPosts: 0,
+        totalLikes: 0,
+        totalComments: 0,
+      }
+    );
+    analytics.totalEngagement = analytics.totalLikes + analytics.totalComments;
 
     return NextResponse.json(
       {
@@ -43,6 +64,7 @@ export async function GET(request) {
           commentCount: commentsByBlog.get(blog._id.toString()) || 0,
           likeCount: likesByBlog.get(blog._id.toString()) || 0,
         })),
+        analytics,
       },
       { headers: { "Cache-Control": "no-store" } }
     );

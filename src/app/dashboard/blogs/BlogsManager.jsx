@@ -1,6 +1,13 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
+import { MotionConfig, motion } from "framer-motion";
+import {
+  Activity,
+  Eye,
+  EyeOff,
+  FileText,
+} from "lucide-react";
 import toast from "react-hot-toast";
 import {
   useDashboardAccess,
@@ -11,6 +18,14 @@ import useDashboardUsers from "@/app/dashboard/useDashboardUsers";
 
 const DEFAULT_AUTHOR = "Mr. Rabindra Sharma";
 const PAGE_SIZES = [5, 10, 25, 50];
+const EMPTY_BLOG_ANALYTICS = {
+  totalPosts: 0,
+  activePosts: 0,
+  suspendedPosts: 0,
+  totalLikes: 0,
+  totalComments: 0,
+  totalEngagement: 0,
+};
 
 const emptyForm = {
   title: "",
@@ -29,6 +44,7 @@ const SORT_OPTIONS = [
   { key: "author", label: "Author" },
   { key: "category", label: "Category" },
   { key: "status", label: "Status" },
+  { key: "engagement", label: "Engagement" },
 ];
 
 const labelCls =
@@ -57,6 +73,8 @@ function getSortValue(blog, key) {
       return blog.createdAt ? new Date(blog.createdAt).getTime() : Number.MAX_SAFE_INTEGER;
     case "status":
       return blog.suspended ? 1 : 0;
+    case "engagement":
+      return (blog.likeCount || 0) + (blog.commentCount || 0);
     default:
       return (blog[key] || "").toString().toLowerCase();
   }
@@ -90,8 +108,10 @@ export default function BlogsManager() {
   const { t } = useDashboardTranslation();
   const { users: dashboardUsers, error: usersError } = useDashboardUsers();
   const [blogs, setBlogs] = useState([]);
+  const [analytics, setAnalytics] = useState(EMPTY_BLOG_ANALYTICS);
+  const [activeOverviewCard, setActiveOverviewCard] = useState("all");
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -237,6 +257,7 @@ export default function BlogsManager() {
           ...prev,
         ]);
       }
+      setRefreshKey((current) => current + 1);
 
       setIsModalOpen(false);
       setEditingBlog(null);
@@ -314,6 +335,7 @@ export default function BlogsManager() {
           item._id === blog._id ? data.data || { ...item, suspended: nextSuspended } : item
         )
       );
+      setRefreshKey((current) => current + 1);
 
       setActionMenu(null);
       setStatusConfirmationBlog(null);
@@ -350,6 +372,7 @@ export default function BlogsManager() {
         if (!response.ok || !result.success || !Array.isArray(result.data)) {
           throw new Error(result.error || "Unable to load blog posts.");
         }
+        setAnalytics({ ...EMPTY_BLOG_ANALYTICS, ...result.analytics });
         setBlogs(result.data);
       } catch (error) {
         if (error.name !== "AbortError") {
@@ -458,9 +481,36 @@ export default function BlogsManager() {
     setAuthorFilter("ALL");
     setDateFrom("");
     setDateTo("");
+    setActiveOverviewCard("all");
+    setSortConfig({ key: "createdAt", dir: "desc" });
+  };
+
+  const applyOverviewCard = (cardId) => {
+    const nextCard =
+      activeOverviewCard === cardId && cardId !== "all" ? "all" : cardId;
+    setActiveOverviewCard(nextCard);
+    setSearchTerm("");
+    setCategoryFilter("ALL");
+    setAuthorFilter("ALL");
+    setDateFrom("");
+    setDateTo("");
+    setStatusFilter(
+      nextCard === "active"
+        ? "ACTIVE"
+        : nextCard === "suspended"
+          ? "SUSPENDED"
+          : "ALL"
+    );
+    setSortConfig(
+      nextCard === "engagement"
+        ? { key: "engagement", dir: "desc" }
+        : { key: "createdAt", dir: "desc" }
+    );
+    setPage(1);
   };
 
   const handleSort = (key) => {
+    setActiveOverviewCard("custom");
     setSortConfig((prev) =>
       prev.key === key
         ? { key, dir: prev.dir === "asc" ? "desc" : "asc" }
@@ -523,6 +573,44 @@ export default function BlogsManager() {
   const pageBtnIdle =
     "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800";
   const pageBtnActive = "border-blue-600 bg-blue-600 text-white";
+  const overviewCards = [
+    {
+      id: "all",
+      label: "All blog posts",
+      value: analytics.totalPosts,
+      detail: isAdmin ? "Across all managed posts" : "Posts assigned to you",
+      icon: FileText,
+      iconStyle: "bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300",
+      glow: "bg-blue-400/15 group-hover:bg-blue-400/25",
+    },
+    {
+      id: "active",
+      label: "Active posts",
+      value: analytics.activePosts,
+      detail: "Currently available to readers",
+      icon: Eye,
+      iconStyle: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300",
+      glow: "bg-emerald-400/15 group-hover:bg-emerald-400/25",
+    },
+    {
+      id: "suspended",
+      label: "Suspended posts",
+      value: analytics.suspendedPosts,
+      detail: "Hidden from public view",
+      icon: EyeOff,
+      iconStyle: "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300",
+      glow: "bg-rose-400/15 group-hover:bg-rose-400/25",
+    },
+    {
+      id: "engagement",
+      label: "Reader engagement",
+      value: analytics.totalEngagement,
+      detail: `${analytics.totalLikes} likes · ${analytics.totalComments} comments`,
+      icon: Activity,
+      iconStyle: "bg-violet-100 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300",
+      glow: "bg-violet-400/15 group-hover:bg-violet-400/25",
+    },
+  ];
 
   return (
     <div className="w-full min-w-0 p-0 text-slate-900 dark:text-slate-50 selection:bg-blue-500/10">
@@ -568,6 +656,65 @@ export default function BlogsManager() {
           </div>
         </div>
 
+        <MotionConfig reducedMotion="user">
+          <motion.section
+            initial="hidden"
+            animate="show"
+            aria-label={t("Blog overview")}
+            className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+          >
+            {overviewCards.map(
+              ({ id, label, value, detail, icon: Icon, iconStyle, glow }, index) => (
+                <motion.button
+                  key={id}
+                  type="button"
+                  onClick={() => applyOverviewCard(id)}
+                  disabled={isLoading || Boolean(loadError)}
+                  aria-pressed={activeOverviewCard === id}
+                  variants={{
+                    hidden: { opacity: 0, y: 12 },
+                    show: {
+                      opacity: 1,
+                      y: 0,
+                      transition: { duration: 0.26, delay: index * 0.055 },
+                    },
+                  }}
+                  whileHover={{ y: -3 }}
+                  whileTap={{ scale: 0.99 }}
+                  className={`group relative flex min-h-28 items-center justify-between overflow-hidden rounded-2xl border bg-gradient-to-br from-white via-white to-blue-50/40 p-4 text-left shadow-sm transition-all duration-300 hover:border-blue-200 hover:shadow-xl hover:shadow-blue-100/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70 dark:from-slate-900 dark:via-slate-900 dark:to-blue-950/20 dark:hover:border-blue-900 dark:hover:shadow-blue-950/25 dark:focus-visible:ring-offset-slate-950 ${
+                    activeOverviewCard === id
+                      ? "border-blue-400 ring-2 ring-blue-500/20 dark:border-blue-700"
+                      : "border-slate-200/80 dark:border-slate-800"
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full blur-2xl transition-all duration-500 group-hover:scale-150 ${glow}`}
+                  />
+                  <span className="relative min-w-0">
+                    <span className="block text-sm font-medium text-slate-500 dark:text-slate-400">
+                      {t(label)}
+                    </span>
+                    <span className="mt-1 block truncate text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                      {isLoading || loadError ? "—" : value.toLocaleString()}
+                    </span>
+                    <span className="mt-1 block truncate text-xs text-slate-500 dark:text-slate-400">
+                      {t(detail)}
+                    </span>
+                  </span>
+                  <motion.span
+                    whileHover={{ rotate: -5, scale: 1.08 }}
+                    transition={{ type: "spring", stiffness: 350, damping: 18 }}
+                    className={`relative ml-3 grid h-11 w-11 shrink-0 place-items-center rounded-xl shadow-sm transition-shadow duration-300 group-hover:shadow-md ${iconStyle}`}
+                  >
+                    <Icon size={20} aria-hidden="true" />
+                  </motion.span>
+                </motion.button>
+              )
+            )}
+          </motion.section>
+        </MotionConfig>
+
         {/* ONE datatable card: toolbar + table/cards + pagination */}
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
         {/* Toolbar: search + filters */}
@@ -582,7 +729,10 @@ export default function BlogsManager() {
               <input
                 type="text"
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setActiveOverviewCard("custom");
+                }}
                 placeholder={t("Search by title, category, or author...")}
                 className="w-full pl-10 pr-9 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50/50 dark:bg-slate-950 dark:border-slate-800 focus:outline-none focus:border-blue-500 transition-colors"
               />
@@ -627,7 +777,7 @@ export default function BlogsManager() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div>
                   <label className={labelCls}>Status</label>
-                  <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={`${filterCls} cursor-pointer`}>
+                  <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setActiveOverviewCard("custom"); }} className={`${filterCls} cursor-pointer`}>
                     <option value="ALL">{t("All Status")}</option>
                     <option value="ACTIVE">Active</option>
                     <option value="SUSPENDED">Suspended</option>
@@ -636,7 +786,7 @@ export default function BlogsManager() {
 
                 <div>
                   <label className={labelCls}>Category</label>
-                  <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className={`${filterCls} cursor-pointer`}>
+                  <select value={categoryFilter} onChange={(e) => { setCategoryFilter(e.target.value); setActiveOverviewCard("custom"); }} className={`${filterCls} cursor-pointer`}>
                     <option value="ALL">{t("All Categories")}</option>
                     {categoryOptions.map((c) => (
                       <option key={c} value={c}>{c}</option>
@@ -646,7 +796,7 @@ export default function BlogsManager() {
 
                 <div>
                   <label className={labelCls}>Author</label>
-                  <select value={authorFilter} onChange={(e) => setAuthorFilter(e.target.value)} className={`${filterCls} cursor-pointer`}>
+                  <select value={authorFilter} onChange={(e) => { setAuthorFilter(e.target.value); setActiveOverviewCard("custom"); }} className={`${filterCls} cursor-pointer`}>
                     <option value="ALL">{t("All Authors")}</option>
                     {authorOptions.map((a) => (
                       <option key={a} value={a}>{a}</option>
@@ -659,9 +809,10 @@ export default function BlogsManager() {
                   <div className="flex gap-2">
                     <select
                       value={sortConfig.key}
-                      onChange={(e) =>
-                        setSortConfig({ key: e.target.value, dir: e.target.value === "createdAt" ? "desc" : "asc" })
-                      }
+                      onChange={(e) => {
+                        setActiveOverviewCard("custom");
+                        setSortConfig({ key: e.target.value, dir: e.target.value === "createdAt" ? "desc" : "asc" });
+                      }}
                       className={`${filterCls} cursor-pointer`}
                     >
                       {SORT_OPTIONS.map((o) => (
@@ -670,7 +821,10 @@ export default function BlogsManager() {
                     </select>
                     <button
                       type="button"
-                      onClick={() => setSortConfig((p) => ({ ...p, dir: p.dir === "asc" ? "desc" : "asc" }))}
+                      onClick={() => {
+                        setActiveOverviewCard("custom");
+                        setSortConfig((p) => ({ ...p, dir: p.dir === "asc" ? "desc" : "asc" }));
+                      }}
                       className="shrink-0 px-3 rounded-xl border border-slate-200 bg-slate-50/50 text-sm font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
                       title={t(sortConfig.dir === "asc" ? "Ascending" : "Descending")}
                       aria-label={t("Toggle sort direction")}
@@ -684,11 +838,11 @@ export default function BlogsManager() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
                 <div>
                   <label className={labelCls}>{t("Created from")}</label>
-                  <input type="date" value={dateFrom} max={dateTo || undefined} onChange={(e) => setDateFrom(e.target.value)} className={filterCls} />
+                  <input type="date" value={dateFrom} max={dateTo || undefined} onChange={(e) => { setDateFrom(e.target.value); setActiveOverviewCard("custom"); }} className={filterCls} />
                 </div>
                 <div>
                   <label className={labelCls}>{t("Created to")}</label>
-                  <input type="date" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} className={filterCls} />
+                  <input type="date" value={dateTo} min={dateFrom || undefined} onChange={(e) => { setDateTo(e.target.value); setActiveOverviewCard("custom"); }} className={filterCls} />
                 </div>
                 <div className="sm:col-span-2 flex sm:justify-end">
                   <button
