@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { connectDB } from "@/lib/mongodb";
 import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
+import Department from "@/models/Department";
 import Employee from "@/models/Employee";
 
 const VALID_STATUSES = ["active", "on-leave", "inactive"];
@@ -119,6 +120,27 @@ export async function PATCH(request, { params }) {
     }
 
     await connectDB();
+    if (Object.prototype.hasOwnProperty.call(updates, "department")) {
+      const activeDepartment = await Department.findOne({
+        nameKey: updates.department.toLocaleLowerCase("en-US"),
+        status: "active",
+      }).select("_id");
+      if (!activeDepartment) {
+        const existingEmployee = await Employee.findById(id).select("department");
+        const isKeepingExistingDepartment =
+          existingEmployee?.department?.toLocaleLowerCase("en-US") ===
+          updates.department.toLocaleLowerCase("en-US");
+        if (!isKeepingExistingDepartment) {
+          return NextResponse.json(
+            {
+              success: false,
+              error: "Select an active department from the department directory.",
+            },
+            { status: 400 }
+          );
+        }
+      }
+    }
     const employee = await Employee.findByIdAndUpdate(
       id,
       { $set: updates },

@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
+  Building2,
   BriefcaseBusiness,
   CalendarDays,
   Pencil,
@@ -44,6 +46,18 @@ async function requestEmployees() {
   return result.data;
 }
 
+async function requestDepartments() {
+  const response = await fetch("/api/auth/departments", {
+    cache: "no-store",
+    credentials: "include",
+  });
+  const result = await response.json();
+  if (!response.ok || !result.success || !Array.isArray(result.data)) {
+    throw new Error(result.error || "Unable to load departments.");
+  }
+  return result.data.filter((department) => department.status === "active");
+}
+
 function dateInputValue(value) {
   return value ? new Date(value).toISOString().slice(0, 10) : "";
 }
@@ -70,6 +84,7 @@ function statusStyle(status) {
 
 export default function EmployeesPage() {
   const [employees, setEmployees] = useState([]);
+  const [departments, setDepartments] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
@@ -100,6 +115,21 @@ export default function EmployeesPage() {
       })
       .finally(() => {
         if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    requestDepartments()
+      .then((records) => {
+        if (active) setDepartments(records);
+      })
+      .catch((error) => {
+        console.error("Failed to load employee departments:", error);
+        if (active) toast.error(error.message || "Unable to load departments.");
       });
     return () => {
       active = false;
@@ -204,7 +234,14 @@ export default function EmployeesPage() {
             Maintain employee profiles, departments, and employment status.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/dashboard/departments"
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:bg-indigo-50/60 hover:text-indigo-700 active:translate-y-0 active:scale-[0.98] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:border-indigo-900 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-300"
+          >
+            <Building2 size={16} aria-hidden="true" />
+            Departments
+          </Link>
           <button
             type="button"
             onClick={() => {
@@ -323,7 +360,6 @@ export default function EmployeesPage() {
               ["fullName", "Full name", "text"],
               ["email", "Work email", "email"],
               ["phone", "Phone", "tel"],
-              ["department", "Department", "text"],
               ["jobTitle", "Job title", "text"],
               ["hireDate", "Hire date", "date"],
             ].map(([name, label, type]) => (
@@ -340,6 +376,39 @@ export default function EmployeesPage() {
                 />
               </label>
             ))}
+            <label className="space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300">
+              Department
+              <select
+                required
+                value={form.department}
+                onChange={(event) =>
+                  setForm((previous) => ({
+                    ...previous,
+                    department: event.target.value,
+                  }))
+                }
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition-all duration-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100/70 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:ring-indigo-950"
+              >
+                <option value="">Select a department</option>
+                {form.department &&
+                  !departments.some((department) => department.name === form.department) && (
+                    <option value={form.department}>{form.department} (existing)</option>
+                  )}
+                {departments.map((department) => (
+                  <option key={department._id} value={department.name}>
+                    {department.name}
+                  </option>
+                ))}
+              </select>
+              {departments.length === 0 && (
+                <p className="text-xs font-normal text-amber-700 dark:text-amber-400">
+                  Add a department before creating new employee records.{" "}
+                  <Link href="/dashboard/departments" className="font-semibold underline">
+                    Manage departments
+                  </Link>
+                </p>
+              )}
+            </label>
             <label className="space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300">
               Employment status
               <select

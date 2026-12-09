@@ -23,6 +23,18 @@ async function initializeDashboardModules() {
     });
     if (initializedCount !== DASHBOARD_MODULES.length) throw error;
   }
+
+  await DashboardModule.updateOne(
+    { id: "employee-management" },
+    {
+      $addToSet: {
+        "navigation.items": {
+          label: "Departments",
+          href: "/dashboard/departments",
+        },
+      },
+    }
+  );
 }
 
 export async function getActiveDashboardModules() {

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
+import Department from "@/models/Department";
 import Employee from "@/models/Employee";
 
 const VALID_STATUSES = ["active", "on-leave", "inactive"];
@@ -123,6 +124,19 @@ export async function POST(request) {
     }
 
     await connectDB();
+    const department = await Department.findOne({
+      nameKey: validation.data.department.toLocaleLowerCase("en-US"),
+      status: "active",
+    }).select("_id");
+    if (!department) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Select an active department from the department directory.",
+        },
+        { status: 400 }
+      );
+    }
     const employee = await Employee.create(validation.data);
     return NextResponse.json(
       { success: true, data: employee, message: "Employee added successfully." },

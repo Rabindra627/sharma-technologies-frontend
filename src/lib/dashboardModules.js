@@ -68,7 +68,10 @@ export const DASHBOARD_MODULES = [
       label: "Employee Management",
       icon: "Users",
       sortOrder: 25,
-      items: [{ label: "Employees", href: "/dashboard/employees" }],
+      items: [
+        { label: "Employees", href: "/dashboard/employees" },
+        { label: "Departments", href: "/dashboard/departments" },
+      ],
     },
   },
   {
