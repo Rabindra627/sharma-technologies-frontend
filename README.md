@@ -21,7 +21,7 @@ manual compliance reminders, reports, and an audit log.
 
 No third-party payment gateway is used. Finance staff record customer receipts
 and vendor payments against a bank or cash account, then reconcile the resulting
-transaction. Google Pay and bank connections remain manual, and tax
+transaction. Bank connections remain manual, and tax
 deadlines/calculations must be entered and verified by Finance staff. MongoDB
 must support transactions for payment recording workflows. Invoice and bank
 records are not automatically posted to the general ledger; financial

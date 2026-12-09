@@ -1695,7 +1695,7 @@ function ReportsTab({ data, summary, t, formatMoney, formatDate, formatPeriod })
           </div>
         ) : <EmptyState text={t("No posted journals exist for this period.")} />}
       </Panel>
-      <Panel title={t("Immutable audit trail")} description={t("Records are appended by Finance actions and payment verification callbacks.")}>
+      <Panel title={t("Immutable audit trail")} description={t("Finance actions are recorded automatically and cannot be edited or deleted.")}>
         {data.auditLogs.length ? (
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             {data.auditLogs.map((entry) => <div key={entry._id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"><div className="flex min-w-0 items-center gap-2"><ShieldCheck size={14} className="shrink-0 text-emerald-600" /><span className="truncate text-xs font-semibold text-slate-800 dark:text-slate-200">{entry.action}</span><span className="truncate text-[10px] text-slate-500">{entry.entityType} · {entry.entityId}</span></div><span className="shrink-0 text-[10px] text-slate-500">{entry.actorName} · {formatDate(entry.createdAt)}</span></div>)}
