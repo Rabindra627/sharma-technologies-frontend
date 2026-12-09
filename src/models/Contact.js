@@ -24,6 +24,20 @@ const ContactSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    stage: {
+      type: String,
+      enum: ["Unread", "In Progress", "Resolved"],
+      default: "Unread",
+    },
+    priority: {
+      type: String,
+      enum: ["Critical", "High", "Medium", "Low"],
+      default: "Medium",
+    },
+    archived: {
+      type: Boolean,
+      default: false,
+    },
     assignedUserIds: {
       type: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
       default: [],

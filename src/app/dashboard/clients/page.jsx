@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import toast from "react-hot-toast";
 import {
   useDashboardAccess,
@@ -56,7 +56,6 @@ export default function ClientsPage() {
 
   // Active Dropdown Menu State
   const [activeMenuId, setActiveMenuId] = useState(null);
-  const menuRef = useRef(null);
 
   // DataTable Filtering, Searching, Sorting & Pagination State
   const [searchQuery, setSearchQuery] = useState("");
@@ -81,7 +80,7 @@ export default function ClientsPage() {
   // Close 3-dot dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (menuRef.current && !menuRef.current.contains(event.target)) {
+      if (!event.target.closest("[data-client-menu]")) {
         setActiveMenuId(null);
       }
     };
@@ -531,7 +530,10 @@ export default function ClientsPage() {
                             {client.health}
                           </span>
                         </td>
-                        <td className="py-4 px-6 text-right relative">
+                        <td
+                          className="py-4 px-6 text-right relative"
+                          data-client-menu
+                        >
                           <button
                             onClick={(e) => { e.stopPropagation(); setActiveMenuId(isMenuOpen ? null : client.id); }}
                             className="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60 active:scale-95 transition-all"
@@ -544,7 +546,7 @@ export default function ClientsPage() {
 
                           {/* Floating Action Menu Popover */}
                           {isMenuOpen && (
-                            <div ref={menuRef} className="absolute right-6 top-14 w-44 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl z-30 py-1 text-left animate-fadeIn">
+                            <div className="absolute right-6 top-14 w-44 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl z-30 py-1 text-left animate-fadeIn">
                               <button
                                 onClick={() => { toast.success(`Viewing dashboard for ${client.name}`); setActiveMenuId(null); }}
                                 className="w-full px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60"
@@ -652,9 +654,14 @@ export default function ClientsPage() {
                       </div>
                     </div>
 
-                    <div className="relative">
+                    <div
+                      className="relative"
+                      data-client-menu
+                    >
                       <button
                         onClick={(e) => { e.stopPropagation(); setActiveMenuId(isMenuOpen ? null : client.id); }}
+                        aria-label={t("Client options")}
+                        aria-expanded={isMenuOpen}
                         className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:bg-slate-800 transition-all"
                       >
                         <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
@@ -664,7 +671,13 @@ export default function ClientsPage() {
 
                       {/* Mobile Floating Action Menu */}
                       {isMenuOpen && (
-                        <div ref={menuRef} className="absolute right-0 top-10 w-40 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl z-30 py-1 text-left">
+                        <div className="absolute right-0 top-10 w-44 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl z-30 py-1 text-left">
+                          <button
+                            onClick={() => { toast.success(`Viewing dashboard for ${client.name}`); setActiveMenuId(null); }}
+                            className="w-full px-4 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                          >
+                            View Dashboard
+                          </button>
                           <button
                             onClick={() => handleOpenEditModal(client)}
                             className="w-full px-4 py-2 text-xs font-medium text-blue-600 dark:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800/60"

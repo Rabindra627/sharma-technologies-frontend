@@ -14,9 +14,11 @@ export async function GET(request) {
     if (access.response) return access.response;
 
     await dbConnect();
-    const filter = access.isAdmin
-      ? {}
-      : { assignedUserIds: access.user._id };
+    const archived = new URL(request.url).searchParams.get("archived") === "true";
+    const filter = {
+      archived: archived ? true : { $ne: true },
+      ...(access.isAdmin ? {} : { assignedUserIds: access.user._id }),
+    };
     const allEnquiries = await Contact.find(filter)
       .select("+assignedUserIds")
       .sort({ createdAt: -1 });

@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
+import toast from "react-hot-toast";
 import { FaRobot } from "react-icons/fa";
 import {
   useDashboardAccess,
@@ -19,6 +20,10 @@ export default function EnquiriesPage() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [showArchived, setShowArchived] = useState(false);
+  const [activeMenuId, setActiveMenuId] = useState("");
+  const [editingLead, setEditingLead] = useState(null);
+  const [leadForm, setLeadForm] = useState(null);
 
   // DataTable State
   const [searchQuery, setSearchQuery] = useState("");
@@ -30,12 +35,15 @@ export default function EnquiriesPage() {
   const pageSize = 5;
 
   // --- CORRECTED FETCH FUNCTION ---
-  const fetchEnquiries = async (signal) => {
+  const fetchEnquiries = useCallback(async (signal, archived = showArchived) => {
     try {
       setIsLoading(true);
       setError(null);
       
-      const response = await fetch("/api/auth/getEnquiries", { signal });
+      const response = await fetch(
+        `/api/auth/getEnquiries?archived=${archived}`,
+        { signal, credentials: "include", cache: "no-store" }
+      );
       
       // Check if HTTP status is OK (e.g., 200-299)
       if (!response.ok) {
@@ -68,6 +76,7 @@ export default function EnquiriesPage() {
         date: item.date || (item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "Recent"),
         priority: item.priority || "Medium",
         stage: item.stage || "Unread",
+        archived: Boolean(item.archived),
         message: item.message || "No content provided.",
       }));
 
@@ -80,40 +89,179 @@ export default function EnquiriesPage() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [showArchived]);
 
   useEffect(() => {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => fetchEnquiries(controller.signal), 0);
+    const timeoutId = setTimeout(
+    () => fetchEnquiries(controller.signal, showArchived),
+    0
+    );
     return () => {
       clearTimeout(timeoutId);
       controller.abort();
     };
+  }, [fetchEnquiries, showArchived]);
+
+  useEffect(() => {
+    function closeMenuOutside(event) {
+      if (!event.target.closest("[data-lead-menu]")) {
+        setActiveMenuId("");
+      }
+    }
+    document.addEventListener("mousedown", closeMenuOutside);
+    return () => document.removeEventListener("mousedown", closeMenuOutside);
   }, []);
 
   // Smooth UI Loader Refresh Sequence
   const handleRefresh = () => {
     setIsRefreshing(true);
     const controller = new AbortController();
-    fetchEnquiries(controller.signal).finally(() => {
+    fetchEnquiries(controller.signal, showArchived).finally(() => {
       setTimeout(() => setIsRefreshing(false), 600);
     });
   };
 
-  // Archive / Delete Handler
-  const handleArchive = (id, e) => {
-    e.stopPropagation();
-    setEnquiries((prev) => prev.filter((item) => item.id !== id && item._id !== id));
-    if (selectedEnquiry?.id === id || selectedEnquiry?._id === id) setSelectedEnquiry(null);
-  };
-
-  // Stage Advancement Triage Handler
-  const updateStage = (id, nextStage) => {
-    setEnquiries((prev) =>
-      prev.map((item) => (item.id === id || item._id === id ? { ...item, stage: nextStage } : item))
+  const handleArchive = async (id) => {
+    try {
+    const response = await fetch(
+      `/api/auth/getEnquiries/${encodeURIComponent(id)}`,
+      { method: "DELETE", credentials: "include" }
+    );
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || "Unable to archive lead.");
+    }
+    setEnquiries((previous) =>
+      previous.filter((item) => item.id !== id && item._id !== id)
     );
     if (selectedEnquiry?.id === id || selectedEnquiry?._id === id) {
-      setSelectedEnquiry((prev) => ({ ...prev, stage: nextStage }));
+      setSelectedEnquiry(null);
+    }
+    setActiveMenuId("");
+    toast.success(result.message || "Lead archived.");
+    } catch (archiveError) {
+    console.error("Failed to archive lead:", archiveError);
+    toast.error(archiveError.message || "Unable to archive lead.");
+    }
+  };
+
+  const handleRestore = async (id) => {
+    try {
+    const response = await fetch(
+      `/api/auth/getEnquiries/${encodeURIComponent(id)}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ archived: false }),
+      }
+    );
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || "Unable to restore lead.");
+    }
+    setEnquiries((previous) =>
+      previous.filter((item) => item.id !== id && item._id !== id)
+    );
+    setActiveMenuId("");
+    toast.success("Lead restored.");
+    } catch (restoreError) {
+    console.error("Failed to restore lead:", restoreError);
+    toast.error(restoreError.message || "Unable to restore lead.");
+    }
+  };
+
+  const handleOpenLeadEdit = (lead) => {
+    setEditingLead(lead);
+    setLeadForm({
+    name: lead.sender,
+    email: lead.email || "",
+    company: lead.company === "Independent" ? "" : lead.company,
+    subject: lead.subject,
+    message: lead.message,
+    stage: lead.stage,
+    priority: lead.priority,
+    });
+    setActiveMenuId("");
+  };
+
+  const handleLeadFormSubmit = async (event) => {
+    event.preventDefault();
+    if (!editingLead || !leadForm) return;
+    const id = editingLead.id || editingLead._id;
+    try {
+    const response = await fetch(
+      `/api/auth/getEnquiries/${encodeURIComponent(id)}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(leadForm),
+      }
+    );
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || "Unable to update lead.");
+    }
+    const updatedLead = {
+      ...editingLead,
+      ...result.data,
+      id: String(result.data._id),
+      sender: result.data.name,
+      subject: result.data.subject,
+      company: result.data.company || "Independent",
+      stage: result.data.stage || "Unread",
+      priority: result.data.priority || "Medium",
+      message: result.data.message,
+    };
+    setEnquiries((previous) =>
+      previous.map((item) => (item.id === id || item._id === id ? updatedLead : item))
+    );
+    setSelectedEnquiry((current) =>
+      current && (current.id === id || current._id === id)
+        ? updatedLead
+        : current
+    );
+    setEditingLead(null);
+    setLeadForm(null);
+    toast.success(result.message || "Lead updated.");
+    } catch (updateError) {
+    console.error("Failed to update lead:", updateError);
+    toast.error(updateError.message || "Unable to update lead.");
+    }
+  };
+
+  const updateStage = async (id, nextStage) => {
+    try {
+    const response = await fetch(
+      `/api/auth/getEnquiries/${encodeURIComponent(id)}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ stage: nextStage }),
+      }
+    );
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || "Unable to update lead stage.");
+    }
+    setEnquiries((previous) =>
+      previous.map((item) =>
+        item.id === id || item._id === id
+          ? { ...item, stage: result.data.stage }
+          : item
+      )
+    );
+    setSelectedEnquiry((current) =>
+      current && (current.id === id || current._id === id)
+        ? { ...current, stage: result.data.stage }
+        : current
+    );
+    } catch (stageError) {
+    console.error("Failed to update lead stage:", stageError);
+    toast.error(stageError.message || "Unable to update lead stage.");
     }
   };
 
@@ -193,6 +341,19 @@ export default function EnquiriesPage() {
           </div>
 
           <div className="flex items-center justify-between md:justify-end gap-3 w-full md:w-auto">
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowArchived((current) => !current);
+                  setCurrentPage(1);
+                }}
+                disabled={isLoading}
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-600 shadow-sm transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                {showArchived ? t("Active leads") : t("Archived leads")}
+              </button>
+            )}
             {/* Quick Segment Stage Filters */}
             <div className="flex p-1 bg-slate-100 dark:bg-slate-900 rounded-xl space-x-1 text-xs font-medium border border-slate-200/50 dark:border-slate-800/80">
               {["All", "Unread", "In Progress"].map((stg) => (
@@ -344,8 +505,8 @@ export default function EnquiriesPage() {
                   ))
                 ) : paginatedEnquiries.length > 0 ? (
                   paginatedEnquiries.map((enq) => (
-                    <tr 
-                      key={enq.id || enq._id} 
+                    <tr
+                      key={enq.id || enq._id}
                       onClick={() => setSelectedEnquiry(enq)}
                       className={`group cursor-pointer transition-all duration-200 hover:bg-slate-50/80 dark:hover:bg-slate-800/20 ${enq.stage === "Unread" ? "bg-blue-500/[0.02] font-medium" : ""}`}
                     >
@@ -367,15 +528,71 @@ export default function EnquiriesPage() {
                       </td>
                       <td className="py-4 px-6 text-slate-400 dark:text-slate-500 whitespace-nowrap text-xs">{enq.date}</td>
                       <td className="py-4 px-6 text-right">
-                        <button 
-                          onClick={(e) => handleArchive(enq.id || enq._id, e)}
-                          className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/15 active:scale-95 transition-all"
-                          title={t("Archive Ticket")}
+                        <div
+                          data-lead-menu
+                          className="relative inline-block text-left"
+                          onClick={(event) => event.stopPropagation()}
                         >
-                          <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.34 6m-4.74 0l-.34-6m4.74-3H8.11m7.13 0a2 2 0 011.99 2v1h1.01m-10.14 0H4.62m2.41 0h10.14m-10.14 0V7a2 2 0 012-2h4a2 2 0 012 2v3m0 0h1.01" />
-                          </svg>
-                        </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setActiveMenuId((current) =>
+                                current === (enq.id || enq._id)
+                                  ? ""
+                                  : enq.id || enq._id
+                              )
+                            }
+                            aria-label={t("Lead options")}
+                            aria-expanded={activeMenuId === (enq.id || enq._id)}
+                            className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                          >
+                            <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                              <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
+                            </svg>
+                          </button>
+                          {activeMenuId === (enq.id || enq._id) && (
+                            <div className="absolute right-0 top-full z-30 mt-1 w-44 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-left shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedEnquiry(enq);
+                                  setActiveMenuId("");
+                                }}
+                                className="w-full px-4 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800"
+                              >
+                                {t("View Lead")}
+                              </button>
+                              {!showArchived && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenLeadEdit(enq)}
+                                  className="w-full px-4 py-2 text-left text-xs font-medium text-blue-600 hover:bg-slate-50 dark:text-blue-400 dark:hover:bg-slate-800"
+                                >
+                                  {t("Edit Lead")}
+                                </button>
+                              )}
+                              {showArchived ? (
+                                isAdmin && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRestore(enq.id || enq._id)}
+                                    className="w-full border-t border-slate-100 px-4 py-2 text-left text-xs font-medium text-emerald-700 hover:bg-emerald-50 dark:border-slate-800 dark:text-emerald-400 dark:hover:bg-emerald-950/30"
+                                  >
+                                    {t("Restore Lead")}
+                                  </button>
+                                )
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => handleArchive(enq.id || enq._id)}
+                                  className="w-full border-t border-slate-100 px-4 py-2 text-left text-xs font-medium text-rose-600 hover:bg-rose-50 dark:border-slate-800 dark:text-rose-400 dark:hover:bg-rose-950/30"
+                                >
+                                  {t("Archive Lead")}
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -446,9 +663,74 @@ export default function EnquiriesPage() {
                     </div>
                     <span className="text-xs text-slate-400 dark:text-slate-500 block font-medium">{enq.company} • {enq.date}</span>
                   </div>
-                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xxs font-extrabold border tracking-wider uppercase shrink-0 ${getPriorityStyle(enq.priority)}`}>
-                    {enq.priority}
-                  </span>
+                  <div
+                    className="relative flex shrink-0 items-start gap-1"
+                    data-lead-menu
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xxs font-extrabold border tracking-wider uppercase ${getPriorityStyle(enq.priority)}`}>
+                      {enq.priority}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setActiveMenuId((current) =>
+                          current === (enq.id || enq._id)
+                            ? ""
+                            : enq.id || enq._id
+                        )
+                      }
+                      aria-label={t("Lead options")}
+                      aria-expanded={activeMenuId === (enq.id || enq._id)}
+                      className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    >
+                      <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                        <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
+                      </svg>
+                    </button>
+                    {activeMenuId === (enq.id || enq._id) && (
+                      <div className="absolute right-0 top-full z-30 mt-1 w-40 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 text-left shadow-xl dark:border-slate-700 dark:bg-slate-900">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedEnquiry(enq);
+                            setActiveMenuId("");
+                          }}
+                          className="w-full px-4 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800"
+                        >
+                          {t("View Lead")}
+                        </button>
+                        {!showArchived && (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenLeadEdit(enq)}
+                            className="w-full px-4 py-2 text-left text-xs font-medium text-blue-600 hover:bg-slate-50 dark:text-blue-400 dark:hover:bg-slate-800"
+                          >
+                            {t("Edit Lead")}
+                          </button>
+                        )}
+                        {showArchived ? (
+                          isAdmin && (
+                            <button
+                              type="button"
+                              onClick={() => handleRestore(enq.id || enq._id)}
+                              className="w-full border-t border-slate-100 px-4 py-2 text-left text-xs font-medium text-emerald-700 hover:bg-emerald-50 dark:border-slate-800 dark:text-emerald-400 dark:hover:bg-emerald-950/30"
+                            >
+                              {t("Restore Lead")}
+                            </button>
+                          )
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleArchive(enq.id || enq._id)}
+                            className="w-full border-t border-slate-100 px-4 py-2 text-left text-xs font-medium text-rose-600 hover:bg-rose-50 dark:border-slate-800 dark:text-rose-400 dark:hover:bg-rose-950/30"
+                          >
+                            {t("Archive Lead")}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 <div className="mt-3 text-xs text-slate-700 dark:text-slate-300 font-medium border-t border-slate-100 dark:border-slate-800/60 pt-2.5 line-clamp-2">
@@ -458,12 +740,9 @@ export default function EnquiriesPage() {
 
                 <div className="flex items-center justify-between pt-3 mt-2 border-t border-slate-50 dark:border-slate-800/30">
                   <span className="text-xxs font-mono text-slate-400 dark:text-slate-500">{enq.id || enq._id}</span>
-                  <button 
-                    onClick={(e) => handleArchive(enq.id || enq._id, e)}
-                    className="text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/10 px-2.5 py-1 rounded-lg"
-                  >
-                    Archive
-                  </button>
+                  <span className={`rounded-full px-2.5 py-1 text-xxs font-semibold ${getStageStyle(enq.stage)}`}>
+                    {t(enq.stage)}
+                  </span>
                 </div>
               </div>
             ))
@@ -497,6 +776,130 @@ export default function EnquiriesPage() {
           )}
         </div>
       </div>
+
+      {editingLead && leadForm && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
+          <form
+            onSubmit={handleLeadFormSubmit}
+            className="max-h-[90vh] w-full max-w-xl space-y-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
+                  {t("Edit Lead")}
+                </h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  {t("Changes are saved to the lead record.")}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingLead(null);
+                  setLeadForm(null);
+                }}
+                aria-label={t("Close")}
+                className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                ×
+              </button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {[
+                { key: "name", label: "Name", type: "text", maxLength: 100 },
+                { key: "email", label: "Email", type: "email", maxLength: 254 },
+                { key: "company", label: "Company", type: "text", maxLength: 160 },
+                { key: "subject", label: "Subject", type: "text", maxLength: 200 },
+              ].map((field) => (
+                <label key={field.key} className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  {t(field.label)}
+                  <input
+                    type={field.type}
+                    value={leadForm[field.key]}
+                    maxLength={field.maxLength}
+                    required={field.key !== "company"}
+                    onChange={(event) =>
+                      setLeadForm((current) => ({
+                        ...current,
+                        [field.key]: event.target.value,
+                      }))
+                    }
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal text-slate-900 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  />
+                </label>
+              ))}
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {t("Stage")}
+                <select
+                  value={leadForm.stage}
+                  onChange={(event) =>
+                    setLeadForm((current) => ({
+                      ...current,
+                      stage: event.target.value,
+                    }))
+                  }
+                  className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal dark:border-slate-700 dark:bg-slate-950"
+                >
+                  {["Unread", "In Progress", "Resolved"].map((stage) => (
+                    <option key={stage} value={stage}>{t(stage)}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {t("Priority")}
+                <select
+                  value={leadForm.priority}
+                  onChange={(event) =>
+                    setLeadForm((current) => ({
+                      ...current,
+                      priority: event.target.value,
+                    }))
+                  }
+                  className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal dark:border-slate-700 dark:bg-slate-950"
+                >
+                  {["Critical", "High", "Medium", "Low"].map((priority) => (
+                    <option key={priority} value={priority}>{t(priority)}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              {t("Message")}
+              <textarea
+                value={leadForm.message}
+                maxLength={10000}
+                required
+                rows={5}
+                onChange={(event) =>
+                  setLeadForm((current) => ({
+                    ...current,
+                    message: event.target.value,
+                  }))
+                }
+                className="mt-1.5 w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal leading-6 text-slate-900 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              />
+            </label>
+            <div className="flex justify-end gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingLead(null);
+                  setLeadForm(null);
+                }}
+                className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 dark:border-slate-700 dark:text-slate-300"
+              >
+                {t("Cancel")}
+              </button>
+              <button
+                type="submit"
+                className="rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800"
+              >
+                {t("Save Lead")}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* --- SLIDE-OVER CONTEXT DRAWER PANEL --- */}
       {selectedEnquiry && (
@@ -594,8 +997,10 @@ export default function EnquiriesPage() {
               >
                 Close Ticket
               </button>
-              <button 
-                onClick={(e) => { handleArchive(selectedEnquiry.id || selectedEnquiry._id, e); setSelectedEnquiry(null); }}
+              <button
+                onClick={() =>
+                  updateStage(selectedEnquiry.id || selectedEnquiry._id, "Resolved")
+                }
                 className="flex-1 py-2.5 text-center text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-md transition-colors"
               >
                 Mark Handled
