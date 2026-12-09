@@ -141,7 +141,6 @@ export default function DashboardOverview() {
           </p>
         </div>
         <div className="flex min-w-0 flex-col gap-2 text-sm font-medium text-slate-600 dark:text-slate-300 sm:flex-row sm:items-center sm:gap-3">
-          <span>{t("Date range")}</span>
           <div
             role="tablist"
             aria-label={t("Filter dashboard by date")}
