@@ -20,6 +20,9 @@ const EMPTY_POLICY = {
   timeZone: "UTC",
 };
 
+const GEOLOCATION_PERMISSION_DENIED = 1;
+const GEOLOCATION_TIMEOUT = 3;
+
 function policyToForm(policy) {
   return {
     locationRequired: policy.locationRequired,
@@ -44,6 +47,62 @@ export default function AttendanceQrPanel({ t }) {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [isFetchingOfficeLocation, setIsFetchingOfficeLocation] = useState(false);
+  const [locationAccuracy, setLocationAccuracy] = useState(null);
+
+  const captureOfficeLocation = useCallback(
+    async (disableLocationRequirementOnError = false) => {
+      setIsFetchingOfficeLocation(true);
+      setLocationAccuracy(null);
+      if (disableLocationRequirementOnError) {
+        setPolicy((current) => ({ ...current, locationRequired: true }));
+      }
+
+      try {
+        const coordinates = await new Promise((resolve, reject) => {
+          if (!navigator.geolocation) {
+            reject(new Error("Geolocation is not supported by this browser."));
+            return;
+          }
+
+          navigator.geolocation.getCurrentPosition(
+            ({ coords }) =>
+              resolve({
+                latitude: coords.latitude,
+                longitude: coords.longitude,
+                accuracy: coords.accuracy,
+              }),
+            (error) => {
+              const message =
+                error.code === GEOLOCATION_PERMISSION_DENIED
+                  ? "Location permission was denied."
+                  : error.code === GEOLOCATION_TIMEOUT
+                    ? "Location request timed out."
+                    : "Unable to get your current location.";
+              reject(new Error(message));
+            },
+            { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }
+          );
+        });
+
+        setPolicy((current) => ({
+          ...current,
+          locationRequired: true,
+          officeLatitude: String(coordinates.latitude),
+          officeLongitude: String(coordinates.longitude),
+        }));
+        setLocationAccuracy(Math.round(coordinates.accuracy));
+      } catch (error) {
+        if (disableLocationRequirementOnError) {
+          setPolicy((current) => ({ ...current, locationRequired: false }));
+        }
+        toast.error(t(error.message || "Unable to get your current location."));
+      } finally {
+        setIsFetchingOfficeLocation(false);
+      }
+    },
+    [t]
+  );
 
   const refreshQr = useCallback(async () => {
     try {
@@ -107,6 +166,13 @@ export default function AttendanceQrPanel({ t }) {
         setCompanyName(qr.companyName);
         setExpiresAt(new Date(qr.expiresAt));
         setPolicy(policyToForm(savedPolicy));
+        if (
+          savedPolicy.locationRequired &&
+          (savedPolicy.officeLatitude == null ||
+            savedPolicy.officeLongitude == null)
+        ) {
+          captureOfficeLocation();
+        }
       })
       .catch((error) => {
         if (active) toast.error(t(error.message || "Unable to load attendance security."));
@@ -117,7 +183,7 @@ export default function AttendanceQrPanel({ t }) {
     return () => {
       active = false;
     };
-  }, [t]);
+  }, [captureOfficeLocation, t]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -271,12 +337,18 @@ export default function AttendanceQrPanel({ t }) {
             <input
               type="checkbox"
               checked={policy.locationRequired}
-              onChange={(event) =>
-                setPolicy((current) => ({
-                  ...current,
-                  locationRequired: event.target.checked,
-                }))
-              }
+              disabled={isLoading || isFetchingOfficeLocation}
+              onChange={(event) => {
+                if (event.target.checked) {
+                  captureOfficeLocation(true);
+                } else {
+                  setLocationAccuracy(null);
+                  setPolicy((current) => ({
+                    ...current,
+                    locationRequired: false,
+                  }));
+                }
+              }}
             />
             {t("Require office location")}
           </label>
@@ -293,18 +365,31 @@ export default function AttendanceQrPanel({ t }) {
             />
             {t("Enroll and require known device")}
           </label>
+          {isFetchingOfficeLocation ? (
+            <p className="text-sm text-indigo-600 dark:text-indigo-300 sm:col-span-2">
+              {t("Fetching current office location...")}
+            </p>
+          ) : locationAccuracy !== null ? (
+            <p className="text-sm text-emerald-700 dark:text-emerald-300 sm:col-span-2">
+              {t("Office location captured (±{accuracy} m accuracy).", {
+                accuracy: locationAccuracy,
+              })}
+            </p>
+          ) : null}
           <label className="space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300">
             {t("Office latitude")}
             <input
               type="number"
               step="any"
+              disabled={isFetchingOfficeLocation}
               value={policy.officeLatitude}
-              onChange={(event) =>
+              onChange={(event) => {
+                setLocationAccuracy(null);
                 setPolicy((current) => ({
                   ...current,
                   officeLatitude: event.target.value,
-                }))
-              }
+                }));
+              }}
               className="w-full rounded-lg border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
             />
           </label>
@@ -313,13 +398,15 @@ export default function AttendanceQrPanel({ t }) {
             <input
               type="number"
               step="any"
+              disabled={isFetchingOfficeLocation}
               value={policy.officeLongitude}
-              onChange={(event) =>
+              onChange={(event) => {
+                setLocationAccuracy(null);
                 setPolicy((current) => ({
                   ...current,
                   officeLongitude: event.target.value,
-                }))
-              }
+                }));
+              }}
               className="w-full rounded-lg border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
             />
           </label>
@@ -409,10 +496,14 @@ export default function AttendanceQrPanel({ t }) {
         <div className="mt-4 flex justify-end">
           <button
             type="submit"
-            disabled={isSaving}
+            disabled={isSaving || isFetchingOfficeLocation}
             className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
           >
-            {isSaving ? t("Saving...") : t("Save security policy")}
+            {isFetchingOfficeLocation
+              ? t("Fetching location...")
+              : isSaving
+                ? t("Saving...")
+                : t("Save security policy")}
           </button>
         </div>
       </form>
