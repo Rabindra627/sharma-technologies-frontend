@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { connectDB } from "@/lib/mongodb";
 import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
+import { getRichTextText, sanitizeRichText } from "@/lib/richText";
 import ChatConversation from "@/models/ChatConversation";
 import User from "@/models/User";
 import { serializeConversation } from "@/lib/chatbotResponses";
@@ -66,14 +67,18 @@ export async function PATCH(request, { params }) {
     );
   }
 
-  const message =
+  const rawMessage =
     typeof body?.message === "string" ? body.message.trim() : "";
+  const plainMessage = getRichTextText(rawMessage).trim();
+  const message = sanitizeRichText(rawMessage);
   const status =
     typeof body?.status === "string" ? body.status : undefined;
   const typing = typeof body?.typing === "boolean" ? body.typing : undefined;
   if (
-    (!message && !status && typing === undefined) ||
-    message.length > 2000 ||
+    (!plainMessage && !status && typing === undefined) ||
+    rawMessage.length > 50_000 ||
+    message.length > 50_000 ||
+    plainMessage.length > 2000 ||
     (status && !ALLOWED_STATUSES.includes(status))
   ) {
     return Response.json(
@@ -84,7 +89,7 @@ export async function PATCH(request, { params }) {
 
   try {
     await connectDB();
-    if (typing !== undefined && !message && !status) {
+    if (typing !== undefined && !plainMessage && !status) {
       const update = await ChatConversation.updateOne(
         { _id: id, expiresAt: { $gt: new Date() } },
         { $set: { supportTypingAt: typing ? new Date() : null } },
@@ -110,7 +115,7 @@ export async function PATCH(request, { params }) {
       );
     }
 
-    if (message) {
+    if (plainMessage) {
       const supportProfile = await User.findById(access.user._id)
         .select("avatarUrl")
         .lean();

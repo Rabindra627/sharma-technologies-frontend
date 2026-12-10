@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import ChatSupportAvatar from "@/components/ChatSupportAvatar";
+import RichTextDisplay from "@/app/dashboard/RichTextDisplay";
+import RichTextEditor from "@/app/dashboard/RichTextEditor";
+import { getRichTextText } from "@/lib/richText";
 import {
   FaMicrophone,
   FaPaperPlane,
@@ -132,7 +135,7 @@ export default function SharmaChatWidget() {
 
   async function sendMessage(value) {
     const text = value.trim();
-    if (!text || sendingRef.current) return;
+    if (!getRichTextText(text).trim() || sendingRef.current) return;
     const { conversation: currentConversation, name: visitorName, email: visitorEmail } =
       latestChatDetailsRef.current;
     sendingRef.current = true;
@@ -230,7 +233,7 @@ export default function SharmaChatWidget() {
     recognition.continuous = false;
     recognition.interimResults = true;
     recognition.maxAlternatives = 1;
-    voiceBaseMessageRef.current = messageRef.current.trim();
+    voiceBaseMessageRef.current = getRichTextText(messageRef.current).trim();
     voiceTranscriptRef.current = "";
     sendVoiceOnEndRef.current = true;
     recognition.onstart = () => {
@@ -368,7 +371,7 @@ export default function SharmaChatWidget() {
                   <button
                     key={suggestion}
                     type="button"
-                    onClick={() => setMessage(suggestion)}
+                    onClick={() => updateMessage(suggestion)}
                     className="rounded-full border border-blue-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-blue-800 transition hover:border-blue-400 hover:bg-blue-50"
                   >
                     {suggestion}
@@ -402,7 +405,10 @@ export default function SharmaChatWidget() {
                       {chatMessage.senderName} · Support
                     </p>
                   )}
-                  {chatMessage.content}
+                  <RichTextDisplay
+                    value={chatMessage.content}
+                    className="[&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-5"
+                  />
                   <time className="mt-1 block text-right text-[10px] opacity-60">
                     {formatTime(chatMessage.createdAt)}
                   </time>
@@ -484,19 +490,20 @@ export default function SharmaChatWidget() {
               </p>
             )}
             <div className="flex items-end gap-2">
-              <label className="sr-only" htmlFor="assistant-message">
+              <label id="assistant-message-label" className="sr-only" htmlFor="assistant-message">
                 Your question
               </label>
-              <textarea
+              <RichTextEditor
                 id="assistant-message"
                 value={message}
-                onChange={(event) => updateMessage(event.target.value)}
+                onChange={updateMessage}
                 readOnly={isListening}
+                labelledBy="assistant-message-label"
                 maxLength={2000}
-                rows={2}
                 required
+                compact
                 placeholder={isListening ? "Listening..." : "Ask us anything..."}
-                className="max-h-28 min-h-11 min-w-0 flex-1 resize-y rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-blue-500"
+                className="min-w-0 flex-1"
               />
               <button
                 type="button"
@@ -527,7 +534,7 @@ export default function SharmaChatWidget() {
               </button>
               <button
                 type="submit"
-                disabled={isSending || !message.trim()}
+                disabled={isSending || !getRichTextText(message).trim()}
                 aria-label="Send message"
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-700 text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
               >

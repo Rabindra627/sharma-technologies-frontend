@@ -4,6 +4,7 @@ import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import BlogEngagement from "@/components/BlogEngagement";
+import RichTextDisplay from "@/app/dashboard/RichTextDisplay";
 import { FaUser, FaCalendarAlt, FaClock, FaArrowLeft } from "react-icons/fa";
 import { useState, useEffect, use } from "react";
 import { usePublicTranslation } from "@/app/PublicLanguageContext";
@@ -196,9 +197,10 @@ export default function BlogDetails({ params }) {
               {blog.title}
             </h1>
 
-            <p className="mt-4 text-base sm:text-lg md:text-xl text-slate-200 max-w-2xl font-medium opacity-100 drop-shadow-sm">
-              {blog.description}
-            </p>
+            <RichTextDisplay
+              value={blog.description}
+              className="mt-4 max-w-2xl text-base font-medium text-slate-200 opacity-100 drop-shadow-sm sm:text-lg md:text-xl [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5"
+            />
 
             <div className="flex flex-wrap gap-4 mt-8 text-xs md:text-sm text-slate-200 font-medium">
               <span className="flex items-center gap-2 bg-white/10 backdrop-blur-md px-4 py-2 rounded-xl border border-white/10 shadow-sm">
@@ -247,19 +249,10 @@ export default function BlogDetails({ params }) {
                   {t("Article Overview")}
                 </h2>
 
-                <div className="public-prose space-y-6">
-                  {blog.content
-                    ?.split("\n")
-                    .filter((p) => p.trim())
-                    .map((paragraph, index) => (
-                      <p
-                        key={index}
-                        className="text-base md:text-lg leading-relaxed text-slate-700 dark:text-slate-300 font-normal"
-                      >
-                        {paragraph}
-                      </p>
-                    ))}
-                </div>
+                <RichTextDisplay
+                  value={blog.content}
+                  className="public-prose space-y-6 whitespace-pre-line text-base font-normal leading-relaxed text-slate-700 dark:text-slate-300 md:text-lg [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-4 [&_ul]:list-disc [&_ul]:pl-5"
+                />
               </div>
               <BlogEngagement blogId={blog._id} />
             </article>

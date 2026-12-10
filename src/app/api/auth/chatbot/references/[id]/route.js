@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { connectDB } from "@/lib/mongodb";
 import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
+import { getRichTextText, sanitizeRichText } from "@/lib/richText";
 import ChatbotReference from "@/models/ChatbotReference";
 
 export async function PATCH(request, { params }) {
@@ -27,7 +28,9 @@ export async function PATCH(request, { params }) {
 
   const question =
     typeof body?.question === "string" ? body.question.trim() : "";
-  const answer = typeof body?.answer === "string" ? body.answer.trim() : "";
+  const rawAnswer = typeof body?.answer === "string" ? body.answer.trim() : "";
+  const answerText = getRichTextText(rawAnswer).trim();
+  const answer = sanitizeRichText(rawAnswer);
   const keywords = Array.isArray(body?.keywords)
     ? body.keywords
         .filter((keyword) => typeof keyword === "string")
@@ -39,8 +42,10 @@ export async function PATCH(request, { params }) {
   if (
     !question ||
     question.length > 200 ||
-    !answer ||
-    answer.length > 2000 ||
+    !answerText ||
+    answerText.length > 2000 ||
+    rawAnswer.length > 50_000 ||
+    answer.length > 50_000 ||
     keywords.length === 0 ||
     keywords.length > 20 ||
     keywords.some((keyword) => keyword.length > 80) ||

@@ -9,6 +9,7 @@ const BlogSchema = new mongoose.Schema(
     description: {
       type: String,
       required: true,
+      maxlength: 50_000,
     },
     image: {
       type: String,
@@ -33,6 +34,7 @@ const BlogSchema = new mongoose.Schema(
     content: {
       type: String,
       required: true,
+      maxlength: 1_000_000,
     },
      // Blog active/suspended status
   suspended: {

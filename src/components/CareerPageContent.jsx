@@ -13,7 +13,10 @@ import {
   FaUsers,
 } from "react-icons/fa";
 import toast from "react-hot-toast";
+import RichTextDisplay from "@/app/dashboard/RichTextDisplay";
+import RichTextEditor from "@/app/dashboard/RichTextEditor";
 import { CAREER_AREAS } from "@/lib/career";
+import { getRichTextTextLength } from "@/lib/richText";
 import { usePublicTranslation } from "@/app/PublicLanguageContext";
 
 const initialForm = {
@@ -289,9 +292,10 @@ export default function CareerPageContent() {
                       {job.department}
                     </p>
                   )}
-                  <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-600">
-                    {job.summary}
-                  </p>
+                  <RichTextDisplay
+                    value={job.summary}
+                    className="mt-3 max-w-3xl text-sm leading-6 text-slate-600 [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5"
+                  />
                   <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium text-slate-500">
                     <span>{job.location}</span>
                     <span>{t(WORK_MODE_LABELS[job.workMode] || job.workMode)}</span>
@@ -509,25 +513,26 @@ export default function CareerPageContent() {
 
               <div>
                 <label
+                  id="career-message-label"
                   htmlFor="career-message"
                   className="mb-2 block text-sm font-semibold text-slate-700"
                 >
                   {t("A little about you")} <span className="text-blue-700">*</span>
                 </label>
-                <textarea
+                <RichTextEditor
                   id="career-message"
-                  name="message"
                   value={form.message}
-                  onChange={handleChange}
-                  minLength={20}
-                  maxLength={2000}
-                  rows={5}
+                  labelledBy="career-message-label"
                   required
-                  className={`${inputClassName} resize-y`}
+                  maxLength={2000}
+                  t={t}
                   placeholder={t("What are you good at, and what would you like to work on?")}
+                  onChange={(message) =>
+                    setForm((current) => ({ ...current, message }))
+                  }
                 />
                 <p className="mt-1 text-right text-xs text-slate-400">
-                  {form.message.length}/2,000
+                  {getRichTextTextLength(form.message)}/2,000
                 </p>
               </div>
 

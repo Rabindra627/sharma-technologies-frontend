@@ -21,6 +21,9 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useDashboardTranslation } from "@/app/dashboard/DashboardSettingsContext";
+import RichTextDisplay from "@/app/dashboard/RichTextDisplay";
+import RichTextEditor from "@/app/dashboard/RichTextEditor";
+import { getRichTextText } from "@/lib/richText";
 import { translateDashboardText } from "@/lib/dashboardTranslations";
 
 const EMPTY_FORM = {
@@ -118,7 +121,7 @@ export default function DepartmentsPage() {
         department.name,
         department.code,
         department.managerName,
-        department.description,
+        getRichTextText(department.description),
       ]
         .join(" ")
         .toLowerCase()
@@ -489,14 +492,15 @@ export default function DepartmentsPage() {
                 </label>
                 <label className="space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300 sm:col-span-2 lg:col-span-4">
                   {t("Description")}
-                  <textarea
-                    rows={3}
-                    maxLength={500}
+                  <RichTextEditor
+                    id="department-description"
                     value={form.description}
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, description: event.target.value }))
+                    ariaLabel={t("Description")}
+                    maxLength={500}
+                    t={t}
+                    onChange={(description) =>
+                      setForm((current) => ({ ...current, description }))
                     }
-                    className="w-full resize-y rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none transition-all focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100/70 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:ring-indigo-950"
                   />
                 </label>
               </div>
@@ -591,7 +595,10 @@ export default function DepartmentsPage() {
                             <p className="font-semibold text-slate-900 dark:text-white">{department.name}</p>
                             <p className="mt-0.5 text-xs font-medium tracking-wide text-slate-500 dark:text-slate-400">{department.code}</p>
                             {department.description && (
-                              <p className="mt-1 max-w-md truncate text-xs text-slate-500 dark:text-slate-400">{department.description}</p>
+                              <RichTextDisplay
+                                value={department.description}
+                                className="mt-1 max-w-md truncate text-xs text-slate-500 dark:text-slate-400"
+                              />
                             )}
                           </div>
                         </div>

@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
+import { getRichTextText, sanitizeRichText } from "@/lib/richText";
 import Department from "@/models/Department";
 import Employee from "@/models/Employee";
 
@@ -37,9 +38,26 @@ function validateUpdates(body) {
     if (typeof body[field] !== "string") {
       return { error: `${field} must be text.` };
     }
-    updates[field] = body[field].trim();
-    if (updates[field].length > MAX_LENGTHS[field]) {
-      return { error: `${field} cannot exceed ${MAX_LENGTHS[field]} characters.` };
+    const value = body[field].trim();
+    if (field === "description") {
+      const plainValue = getRichTextText(value).trim();
+      if (value.length > 50_000 || plainValue.length > MAX_LENGTHS[field]) {
+        return { error: `${field} cannot exceed ${MAX_LENGTHS[field]} characters.` };
+      }
+      if (!plainValue) {
+        updates[field] = "";
+        continue;
+      }
+      const sanitizedValue = sanitizeRichText(value);
+      if (sanitizedValue.length > 50_000) {
+        return { error: `${field} formatting is too large.` };
+      }
+      updates[field] = sanitizedValue;
+    } else {
+      updates[field] = value;
+      if (updates[field].length > MAX_LENGTHS[field]) {
+        return { error: `${field} cannot exceed ${MAX_LENGTHS[field]} characters.` };
+      }
     }
   }
 

@@ -96,7 +96,7 @@ const CareerApplicationSchema = new mongoose.Schema(
       required: true,
       trim: true,
       minlength: 20,
-      maxlength: 2000,
+      maxlength: 50_000,
     },
     privacyConsent: {
       type: Boolean,

@@ -1,4 +1,5 @@
 import ChatbotReference from "@/models/ChatbotReference";
+import { sanitizeRichText } from "@/lib/richText";
 
 const FALLBACK_REPLY =
   "Thanks for reaching out to Sharma Technologies. I couldn't find a verified answer in our reference library, so I've sent your question to our support team. They'll reply here as soon as they can.";
@@ -56,7 +57,7 @@ export async function getAssistantReply(message) {
   }
 
   return bestReference
-    ? { content: bestReference.answer, matchedReference: true }
+    ? { content: sanitizeRichText(bestReference.answer), matchedReference: true }
     : { content: FALLBACK_REPLY, matchedReference: false };
 }
 
@@ -74,7 +75,7 @@ export function serializeConversation(conversation) {
     updatedAt: conversation.updatedAt,
     messages: conversation.messages.map((message) => ({
       role: message.role,
-      content: message.content,
+      content: sanitizeRichText(message.content || ""),
       senderName: message.senderName || "",
       senderAvatarUrl: message.senderAvatarUrl || "",
       createdAt: message.createdAt,

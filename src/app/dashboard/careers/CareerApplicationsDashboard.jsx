@@ -23,6 +23,7 @@ import {
   useDashboardAccess,
   useDashboardTranslation,
 } from "@/app/dashboard/DashboardSettingsContext";
+import RichTextDisplay from "@/app/dashboard/RichTextDisplay";
 import RecordAssignmentEditor from "@/app/dashboard/RecordAssignmentEditor";
 import useDashboardUsers from "@/app/dashboard/useDashboardUsers";
 
@@ -425,9 +426,12 @@ export default function CareerApplicationsPage() {
                       </span>
                     </div>
 
-                    <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">
-                      {application.message}
-                    </p>
+                    <div className="mt-4 break-words text-sm leading-6 text-slate-700">
+                      <RichTextDisplay
+                        value={application.message}
+                        className="whitespace-pre-wrap [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-5"
+                      />
+                    </div>
 
                     <div className="mt-4 flex flex-wrap items-center gap-3">
                       {application.resumeFile?.contentType === "application/pdf" ? (

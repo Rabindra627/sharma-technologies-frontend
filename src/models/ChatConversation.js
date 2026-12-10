@@ -7,7 +7,7 @@ const ChatMessageSchema = new mongoose.Schema(
       enum: ["visitor", "assistant", "support"],
       required: true,
     },
-    content: { type: String, required: true, trim: true, maxlength: 2000 },
+    content: { type: String, required: true, trim: true, maxlength: 50_000 },
     senderName: { type: String, trim: true, maxlength: 100, default: "" },
     senderAvatarUrl: {
       type: String,

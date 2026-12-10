@@ -10,7 +10,10 @@ import {
   FaSpinner,
 } from "react-icons/fa";
 import toast from "react-hot-toast";
+import RichTextDisplay from "@/app/dashboard/RichTextDisplay";
+import RichTextEditor from "@/app/dashboard/RichTextEditor";
 import { usePublicTranslation } from "@/app/PublicLanguageContext";
+import { getRichTextTextLength } from "@/lib/richText";
 
 const MAX_RESUME_SIZE = 4 * 1024 * 1024;
 const MAX_RESUME_SIZE_LABEL = "4 MB";
@@ -254,9 +257,10 @@ export default function CareerJobApplyPage({ jobId }) {
                 {job.experienceLevel && <span>{job.experienceLevel}</span>}
               </div>
               {job.summary && (
-                <p className="mt-5 max-w-3xl text-sm leading-7 text-blue-50 sm:text-base">
-                  {job.summary}
-                </p>
+                <RichTextDisplay
+                  value={job.summary}
+                  className="mt-5 max-w-3xl text-sm leading-7 text-blue-50 sm:text-base [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5"
+                />
               )}
             </header>
 
@@ -281,9 +285,10 @@ export default function CareerJobApplyPage({ jobId }) {
                       <h2 className="text-lg font-bold text-slate-950">
                         {t("Job description")}
                       </h2>
-                      <p className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600">
-                        {job.description}
-                      </p>
+                      <RichTextDisplay
+                        value={job.description}
+                        className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-5"
+                      />
                     </section>
                   )}
                   {job.responsibilities && (
@@ -291,9 +296,10 @@ export default function CareerJobApplyPage({ jobId }) {
                       <h2 className="text-lg font-bold text-slate-950">
                         {t("Responsibilities")}
                       </h2>
-                      <p className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600">
-                        {job.responsibilities}
-                      </p>
+                      <RichTextDisplay
+                        value={job.responsibilities}
+                        className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-5"
+                      />
                     </section>
                   )}
                   {job.requirements && (
@@ -301,9 +307,10 @@ export default function CareerJobApplyPage({ jobId }) {
                       <h2 className="text-lg font-bold text-slate-950">
                         {t("Requirements")}
                       </h2>
-                      <p className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600">
-                        {job.requirements}
-                      </p>
+                      <RichTextDisplay
+                        value={job.requirements}
+                        className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-5"
+                      />
                     </section>
                   )}
                 </aside>
@@ -420,23 +427,22 @@ export default function CareerJobApplyPage({ jobId }) {
                   </div>
 
                   <div>
-                    <label className="mb-2 block text-sm font-semibold text-slate-700" htmlFor="candidate-message">
+                    <label id="candidate-message-label" className="mb-2 block text-sm font-semibold text-slate-700" htmlFor="candidate-message">
                       {t("Experience and motivation")}{" "}
                       <span className="text-blue-700">*</span>
                     </label>
-                    <textarea
+                    <RichTextEditor
                       id="candidate-message"
                       value={message}
-                      onChange={(event) => setMessage(event.target.value)}
-                      minLength={20}
-                      maxLength={2000}
-                      rows={6}
+                      labelledBy="candidate-message-label"
                       required
-                      className={`${inputClassName} resize-y`}
+                      maxLength={2000}
+                      t={t}
                       placeholder={t("Describe how your experience meets the listed requirements.")}
+                      onChange={setMessage}
                     />
                     <p className="mt-1.5 text-right text-xs text-slate-500">
-                      {message.length}/2000
+                      {getRichTextTextLength(message)}/2000
                     </p>
                   </div>
 

@@ -1,11 +1,14 @@
 import { connectDB } from "@/lib/mongodb";
 import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
+import { getRichTextText, sanitizeRichText } from "@/lib/richText";
 import ChatbotReference from "@/models/ChatbotReference";
 
 function parseReference(body) {
   const question =
     typeof body?.question === "string" ? body.question.trim() : "";
-  const answer = typeof body?.answer === "string" ? body.answer.trim() : "";
+  const rawAnswer = typeof body?.answer === "string" ? body.answer.trim() : "";
+  const answerText = getRichTextText(rawAnswer).trim();
+  const answer = sanitizeRichText(rawAnswer);
   const keywords = Array.isArray(body?.keywords)
     ? body.keywords
         .filter((keyword) => typeof keyword === "string")
@@ -17,8 +20,10 @@ function parseReference(body) {
   if (
     !question ||
     question.length > 200 ||
-    !answer ||
-    answer.length > 2000 ||
+    !answerText ||
+    answerText.length > 2000 ||
+    rawAnswer.length > 50_000 ||
+    answer.length > 50_000 ||
     uniqueKeywords.length === 0 ||
     uniqueKeywords.length > 20 ||
     uniqueKeywords.some((keyword) => keyword.length > 80)
@@ -26,7 +31,13 @@ function parseReference(body) {
     return { error: "Add a question, answer, and 1 to 20 keywords." };
   }
 
-  return { data: { question, answer, keywords: uniqueKeywords } };
+  return {
+    data: {
+      question,
+      answer,
+      keywords: uniqueKeywords,
+    },
+  };
 }
 
 export async function POST(request) {

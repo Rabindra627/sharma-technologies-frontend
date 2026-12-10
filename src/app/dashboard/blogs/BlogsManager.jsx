@@ -9,6 +9,9 @@ import {
   FileText,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import RichTextDisplay from "@/app/dashboard/RichTextDisplay";
+import RichTextEditor from "@/app/dashboard/RichTextEditor";
+import { getRichTextText } from "@/lib/richText";
 import {
   useDashboardAccess,
   useDashboardTranslation,
@@ -927,8 +930,11 @@ export default function BlogsManager() {
                         <div className="lg:hidden mt-1 text-xs text-slate-500 truncate">{blog.category}</div>
                       )}
                     </td>
-                    <td className="py-3.5 px-4 lg:px-5 text-slate-500 dark:text-slate-400 truncate hidden xl:table-cell" title={blog.description}>
-                      {blog.description}
+                    <td className="py-3.5 px-4 lg:px-5 text-slate-500 dark:text-slate-400 hidden xl:table-cell" title={getRichTextText(blog.description)}>
+                      <RichTextDisplay
+                        value={blog.description}
+                        className="truncate"
+                      />
                     </td>
                     <td className="py-3.5 px-4 lg:px-5 text-slate-600 dark:text-slate-300 truncate" title={blog.author}>
                       {blog.author}
@@ -942,7 +948,7 @@ export default function BlogsManager() {
                       <StatusBadge suspended={blog.suspended} t={t} />
                     </td>
                     <td className="py-3.5 px-4 lg:px-5 text-slate-500 truncate hidden 2xl:table-cell">
-                      {blog.content}
+                      {getRichTextText(blog.content)}
                     </td>
                     <td className="py-3.5 px-4 lg:px-5 text-xs text-slate-500 whitespace-nowrap">
                       {blog.createdAt ? new Date(blog.createdAt).toLocaleDateString(locale) : t("Just now")}
@@ -1008,9 +1014,10 @@ export default function BlogsManager() {
                   </div>
                 </div>
 
-                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 line-clamp-2">
-                  {blog.description}
-                </p>
+                <RichTextDisplay
+                  value={blog.description}
+                  className="line-clamp-2 text-xs text-slate-600 dark:text-slate-400 sm:text-sm"
+                />
 
                 <div className="bg-slate-50 dark:bg-slate-950/50 p-2.5 rounded-xl flex flex-wrap gap-x-3 gap-y-2 justify-between items-center text-xs text-slate-500">
                   <span className="min-w-0 truncate">
@@ -1376,8 +1383,21 @@ export default function BlogsManager() {
                 </div>
 
                 <div>
-                  <label className={labelCls}>{t("Description")}</label>
-                  <textarea name="description" value={formData.description} onChange={handleInputChange} placeholder={t("Brief summary...")} rows={2} className={inputCls} required />
+                  <label id="blog-description-label" className={labelCls}>{t("Description")}</label>
+                  <div className="mt-1.5">
+                    <RichTextEditor
+                      id="blog-description"
+                      value={formData.description}
+                      labelledBy="blog-description-label"
+                      required
+                      maxLength={1000}
+                      t={t}
+                      placeholder={t("Brief summary...")}
+                      onChange={(description) =>
+                        setFormData((previous) => ({ ...previous, description }))
+                      }
+                    />
+                  </div>
                 </div>
 
                 <div>
@@ -1418,8 +1438,21 @@ export default function BlogsManager() {
                 </div>
 
                 <div>
-                  <label className={labelCls}>{t("Content")}</label>
-                  <textarea name="content" value={formData.content} onChange={handleInputChange} rows={4} placeholder={t("Write or paste your full markdown/text content here...")} className={inputCls} required />
+                  <label id="blog-content-label" className={labelCls}>{t("Content")}</label>
+                  <div className="mt-1.5">
+                    <RichTextEditor
+                      id="blog-content"
+                      value={formData.content}
+                      labelledBy="blog-content-label"
+                      required
+                      maxLength={100000}
+                      t={t}
+                      placeholder={t("Write or paste your full markdown/text content here...")}
+                      onChange={(content) =>
+                        setFormData((previous) => ({ ...previous, content }))
+                      }
+                    />
+                  </div>
                 </div>
 
                 {isAdmin && (

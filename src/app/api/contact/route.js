@@ -1,4 +1,5 @@
 import { connectDB } from "@/lib/mongodb";
+import { getRichTextText, sanitizeRichText } from "@/lib/richText";
 import Contact from "@/models/Contact";
 import nodemailer from "nodemailer";
 
@@ -60,7 +61,27 @@ export async function POST(req) {
     const contactEmail = email.trim();
     const companyName = typeof company === "string" ? company.trim() : "";
     const contactSubject = subject.trim();
-    const contactMessage = message.trim();
+    const rawContactMessage = message.trim();
+    if (rawContactMessage.length > 50_000) {
+      return Response.json(
+        { success: false, message: "Message formatting is too large." },
+        { status: 422 }
+      );
+    }
+    const plainContactMessage = getRichTextText(rawContactMessage).trim();
+    if (plainContactMessage.length < 10 || plainContactMessage.length > 10_000) {
+      return Response.json(
+        { success: false, message: "Message must be between 10 and 10000 characters." },
+        { status: 422 }
+      );
+    }
+    const contactMessage = sanitizeRichText(rawContactMessage);
+    if (contactMessage.length > 50_000) {
+      return Response.json(
+        { success: false, message: "Message formatting is too large." },
+        { status: 422 }
+      );
+    }
 
     if (companyName.length > 160) {
       return Response.json(
@@ -73,7 +94,7 @@ export async function POST(req) {
     const safeEmail = escapeHtml(contactEmail);
     const safeCompany = escapeHtml(companyName);
     const safeSubject = escapeHtml(contactSubject);
-    const safeMessage = escapeHtml(contactMessage);
+    const safeMessage = contactMessage;
 
     await connectDB();
 
@@ -176,7 +197,7 @@ export async function POST(req) {
                   
                   <div class="card">
                     <div class="card-title">Summary of your message</div>
-                    <p class="card-text">"${safeMessage}"</p>
+                    <div class="card-text">"${safeMessage}"</div>
                   </div>
                   
                   <p class="body-text" style="margin-bottom: 0;">Best regards,<br><strong>The Sharma Technologies Team</strong></p>

@@ -1,9 +1,13 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { useState } from "react";
 import { FaPhoneAlt, FaEnvelope, FaMapMarkerAlt } from "react-icons/fa";
+import RichTextEditor from "@/app/dashboard/RichTextEditor";
 
 export default function ContactSection() {
+  const [message, setMessage] = useState("");
+
   return (
     <section className="py-20 bg-gradient-to-b from-white to-slate-100 px-6">
       <div className="max-w-6xl mx-auto grid lg:grid-cols-2 gap-10 items-center">
@@ -36,11 +40,13 @@ export default function ContactSection() {
               className="w-full px-5 py-3 rounded-2xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-cyan-500 transition"
             />
 
-            <textarea
-              rows="4"
+            <RichTextEditor
+              id="contact-section-message"
+              value={message}
+              ariaLabel="Your Message"
               placeholder="Your Message"
-              className="w-full px-5 py-3 rounded-2xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-cyan-500 transition resize-none"
-            ></textarea>
+              onChange={setMessage}
+            />
 
             <button
               type="submit"

@@ -58,7 +58,7 @@ const UserSchema = new mongoose.Schema(
     bio: {
       type: String,
       trim: true,
-      maxlength: 500,
+      maxlength: 50_000,
       default: "",
     },
     preferences: {

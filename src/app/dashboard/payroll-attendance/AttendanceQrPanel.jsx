@@ -5,6 +5,8 @@ import Image from "next/image";
 import QRCode from "qrcode";
 import { Clock3, QrCode, ShieldCheck } from "lucide-react";
 import toast from "react-hot-toast";
+import RichTextEditor from "@/app/dashboard/RichTextEditor";
+import { getRichTextText } from "@/lib/richText";
 
 const EMPTY_POLICY = {
   locationRequired: false,
@@ -133,7 +135,7 @@ export default function AttendanceQrPanel({ t }) {
         policy.officeLongitude === "" ? null : Number(policy.officeLongitude),
       radiusMeters: Number(policy.radiusMeters),
       ipRestrictionEnabled: policy.ipRestrictionEnabled,
-      allowedIpRanges: policy.allowedIpRanges
+      allowedIpRanges: getRichTextText(policy.allowedIpRanges)
         .split(/[\n,\s]+/)
         .map((range) => range.trim())
         .filter(Boolean),
@@ -336,17 +338,20 @@ export default function AttendanceQrPanel({ t }) {
           </label>
           <label className="space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300 sm:col-span-2">
             {t("Allowed IPs or CIDR ranges")}
-            <textarea
-              rows="3"
+            <RichTextEditor
+              id="attendance-allowed-ip-ranges"
               value={policy.allowedIpRanges}
-              onChange={(event) =>
+              ariaLabel={t("Allowed IPs or CIDR ranges")}
+              onChange={(allowedIpRanges) =>
                 setPolicy((current) => ({
                   ...current,
-                  allowedIpRanges: event.target.value,
+                  allowedIpRanges,
                 }))
               }
+              maxLength={2000}
+              t={t}
+              compact
               placeholder="203.0.113.10&#10;203.0.113.0/24"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
             />
           </label>
         </div>

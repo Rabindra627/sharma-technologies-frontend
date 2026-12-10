@@ -5,6 +5,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FaArrowLeft, FaBook, FaComments, FaPaperPlane } from "react-icons/fa";
 import ChatSupportAvatar from "@/components/ChatSupportAvatar";
 import { useDashboardTranslation } from "@/app/dashboard/DashboardSettingsContext";
+import RichTextDisplay from "@/app/dashboard/RichTextDisplay";
+import RichTextEditor from "@/app/dashboard/RichTextEditor";
+import { getRichTextText } from "@/lib/richText";
 
 const STATUSES = ["open", "in_progress", "answered", "closed"];
 
@@ -230,7 +233,7 @@ export default function AssistantConsole() {
 
   async function sendReply(event) {
     event.preventDefault();
-    const text = reply.trim();
+    const text = getRichTextText(reply).trim();
     if (!text || !selectedId || saving) return;
     stopSupportTyping(selectedId, false);
     setSaving(true);
@@ -240,7 +243,7 @@ export default function AssistantConsole() {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ message: text }),
+        body: JSON.stringify({ message: reply }),
       });
       const result = await response.json();
       if (!response.ok || !result.success) {
@@ -332,10 +335,9 @@ export default function AssistantConsole() {
     }
   }, [selectedId, stopSupportTyping]);
 
-  function handleReplyChange(event) {
-    const value = event.target.value;
+  function handleReplyChange(value) {
     setReply(value);
-    if (!selectedId || !value.trim()) {
+    if (!selectedId || !getRichTextText(value).trim()) {
       stopSupportTyping(selectedId);
       return;
     }
@@ -459,7 +461,8 @@ export default function AssistantConsole() {
                       {conversation.visitorEmail}
                     </span>
                     <span className="mt-2 block truncate text-xs text-slate-600 dark:text-slate-400">
-                      {conversation.lastMessage?.content || t("No messages")}
+                      {getRichTextText(conversation.lastMessage?.content || "") ||
+                        t("No messages")}
                     </span>
                     <time className="mt-2 block text-[10px] text-slate-400">
                       {formatDate(conversation.updatedAt, locale)}
@@ -530,7 +533,10 @@ export default function AssistantConsole() {
                               ? `${chatMessage.senderName || t("Support")} · ${t("team")}`
                               : t("Assistant")}
                         </p>
-                        {chatMessage.content}
+                        <RichTextDisplay
+                          value={chatMessage.content}
+                          className="whitespace-pre-wrap break-words [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-5"
+                        />
                         <time className="mt-1 block text-right text-[10px] opacity-60">
                           {formatDate(chatMessage.createdAt, locale)}
                         </time>
@@ -540,21 +546,22 @@ export default function AssistantConsole() {
                   <div ref={messagesEndRef} />
                 </div>
                 <form onSubmit={sendReply} className="flex shrink-0 items-end gap-2 border-t border-slate-200 p-4 dark:border-slate-800">
-                  <label className="sr-only" htmlFor="assistant-support-reply">
+                  <label id="assistant-support-reply-label" className="sr-only" htmlFor="assistant-support-reply">
                     {t("Reply to visitor")}
                   </label>
-                  <textarea
+                  <RichTextEditor
                     id="assistant-support-reply"
                     value={reply}
                     onChange={handleReplyChange}
+                    labelledBy="assistant-support-reply-label"
                     maxLength={2000}
-                    rows={2}
+                    t={t}
                     placeholder={t("Write a reply...")}
-                    className="max-h-32 min-h-11 flex-1 resize-y rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
+                    className="min-w-0 flex-1"
                   />
                   <button
                     type="submit"
-                    disabled={saving || !reply.trim()}
+                    disabled={saving || !getRichTextText(reply).trim()}
                     className="flex h-11 items-center gap-2 rounded-xl bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
                   >
                     <FaPaperPlane aria-hidden="true" />
@@ -607,14 +614,16 @@ export default function AssistantConsole() {
             </label>
             <label className="block text-xs font-semibold">
               {t("Verified answer")}
-              <textarea
+              <RichTextEditor
+                id="assistant-reference-answer"
                 value={answer}
-                onChange={(event) => setAnswer(event.target.value)}
+                ariaLabel={t("Verified answer")}
+                onChange={setAnswer}
                 maxLength={2000}
-                rows={6}
+                t={t}
                 required
                 placeholder={t("Write an accurate answer on behalf of Sharma Technologies.")}
-                className="mt-1.5 w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal leading-6 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950"
+                className="mt-1.5"
               />
             </label>
             <div className="flex gap-2">
@@ -659,9 +668,10 @@ export default function AssistantConsole() {
                       {t(reference.active ? "Active" : "Disabled")}
                     </span>
                   </div>
-                  <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-600 dark:text-slate-300">
-                    {reference.answer}
-                  </p>
+                  <RichTextDisplay
+                    value={reference.answer}
+                    className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-300 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-5"
+                  />
                   <div className="mt-3 flex gap-2">
                     <button
                       type="button"

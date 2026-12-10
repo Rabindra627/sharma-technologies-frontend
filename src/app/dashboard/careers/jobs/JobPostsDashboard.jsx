@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useDashboardTranslation } from "@/app/dashboard/DashboardSettingsContext";
+import RichTextDisplay from "@/app/dashboard/RichTextDisplay";
+import RichTextEditor from "@/app/dashboard/RichTextEditor";
 import {
   JOB_POST_STATUSES,
   JOB_POST_TYPES,
@@ -564,7 +566,10 @@ export default function JobPostsDashboard() {
                   <p className="mt-1 text-sm font-medium text-slate-600 dark:text-slate-400">
                     {[job.department, job.experienceLevel].filter(Boolean).join(" · ")}
                   </p>
-                  <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-300">{job.summary}</p>
+                  <RichTextDisplay
+                    value={job.summary}
+                    className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-300 [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5"
+                  />
                   <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-500 dark:text-slate-400">
                     <span className="inline-flex items-center gap-1.5">
                       <MapPin size={14} aria-hidden="true" className="text-blue-500 transition-colors group-hover:text-indigo-600 dark:group-hover:text-indigo-300" />
@@ -822,63 +827,79 @@ export default function JobPostsDashboard() {
                     ))}
                   </select>
                 </label>
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 sm:col-span-2">
-                  {t("Short summary")} *
-                  <textarea
-                    name="summary"
-                    value={form.summary}
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, summary: event.target.value }))
-                    }
-                    maxLength={300}
-                    rows={2}
-                    required
-                    className={INPUT_CLASS}
-                    placeholder={t("A concise overview shown on the public job card.")}
-                  />
-                </label>
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 sm:col-span-2">
-                  {t("Job description")} *
-                  <textarea
-                    name="description"
-                    value={form.description}
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, description: event.target.value }))
-                    }
-                    maxLength={5000}
-                    rows={5}
-                    required
-                    className={INPUT_CLASS}
-                  />
-                </label>
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 sm:col-span-2">
-                  {t("Responsibilities")}
-                  <textarea
-                    name="responsibilities"
-                    value={form.responsibilities}
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, responsibilities: event.target.value }))
-                    }
-                    maxLength={5000}
-                    rows={4}
-                    className={INPUT_CLASS}
-                    placeholder={t("Add one responsibility per line.")}
-                  />
-                </label>
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 sm:col-span-2">
-                  {t("Requirements")}
-                  <textarea
-                    name="requirements"
-                    value={form.requirements}
-                    onChange={(event) =>
-                      setForm((current) => ({ ...current, requirements: event.target.value }))
-                    }
-                    maxLength={5000}
-                    rows={4}
-                    className={INPUT_CLASS}
-                    placeholder={t("Add one requirement per line.")}
-                  />
-                </label>
+                <div className="sm:col-span-2">
+                  <span id="job-summary-label" className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                    {t("Short summary")} *
+                  </span>
+                  <div className="mt-1.5">
+                    <RichTextEditor
+                      id="job-summary"
+                      value={form.summary}
+                      labelledBy="job-summary-label"
+                      required
+                      maxLength={300}
+                      t={t}
+                      compact
+                      placeholder={t("A concise overview shown on the public job card.")}
+                      onChange={(summary) => setForm((current) => ({ ...current, summary }))}
+                    />
+                  </div>
+                </div>
+                <div className="sm:col-span-2">
+                  <span id="job-description-label" className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                    {t("Job description")} *
+                  </span>
+                  <div className="mt-1.5">
+                    <RichTextEditor
+                      id="job-description"
+                      value={form.description}
+                      labelledBy="job-description-label"
+                      required
+                      maxLength={5000}
+                      t={t}
+                      compact
+                      onChange={(description) => setForm((current) => ({ ...current, description }))}
+                    />
+                  </div>
+                </div>
+                <div className="sm:col-span-2">
+                  <span id="job-responsibilities-label" className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                    {t("Responsibilities")}
+                  </span>
+                  <div className="mt-1.5">
+                    <RichTextEditor
+                      id="job-responsibilities"
+                      value={form.responsibilities}
+                      labelledBy="job-responsibilities-label"
+                      maxLength={5000}
+                      t={t}
+                      compact
+                      placeholder={t("Add one responsibility per line.")}
+                      onChange={(responsibilities) =>
+                        setForm((current) => ({ ...current, responsibilities }))
+                      }
+                    />
+                  </div>
+                </div>
+                <div className="sm:col-span-2">
+                  <span id="job-requirements-label" className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                    {t("Requirements")}
+                  </span>
+                  <div className="mt-1.5">
+                    <RichTextEditor
+                      id="job-requirements"
+                      value={form.requirements}
+                      labelledBy="job-requirements-label"
+                      maxLength={5000}
+                      t={t}
+                      compact
+                      placeholder={t("Add one requirement per line.")}
+                      onChange={(requirements) =>
+                        setForm((current) => ({ ...current, requirements }))
+                      }
+                    />
+                  </div>
+                </div>
               </div>
               <footer className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-4 dark:border-slate-800 sm:flex-row sm:justify-end">
                 <button

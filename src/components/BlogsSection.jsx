@@ -6,6 +6,7 @@ import Link from "next/link";
 import { FaCalendarAlt, FaUser, FaArrowRight, FaClock } from "react-icons/fa";
 import { useState, useEffect } from "react";
 import { usePublicTranslation } from "@/app/PublicLanguageContext";
+import RichTextDisplay from "@/app/dashboard/RichTextDisplay";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -266,9 +267,10 @@ export default function BlogsSection() {
                       {blog.title}
                     </h3>
 
-                    <p className="mt-3 text-slate-500 text-xs leading-relaxed">
-                      {blog.description}
-                    </p>
+                    <RichTextDisplay
+                      value={blog.description}
+                      className="mt-3 text-xs leading-relaxed text-slate-500"
+                    />
                   </div>
                 </div>
 

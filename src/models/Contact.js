@@ -23,6 +23,7 @@ const ContactSchema = new mongoose.Schema(
     message: {
       type: String,
       required: true,
+      maxlength: 50_000,
     },
     stage: {
       type: String,

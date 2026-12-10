@@ -9,7 +9,7 @@ const ChatbotReferenceSchema = new mongoose.Schema(
       required: true,
       validate: (keywords) => keywords.length > 0 && keywords.length <= 20,
     },
-    answer: { type: String, required: true, trim: true, maxlength: 2000 },
+    answer: { type: String, required: true, trim: true, maxlength: 50_000 },
     active: { type: Boolean, default: true, index: true },
   },
   { timestamps: true }

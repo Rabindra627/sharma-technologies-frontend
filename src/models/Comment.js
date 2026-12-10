@@ -17,7 +17,7 @@ const commentSchema = new mongoose.Schema(
       required: true,
       trim: true,
       minlength: 1,
-      maxlength: 500,
+      maxlength: 50_000,
     },
     status: {
       type: String,

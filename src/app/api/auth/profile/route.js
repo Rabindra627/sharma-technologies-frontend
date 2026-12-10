@@ -3,6 +3,11 @@ import {
   MAX_BLOG_IMAGE_BYTES,
   uploadBlogImage,
 } from "@/lib/blogImageUpload";
+import {
+  getRichTextText,
+  getRichTextTextLength,
+  sanitizeRichText,
+} from "@/lib/richText";
 import { getDashboardAccessFromToken } from "@/lib/dashboardModuleAuth";
 import User from "@/models/User";
 import Employee from "@/models/Employee";
@@ -205,14 +210,27 @@ export async function PATCH(request) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return Response.json({ error: "Enter a valid email address" }, { status: 400 });
     }
+    const rawBio = (body.bio ?? "").trim();
+    if (rawBio.length > 50_000 || getRichTextTextLength(rawBio) > 500) {
+      return Response.json(
+        { error: "One or more profile fields exceed the allowed length" },
+        { status: 400 }
+      );
+    }
+    const sanitizedBio = sanitizeRichText(rawBio);
+    if (sanitizedBio.length > 50_000) {
+      return Response.json(
+        { error: "Profile bio formatting is too large" },
+        { status: 400 }
+      );
+    }
     if (
       firstName.length > 80 ||
       lastName.length > 120 ||
       email.length > 254 ||
       (body.phone ?? "").trim().length > 30 ||
       (body.organization ?? "").trim().length > 160 ||
-      (body.location ?? "").trim().length > 120 ||
-      (body.bio ?? "").trim().length > 500
+      (body.location ?? "").trim().length > 120
     ) {
       return Response.json(
         { error: "One or more profile fields exceed the allowed length" },
@@ -249,7 +267,7 @@ export async function PATCH(request) {
       );
     }
     updates.location = (body.location ?? "").trim();
-    updates.bio = (body.bio ?? "").trim();
+    updates.bio = getRichTextText(rawBio).trim() ? sanitizedBio : "";
 
     const hasLatitude = Object.prototype.hasOwnProperty.call(body, "latitude");
     const hasLongitude = Object.prototype.hasOwnProperty.call(body, "longitude");

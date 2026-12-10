@@ -4,6 +4,8 @@ import { motion } from "framer-motion";
 import { useState } from "react";
 import { FaEnvelope, FaMapMarkerAlt, FaPhoneAlt } from "react-icons/fa";
 import toast from "react-hot-toast";
+import RichTextEditor from "@/app/dashboard/RichTextEditor";
+import { getRichTextTextLength } from "@/lib/richText";
 
 export default function Contact() {
   const [form, setForm] = useState({
@@ -34,10 +36,13 @@ export default function Contact() {
       newErrors.subject = "Message must be at least 10 characters";
     }
 
-    if (!form.message.trim()) {
+    const messageLength = getRichTextTextLength(form.message);
+    if (!messageLength) {
       newErrors.message = "Message is required";
-    } else if (form.message.length < 10) {
+    } else if (messageLength < 10) {
       newErrors.message = "Message must be at least 10 characters";
+    } else if (messageLength > 10000) {
+      newErrors.message = "Message must be 10000 characters or fewer";
     }
 
     return newErrors;
@@ -231,17 +236,15 @@ export default function Contact() {
 
               {/* Message Payload Area */}
               <div>
-                <textarea
-                  rows="4"
-                  name="message"
+                <RichTextEditor
+                  id="contact-v01-message"
                   value={form.message}
-                  onChange={handleChange}
+                  ariaLabel="Your Message"
+                  maxLength={10000}
                   placeholder="How can we help you accelerate?"
-                  className={`w-full px-4 sm:px-5 py-3 rounded-2xl border bg-slate-50 dark:bg-slate-900/40 text-slate-800 dark:text-slate-200 text-sm focus:outline-none focus:ring-2 transition-all resize-none ${
-                    errors.message
-                      ? "border-red-500 focus:ring-red-500/20"
-                      : "border-slate-200 dark:border-slate-700 focus:border-blue-500 focus:ring-blue-500/20"
-                  }`}
+                  onChange={(message) =>
+                    setForm((current) => ({ ...current, message }))
+                  }
                 />
                 {errors.message && <p className="text-red-500 text-xs mt-1.5 ml-1">{errors.message}</p>}
               </div>

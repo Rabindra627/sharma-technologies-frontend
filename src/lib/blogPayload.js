@@ -1,3 +1,5 @@
+import { getRichTextText, sanitizeRichText } from "@/lib/richText";
+
 const BLOG_FIELD_LIMITS = {
   title: 200,
   description: 1000,
@@ -17,12 +19,29 @@ export function normalizeBlogPayload(formData) {
       return { data: null, error: "All blog fields are required." };
     }
 
-    data[field] = value.trim();
-    if (!data[field] || data[field].length > maxLength) {
+    const trimmedValue = value.trim();
+    const isRichText = field === "description" || field === "content";
+    if (isRichText && trimmedValue.length > 500_000) {
+      return { data: null, error: `${field} formatting is too large.` };
+    }
+    const plainValue = isRichText
+      ? getRichTextText(trimmedValue).trim()
+      : trimmedValue;
+    if (!plainValue || plainValue.length > maxLength) {
       return {
         data: null,
         error: `${field.charAt(0).toUpperCase()}${field.slice(1)} is required and must be no longer than ${maxLength} characters.`,
       };
+    }
+    if (isRichText) {
+      const sanitizedValue = sanitizeRichText(trimmedValue);
+      const storageLimit = field === "content" ? 1_000_000 : 50_000;
+      if (sanitizedValue.length > storageLimit) {
+        return { data: null, error: `${field} formatting is too large.` };
+      }
+      data[field] = sanitizedValue;
+    } else {
+      data[field] = trimmedValue;
     }
   }
 

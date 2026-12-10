@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useDashboardTranslation } from "@/app/dashboard/DashboardSettingsContext";
+import RichTextDisplay from "@/app/dashboard/RichTextDisplay";
 
 const EMPTY_COUNTS = { total: 0, visible: 0, hidden: 0 };
 
@@ -326,9 +327,10 @@ export default function CommentsDashboard() {
                           {t(isHidden ? "Hidden" : "Visible")}
                         </span>
                       </div>
-                      <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700 dark:text-slate-300">
-                        {comment.text}
-                      </p>
+                      <RichTextDisplay
+                        value={comment.text}
+                        className="mt-3 break-words text-sm leading-6 text-slate-700 dark:text-slate-300 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-5"
+                      />
                       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400">
                         <time dateTime={comment.createdAt}>
                           {t(formatDate(comment.createdAt, locale))}

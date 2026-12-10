@@ -48,5 +48,5 @@ export function getRichTextText(value) {
 }
 
 export function getRichTextTextLength(value) {
-  return getRichTextText(value).length;
+  return getRichTextText(value).replace(/\n+$/, "").length;
 }

@@ -15,6 +15,7 @@ import {
   Building,
   CheckCircle2
 } from "lucide-react";
+import RichTextEditor from "@/app/dashboard/RichTextEditor";
 import {
   useDashboardSettings,
   useDashboardTranslation,
@@ -591,13 +592,15 @@ export default function ProfilePage() {
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 dark:text-slate-500 mb-1.5">{t("Professional Bio Statement")}</label>
-                <textarea
-                  name="bio"
-                  rows="4"
+                <RichTextEditor
+                  id="profile-bio"
                   value={profileData.bio}
-                  onChange={handleInputChange}
+                  ariaLabel={t("Professional Bio Statement")}
                   maxLength={500}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-transparent text-sm focus:outline-none focus:border-purple-500 dark:border-slate-800 resize-none leading-relaxed"
+                  t={t}
+                  onChange={(bio) =>
+                    setProfileData((current) => ({ ...current, bio }))
+                  }
                 />
               </div>
 

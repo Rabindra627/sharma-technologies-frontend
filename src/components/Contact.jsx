@@ -13,7 +13,9 @@ import {
   FaCheckCircle 
 } from "react-icons/fa";
 import toast from "react-hot-toast";
+import RichTextEditor from "@/app/dashboard/RichTextEditor";
 import { usePublicTranslation } from "@/app/PublicLanguageContext";
+import { getRichTextTextLength } from "@/lib/richText";
 
 export default function Contact() {
   const { t } = usePublicTranslation();
@@ -52,10 +54,13 @@ export default function Contact() {
       newErrors.subject = "Subject must be at least 5 characters";
     }
 
-    if (!form.message.trim()) {
+    const messageLength = getRichTextTextLength(form.message);
+    if (!messageLength) {
       newErrors.message = "Message is required";
-    } else if (form.message.length < 10) {
+    } else if (messageLength < 10) {
       newErrors.message = "Message must be at least 10 characters";
+    } else if (messageLength > 10000) {
+      newErrors.message = "Message must be 10000 characters or fewer";
     }
 
     return newErrors;
@@ -331,24 +336,21 @@ export default function Contact() {
 
               {/* Message Input */}
               <div className="relative">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
+                <label id="contact-message-label" className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">
                   {t("Message Payload")}
                 </label>
-                <textarea
-                  rows="4"
-                  name="message"
+                <RichTextEditor
+                  id="contact-message"
                   value={form.message}
-                  onFocus={() => setFocusedField("message")}
-                  onBlur={() => setFocusedField(null)}
-                  onChange={handleChange}
+                  labelledBy="contact-message-label"
+                  t={t}
+                  required
+                  maxLength={10000}
                   placeholder={t("How can we help you accelerate your tech stack?")}
-                  className={`w-full px-4 sm:px-5 py-3.5 rounded-2xl border bg-slate-50/50 dark:bg-slate-950/40 text-slate-900 dark:text-white text-sm focus:outline-none transition-all duration-300 resize-none ${
-                    errors.message
-                      ? "border-red-500 ring-2 ring-red-500/20"
-                      : focusedField === "message"
-                      ? "border-blue-600 dark:border-blue-400 ring-4 ring-blue-500/10"
-                      : "border-slate-200 dark:border-slate-800"
-                  }`}
+                  onChange={(message) => {
+                    setForm((current) => ({ ...current, message }));
+                    setErrors((current) => ({ ...current, message: "" }));
+                  }}
                 />
                 {errors.message && <p className="text-red-500 text-xs font-semibold mt-1.5 ml-1">{t(errors.message)}</p>}
               </div>

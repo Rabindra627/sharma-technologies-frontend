@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { findPublishedBlog } from "@/lib/blogLookup";
 import { requireBlogUser } from "@/lib/blogInteractionAuth";
+import { getRichTextText, sanitizeRichText } from "@/lib/richText";
 import Comment from "@/models/Comment";
 
 const MAX_COMMENT_LENGTH = 500;
@@ -38,7 +39,13 @@ export async function GET(request, { params }) {
       .lean();
 
     return NextResponse.json(
-      { success: true, data: comments },
+      {
+        success: true,
+        data: comments.map((comment) => ({
+          ...comment,
+          text: sanitizeRichText(comment.text || ""),
+        })),
+      },
       { headers: { "Cache-Control": "no-store" } }
     );
   } catch (error) {
@@ -73,8 +80,22 @@ export async function POST(request, { params }) {
       );
     }
 
-    const text = typeof body?.text === "string" ? body.text.trim() : "";
-    if (!text || text.length > MAX_COMMENT_LENGTH) {
+    const rawText = typeof body?.text === "string" ? body.text.trim() : "";
+    if (rawText.length > 50_000) {
+      return NextResponse.json(
+        { success: false, error: "Comment formatting is too large." },
+        { status: 422 }
+      );
+    }
+    const textValue = getRichTextText(rawText).trim();
+    const text = sanitizeRichText(rawText);
+    if (text.length > 50_000) {
+      return NextResponse.json(
+        { success: false, error: "Comment formatting is too large." },
+        { status: 422 }
+      );
+    }
+    if (!textValue || textValue.length > MAX_COMMENT_LENGTH) {
       return NextResponse.json(
         {
           success: false,

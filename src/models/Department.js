@@ -26,7 +26,7 @@ const DepartmentSchema = new mongoose.Schema(
     description: {
       type: String,
       trim: true,
-      maxlength: 500,
+      maxlength: 50_000,
       default: "",
     },
     managerName: {

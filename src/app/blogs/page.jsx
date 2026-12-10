@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import RichTextDisplay from "@/app/dashboard/RichTextDisplay";
 import { FaArrowRight, FaCalendarAlt, FaClock, FaUser } from "react-icons/fa";
 import { usePublicTranslation } from "@/app/PublicLanguageContext";
 
@@ -129,9 +130,10 @@ export default function BlogsIndexPage() {
                         <h2 className="mt-4 line-clamp-2 text-xl font-bold leading-snug text-slate-900 transition-colors group-hover:text-blue-700">
                           {blog.title}
                         </h2>
-                        <p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-600">
-                          {blog.description}
-                        </p>
+                        <RichTextDisplay
+                          value={blog.description}
+                          className="mt-3 line-clamp-3 text-sm leading-6 text-slate-600"
+                        />
                         <div className="mt-6 flex items-center justify-between gap-3 border-t border-slate-100 pt-4 text-xs text-slate-500">
                           <span className="flex min-w-0 items-center gap-2 truncate">
                             <FaUser aria-hidden="true" className="shrink-0 text-blue-600" />

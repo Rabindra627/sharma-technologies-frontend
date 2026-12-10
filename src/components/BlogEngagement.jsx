@@ -3,7 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { FaComment, FaHeart, FaPaperPlane, FaSpinner } from "react-icons/fa";
 import toast from "react-hot-toast";
+import RichTextDisplay from "@/app/dashboard/RichTextDisplay";
+import RichTextEditor from "@/app/dashboard/RichTextEditor";
 import { usePublicTranslation } from "@/app/PublicLanguageContext";
+import { getRichTextTextLength } from "@/lib/richText";
 
 const MAX_COMMENT_LENGTH = 500;
 
@@ -206,7 +209,8 @@ export default function BlogEngagement({ blogId }) {
   const submitComment = (event) => {
     event.preventDefault();
     const text = commentText.trim();
-    if (!text || text.length > MAX_COMMENT_LENGTH) return;
+    const textLength = getRichTextTextLength(text);
+    if (!textLength || textLength > MAX_COMMENT_LENGTH) return;
     runWithUserAuthentication(() => postComment(text));
   };
 
@@ -248,29 +252,32 @@ export default function BlogEngagement({ blogId }) {
 
       <form onSubmit={submitComment} className="mt-6">
         <label
+          id="blog-comment-label"
           htmlFor="blog-comment"
           className="mb-2 block text-sm font-semibold text-slate-800"
         >
           {t("Add a comment")}
         </label>
-        <textarea
+        <RichTextEditor
           id="blog-comment"
           value={commentText}
-          onChange={(event) => setCommentText(event.target.value)}
+          labelledBy="blog-comment-label"
+          t={t}
           maxLength={MAX_COMMENT_LENGTH}
-          rows={4}
           placeholder={t("Share a thoughtful response...")}
-          className="w-full resize-y rounded-2xl border border-slate-200 bg-slate-50/60 px-4 py-3 text-sm leading-6 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-500/10"
+          onChange={setCommentText}
         />
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-slate-400">
             {t("Sign in with a user account to post.")}{" "}
-            {commentText.length}/{MAX_COMMENT_LENGTH}
+            {getRichTextTextLength(commentText)}/{MAX_COMMENT_LENGTH}
           </p>
           <button
             type="submit"
             disabled={
-              isSubmitting || isCheckingAuthentication || !commentText.trim()
+              isSubmitting ||
+              isCheckingAuthentication ||
+              !getRichTextTextLength(commentText)
             }
             className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
@@ -320,9 +327,10 @@ export default function BlogEngagement({ blogId }) {
                     </time>
                   </div>
                 </div>
-                <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">
-                  {comment.text}
-                </p>
+                <RichTextDisplay
+                  value={comment.text}
+                  className="mt-3 break-words text-sm leading-6 text-slate-700 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-5"
+                />
               </li>
             ))}
           </ul>

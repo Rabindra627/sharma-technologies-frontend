@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { FaCalendarAlt, FaUser } from "react-icons/fa";
 import { useState, useEffect } from "react";
+import RichTextDisplay from "@/app/dashboard/RichTextDisplay";
 
 const blogs = [
   {
@@ -228,9 +229,10 @@ export default function BlogsSection() {
                       <h3 className="text-base sm:text-lg font-bold dark:text-white text-slate-900 group-hover:text-cyan-600 dark:group-hover:text-cyan-400 transition-colors line-clamp-2">
                         {blog.title}
                       </h3>
-                      <p className="mt-2.5 text-xs sm:text-sm text-slate-600 dark:text-slate-400 line-clamp-3">
-                        {blog.description}
-                      </p>
+                      <RichTextDisplay
+                        value={blog.description}
+                        className="mt-2.5 line-clamp-3 text-xs text-slate-600 dark:text-slate-400 sm:text-sm"
+                      />
                     </div>
 
                     {/* Card Footer */}

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
+import { getRichTextText, sanitizeRichText } from "@/lib/richText";
 import Department from "@/models/Department";
 import Employee from "@/models/Employee";
 
@@ -23,7 +24,24 @@ function validateDepartment(body, partial = false) {
     if (typeof body[field] !== "string") {
       return { error: `${field} must be text.` };
     }
-    data[field] = body[field].trim();
+    const value = body[field].trim();
+    if (field === "description") {
+      const plainValue = getRichTextText(value).trim();
+      if (value.length > 50_000 || plainValue.length > MAX_LENGTHS[field]) {
+        return { error: `${field} cannot exceed ${MAX_LENGTHS[field]} characters.` };
+      }
+      if (!plainValue) {
+        data[field] = "";
+        continue;
+      }
+      const sanitizedValue = sanitizeRichText(value);
+      if (sanitizedValue.length > 50_000) {
+        return { error: `${field} formatting is too large.` };
+      }
+      data[field] = sanitizedValue;
+    } else {
+      data[field] = value;
+    }
   }
 
   if (!partial && (!data.name || !data.code)) {
@@ -40,7 +58,7 @@ function validateDepartment(body, partial = false) {
     }
   }
   for (const [field, maxLength] of Object.entries(MAX_LENGTHS)) {
-    if (data[field]?.length > maxLength) {
+    if (field !== "description" && data[field]?.length > maxLength) {
       return { error: `${field} cannot exceed ${maxLength} characters.` };
     }
   }

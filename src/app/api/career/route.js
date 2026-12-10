@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { CAREER_AREAS } from "@/lib/career";
 import { requireCareerCandidate } from "@/lib/careerApplicantAuth";
+import { getRichTextText, sanitizeRichText } from "@/lib/richText";
 import CareerApplication from "@/models/CareerApplication";
 import JobPost from "@/models/JobPost";
 
@@ -103,7 +104,15 @@ export async function POST(request) {
   ).trim();
   const portfolioUrl = String(formData.get("portfolioUrl") || "").trim();
   const linkedinUrl = String(formData.get("linkedinUrl") || "").trim();
-  const message = String(formData.get("message") || "").trim();
+  const rawMessage = String(formData.get("message") || "").trim();
+  if (rawMessage.length > 50_000) {
+    return badRequest("Your introduction formatting is too large.");
+  }
+  const messageText = getRichTextText(rawMessage).trim();
+  const message = sanitizeRichText(rawMessage);
+  if (message.length > 50_000) {
+    return badRequest("Your introduction formatting is too large.");
+  }
   const privacyConsent = formData.get("privacyConsent") === "true";
   const resumeFile = formData.get("resumeFile");
 
@@ -149,7 +158,7 @@ export async function POST(request) {
   ) {
     return badRequest("Portfolio and LinkedIn links must be valid HTTP or HTTPS URLs.");
   }
-  if (message.length < 20 || message.length > 2000) {
+  if (messageText.length < 20 || messageText.length > 2000) {
     return badRequest("Your introduction must be between 20 and 2,000 characters.");
   }
   if (!privacyConsent) {

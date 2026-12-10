@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { connectDB } from "@/lib/mongodb";
 import ChatConversation from "@/models/ChatConversation";
 import { getAssistantReply, serializeConversation } from "@/lib/chatbotResponses";
+import { getRichTextText, sanitizeRichText } from "@/lib/richText";
 
 const SESSION_COOKIE = "sharma_chat_session";
 const RETENTION_DAYS = 90;
@@ -59,9 +60,21 @@ export async function POST(request) {
     );
   }
 
-  const message =
+  const rawMessage =
     typeof body?.message === "string" ? body.message.trim() : "";
-  if (!message || message.length > MAX_MESSAGE_LENGTH) {
+  const messageText = getRichTextText(rawMessage).trim();
+  const message = sanitizeRichText(rawMessage);
+  if (message.length > 50_000) {
+    return jsonResponse(
+      { success: false, error: "Your message formatting is too large." },
+      422
+    );
+  }
+  if (
+    !messageText ||
+    messageText.length > MAX_MESSAGE_LENGTH ||
+    rawMessage.length > 50_000
+  ) {
     return jsonResponse(
       {
         success: false,
@@ -116,7 +129,7 @@ export async function POST(request) {
       });
     }
 
-    const reply = await getAssistantReply(message);
+    const reply = await getAssistantReply(messageText);
     conversation.messages.push({ role: "visitor", content: message });
     conversation.messages.push({
       role: "assistant",

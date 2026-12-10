@@ -3,6 +3,7 @@ import {
   JOB_POST_TYPES,
   JOB_POST_WORK_MODES,
 } from "@/lib/jobPostOptions";
+import { getRichTextText, sanitizeRichText } from "@/lib/richText";
 
 const TEXT_LIMITS = {
   title: 120,
@@ -22,6 +23,12 @@ const SELECT_FIELDS = {
   workMode: JOB_POST_WORK_MODES,
   status: JOB_POST_STATUSES,
 };
+const RICH_TEXT_FIELDS = new Set([
+  "summary",
+  "description",
+  "requirements",
+  "responsibilities",
+]);
 
 export function normalizeJobPostPayload(payload, partial = false) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
@@ -43,18 +50,36 @@ export function normalizeJobPostPayload(payload, partial = false) {
       return { data: null, error: `${field} must be text.` };
     }
 
-    const value = payload[field].trim();
-    if (value.length > maxLength) {
+    const rawValue = payload[field].trim();
+    if (RICH_TEXT_FIELDS.has(field) && rawValue.length > 50_000) {
+      return { data: null, error: `${field} formatting is too large.` };
+    }
+    const plainValue = RICH_TEXT_FIELDS.has(field)
+      ? getRichTextText(rawValue).trim()
+      : rawValue;
+    if (plainValue.length > maxLength) {
       return {
         data: null,
         error: `${field} must not exceed ${maxLength} characters.`,
       };
     }
-    if (REQUIRED_TEXT_FIELDS.includes(field) && !value) {
+    if (REQUIRED_TEXT_FIELDS.includes(field) && !plainValue) {
       return { data: null, error: `${field} is required.` };
     }
+    if (RICH_TEXT_FIELDS.has(field) && !plainValue) {
+      data[field] = "";
+      continue;
+    }
 
-    data[field] = value;
+    if (RICH_TEXT_FIELDS.has(field)) {
+      const sanitizedValue = sanitizeRichText(rawValue);
+      if (sanitizedValue.length > 50_000) {
+        return { data: null, error: `${field} formatting is too large.` };
+      }
+      data[field] = sanitizedValue;
+    } else {
+      data[field] = rawValue;
+    }
   }
 
   for (const [field, options] of Object.entries(SELECT_FIELDS)) {
