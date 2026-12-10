@@ -114,7 +114,7 @@ export async function PATCH(request) {
         },
       },
       {
-        new: true,
+        returnDocument: "after",
         upsert: true,
         runValidators: true,
         setDefaultsOnInsert: true,

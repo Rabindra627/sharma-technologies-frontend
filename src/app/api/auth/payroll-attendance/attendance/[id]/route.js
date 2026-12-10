@@ -98,7 +98,7 @@ export async function PATCH(request, { params }) {
     const record = await AttendanceRecord.findByIdAndUpdate(
       { _id: id, organizationId: organization._id },
       { $set: updates },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     ).populate("employeeId", "employeeCode fullName department");
     if (!record) {
       return NextResponse.json(

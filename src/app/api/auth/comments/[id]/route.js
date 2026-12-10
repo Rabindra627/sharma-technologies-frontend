@@ -54,7 +54,7 @@ export async function PATCH(request, { params }) {
     const comment = await Comment.findOneAndUpdate(
       filter,
       { status: body.status },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     )
       .select("blog user text status createdAt updatedAt")
       .populate("blog", "title slug")

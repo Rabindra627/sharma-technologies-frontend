@@ -173,7 +173,7 @@ export async function PATCH(request) {
     const settings = await SystemSettings.findOneAndUpdate(
       { _id: "global" },
       { $set: updates, $setOnInsert: { _id: "global" } },
-      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+      { returnDocument: "after", upsert: true, runValidators: true, setDefaultsOnInsert: true }
     );
     return Response.json(
       { settings: serializeSystemSettings(settings) },

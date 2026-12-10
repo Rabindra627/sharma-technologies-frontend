@@ -30,7 +30,7 @@ export async function ensureOrganization(name, ownerUserId = null) {
         active: true,
       },
     },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
   );
 }
 

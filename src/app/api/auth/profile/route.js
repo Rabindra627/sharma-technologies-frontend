@@ -121,7 +121,7 @@ export async function POST(request) {
     const updatedUser = await User.findByIdAndUpdate(
       result.user._id,
       { avatarUrl },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
 
     if (!updatedUser) {
@@ -361,7 +361,7 @@ export async function PATCH(request) {
 
   try {
     const updatedUser = await User.findByIdAndUpdate(result.user._id, updates, {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     });
 

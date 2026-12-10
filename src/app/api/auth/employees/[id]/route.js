@@ -174,7 +174,7 @@ export async function PATCH(request, { params }) {
     const employee = await Employee.findByIdAndUpdate(
       { _id: id, organizationId: organization._id },
       { $set: updates },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
     if (!employee) {
       return NextResponse.json(

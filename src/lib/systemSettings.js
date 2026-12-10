@@ -19,7 +19,7 @@ export async function getSystemSettings() {
   return SystemSettings.findOneAndUpdate(
     { _id: "global" },
     { $setOnInsert: { _id: "global" } },
-    { new: true, upsert: true, setDefaultsOnInsert: true }
+    { returnDocument: "after", upsert: true, setDefaultsOnInsert: true }
   ).select("+stripeCustomerId");
 }
 

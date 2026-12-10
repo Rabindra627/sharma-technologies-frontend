@@ -51,7 +51,7 @@ export async function PATCH(request, { params }) {
         suspended,
       },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       }
     );

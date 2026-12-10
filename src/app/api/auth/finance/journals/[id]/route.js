@@ -68,7 +68,7 @@ export async function PATCH(request, { params }) {
           postedAt,
         },
       },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
     if (!updatedEntry) {
       return NextResponse.json(

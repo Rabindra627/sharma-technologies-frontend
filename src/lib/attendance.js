@@ -133,7 +133,7 @@ export async function getAttendancePolicy(organizationId) {
   return AttendancePolicy.findOneAndUpdate(
     { organizationId },
     { $setOnInsert: { organizationId } },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: "after", setDefaultsOnInsert: true }
   ).lean();
 }
 

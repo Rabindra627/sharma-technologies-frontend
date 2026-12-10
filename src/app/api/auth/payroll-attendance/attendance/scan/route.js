@@ -256,7 +256,7 @@ export async function POST(request) {
           update,
           {
             upsert: true,
-            new: true,
+            returnDocument: "after",
             runValidators: true,
             session: mongoSession,
           }

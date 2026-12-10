@@ -35,7 +35,7 @@ export async function PATCH(request, { params }) {
       return NextResponse.json({ success: false, error }, { status: 400 });
     }
     const role = await Role.findByIdAndUpdate(id, data, {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     }).lean();
     if (!role) {

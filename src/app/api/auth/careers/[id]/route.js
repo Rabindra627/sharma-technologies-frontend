@@ -51,7 +51,7 @@ export async function PATCH(request, { params }) {
     const application = await CareerApplication.findOneAndUpdate(
       filter,
       { status: body.status },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     )
       .select("-resumeFile.data +assignedUserIds")
       .lean();

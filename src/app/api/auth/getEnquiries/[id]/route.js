@@ -142,7 +142,7 @@ export async function PATCH(request, { params }) {
       ...(access.isAdmin ? {} : { assignedUserIds: access.user._id }),
     };
     const lead = await Contact.findOneAndUpdate(filter, updates, {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     }).select("+assignedUserIds");
     if (!lead) {
@@ -190,7 +190,7 @@ export async function DELETE(request, { params }) {
         ...(access.isAdmin ? {} : { assignedUserIds: access.user._id }),
       },
       { archived: true },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!lead) {
       return NextResponse.json(

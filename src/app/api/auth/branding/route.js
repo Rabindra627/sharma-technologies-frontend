@@ -78,7 +78,7 @@ export async function POST(request) {
     const settings = await SystemSettings.findOneAndUpdate(
       { _id: "global" },
       { $set: { profileBannerUrl }, $setOnInsert: { _id: "global" } },
-      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+      { returnDocument: "after", upsert: true, runValidators: true, setDefaultsOnInsert: true }
     );
     return Response.json(
       { settings: serializeSystemSettings(settings) },
@@ -104,7 +104,7 @@ export async function DELETE(request) {
     const settings = await SystemSettings.findOneAndUpdate(
       { _id: "global" },
       { $set: { profileBannerUrl: "" }, $setOnInsert: { _id: "global" } },
-      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+      { returnDocument: "after", upsert: true, runValidators: true, setDefaultsOnInsert: true }
     );
     return Response.json(
       { settings: serializeSystemSettings(settings) },

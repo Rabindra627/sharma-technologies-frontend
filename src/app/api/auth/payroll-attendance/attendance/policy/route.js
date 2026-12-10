@@ -177,7 +177,7 @@ export async function PATCH(request) {
     const policy = await AttendancePolicy.findOneAndUpdate(
       { organizationId: organization._id },
       { $set: validation.updates },
-      { new: true, runValidators: true, upsert: true }
+      { returnDocument: "after", runValidators: true, upsert: true }
     ).lean();
     return NextResponse.json({ success: true, data: policy });
   } catch (error) {

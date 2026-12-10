@@ -97,7 +97,7 @@ export async function PATCH(request) {
     }
 
     const record = await Model.findByIdAndUpdate(body.recordId, updates, {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     }).select("+assignedUserIds");
     if (!record) {

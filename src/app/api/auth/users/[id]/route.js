@@ -187,7 +187,7 @@ export async function PUT(request, { params }) {
     }
 
     const updatedUser = await User.findByIdAndUpdate(id, updateFields, {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     }).select("-password");
 

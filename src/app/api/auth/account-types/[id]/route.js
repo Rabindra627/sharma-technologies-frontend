@@ -60,7 +60,7 @@ export async function PATCH(request, { params }) {
     }
 
     const accountType = await AccountType.findByIdAndUpdate(id, data, {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     })
       .populate("dashboardRoleId", "name modules active")

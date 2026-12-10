@@ -101,7 +101,7 @@ export async function DELETE(request, { params }) {
     const client = await Client.findOneAndUpdate(
       filter,
       { archived: true },
-      { new: true }
+      { returnDocument: "after" }
     );
     if (!client) {
       return NextResponse.json({ success: false, error: "Client not found." }, { status: 404 });

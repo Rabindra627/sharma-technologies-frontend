@@ -60,7 +60,7 @@ export function DashboardSettingsProvider({ children }) {
         if (!response.ok) {
           throw new Error(result.error || "Unable to load dashboard access.");
         }
-        if (active) setAccess(result.user || { isAdmin: false, modules: [] });
+        if (active) setAccess(result.user || null);
       } catch (error) {
         if (error.name !== "AbortError") {
           console.error("Dashboard access load failed:", error);
@@ -80,6 +80,8 @@ export function DashboardSettingsProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    if (accessLoading || !access) return;
+
     let active = true;
     const controller = new AbortController();
 
@@ -90,6 +92,10 @@ export function DashboardSettingsProvider({ children }) {
           credentials: "include",
           signal: controller.signal,
         });
+        if (response.status === 401) {
+          if (active) setAccess(null);
+          return;
+        }
         const result = await response.json();
         if (!response.ok) {
           throw new Error(result.error || "Unable to load company branding.");
@@ -126,7 +132,7 @@ export function DashboardSettingsProvider({ children }) {
       window.clearInterval(intervalId);
       window.removeEventListener("focus", loadCompanyBranding);
     };
-  }, []);
+  }, [access, accessLoading]);
 
   useEffect(() => {
     if (!access?.isAdmin) return;

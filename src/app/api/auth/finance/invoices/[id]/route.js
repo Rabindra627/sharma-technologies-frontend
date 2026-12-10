@@ -158,7 +158,7 @@ export async function PATCH(request, { params }) {
               ? { $set: { status: "paid" } }
               : {}),
           },
-          { new: true, session }
+          { returnDocument: "after", session }
         );
         if (!updatedInvoice) throw new Error("The document balance changed. Refresh and retry.");
 

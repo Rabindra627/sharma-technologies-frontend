@@ -82,7 +82,7 @@ export async function PATCH(request, { params }) {
     }
 
     const project = await Project.findByIdAndUpdate(id, data, {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
     }).select("+assignedUserIds");
 
