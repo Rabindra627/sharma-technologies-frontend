@@ -127,7 +127,7 @@ export default function Portfolio() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-60px" }}
             transition={{ duration: 0.55, delay: 0.12 }}
-            className="mx-auto mt-4 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8"
+            className="landing-section-subtitle mx-auto mt-4 max-w-2xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8"
           >
             {t("Explore our latest enterprise solutions, intelligent AI models, and modern user platforms.")}
           </motion.p>

@@ -147,7 +147,7 @@ export default function Services() {
           <h2 id="services-heading" className="mt-5 text-3xl font-extrabold tracking-tight text-slate-950 sm:text-4xl">
             {t("Build more. Spend smarter.")}
           </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
+          <p className="landing-section-subtitle mx-auto mt-4 max-w-2xl text-sm leading-6 text-slate-600 sm:text-base">
             {t("Special pricing for businesses and startups in Nepal, with a useful launch bonus included in every package.")}
           </p>
           <p className="mt-4 text-xs font-semibold tracking-wide text-slate-500">

@@ -144,7 +144,7 @@ export default function Contact() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6, delay: 0.2 }}
-            className="mt-4 text-base sm:text-lg text-slate-600 dark:text-slate-400 leading-relaxed font-normal"
+            className="landing-section-subtitle mt-4 text-slate-600 dark:text-slate-400 leading-relaxed font-normal"
           >
             {t("Have a product vision, enterprise software query, or custom technical requirement? Get in touch and let's build scaled digital solutions.")}
           </motion.p>

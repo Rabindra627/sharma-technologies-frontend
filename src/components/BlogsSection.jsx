@@ -133,7 +133,7 @@ export default function BlogsSection() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ delay: 0.2 }}
-            className="text-slate-500 mt-4 text-base md:text-lg leading-relaxed"
+            className="landing-section-subtitle text-slate-500 mt-4 text-base leading-relaxed"
           >
             {t("Explore hands-on guides, system architecture trends, AI pipelines, and digital transformation strategy.")}
           </motion.p>

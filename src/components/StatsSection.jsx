@@ -51,7 +51,7 @@ export default function StatsSection() {
           <h2 className="text-3xl md:text-3xl font-extrabold text-blue-500 mt-6 tracking-tight">
             {t("Trusted by Businesses Worldwide")}
           </h2>
-          <p className="mt-4 text-lg text-gray-600 dark:text-gray-400">
+          <p className="landing-section-subtitle mt-4 text-gray-600 dark:text-gray-400">
             {t("We turn bold ideas into scalable digital products with measurable impact and success.")}
           </p>
         </div>

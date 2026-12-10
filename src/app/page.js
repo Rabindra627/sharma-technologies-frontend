@@ -15,7 +15,7 @@ import SharmaChatWidget from "@/components/SharmaChatWidget";
 
 export default function Home(){
   return (
-    <div className="public-site">
+    <div className="public-site public-landing">
       <Navbar />
       <Hero />
       <Services />

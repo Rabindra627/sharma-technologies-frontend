@@ -120,7 +120,7 @@ export default function OurTeamPage() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, margin: "-50px" }}
             transition={{ duration: 0.6, delay: 0.1, ease: smoothEase }}
-            className="mt-5 text-base leading-7 text-slate-600 md:text-xl md:leading-8"
+            className="landing-section-subtitle mt-5 text-base leading-7 text-slate-600 md:text-xl md:leading-8"
           >
             {t("A dedicated group of software engineers, system architects, and digital strategists building high-performance solutions for global enterprises.")}
           </motion.p>

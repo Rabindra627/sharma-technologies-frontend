@@ -164,7 +164,7 @@ export default function TechTrack() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.5, delay: 0.2 }}
-            className="mt-4 text-base sm:text-lg text-slate-500 leading-relaxed max-w-2xl mx-auto font-normal"
+            className="landing-section-subtitle mt-4 text-base text-slate-500 leading-relaxed max-w-2xl mx-auto font-normal"
           >
             {t("A high-performance breakdown of modern frameworks, language engines, and database systems powering our enterprise builds.")}
           </motion.p>

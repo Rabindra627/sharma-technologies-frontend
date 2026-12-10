@@ -107,7 +107,7 @@ export default function Hero() {
           {/* Subheading Tagline Styling */}
           <motion.p
             variants={itemVariants}
-            className="-ml-3.5 border-l-2 border-cyan-400/50 pl-3 text-xs font-bold uppercase leading-relaxed tracking-[0.16em] text-cyan-200/90 sm:text-sm md:text-base"
+            className="hero-tagline -ml-3.5 border-l-2 border-cyan-400/50 pl-3 text-xs font-bold uppercase tracking-[0.12em] text-cyan-200/90"
           >
             {t("Custom Software • Web Engineering • Mobile Apps • Cloud Solutions")}
           </motion.p>
@@ -115,7 +115,7 @@ export default function Hero() {
           {/* Body Paragraph Description Styling */}
           <motion.p
             variants={itemVariants}
-            className="text-left text-base sm:text-lg md:text-xl text-blue-50/90 font-normal leading-relaxed text-balance tracking-normal max-w-xl"
+            className="hero-description max-w-xl text-left font-normal leading-relaxed tracking-normal text-blue-50/90 text-balance"
           >
             <strong className="font-semibold text-white">Sharma Technologies</strong>{t(" delivers enterprise-grade software platforms, full-stack web applications, mobile ecosystems, and cloud architecture built to drive operational performance and scale growth.")}
           </motion.p>
