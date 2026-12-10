@@ -10,6 +10,7 @@ import Blog from "@/models/Blog";
 import CareerApplication from "@/models/CareerApplication";
 import Client from "@/models/Client";
 import Contact from "@/models/Contact";
+import Department from "@/models/Department";
 import Employee from "@/models/Employee";
 import PayrollRecord from "@/models/PayrollRecord";
 import Project from "@/models/Project";
@@ -120,6 +121,7 @@ export async function GET(request) {
       totalBlogs,
       totalClients,
       totalEmployees,
+      totalDepartments,
       totalAttendanceRecords,
       totalPayrollRecords,
       budgetRows,
@@ -154,6 +156,9 @@ export async function GET(request) {
         : null,
       canAccess("employee-management")
         ? Employee.countDocuments({ status: { $ne: "inactive" } })
+        : null,
+      canAccess("employee-management")
+        ? Department.countDocuments(createdAtRange)
         : null,
       canAccess("payroll-attendance")
         ? AttendanceRecord.countDocuments({
@@ -313,6 +318,7 @@ export async function GET(request) {
     if (canAccess("blogs")) totals.totalBlogs = totalBlogs;
     if (canAccess("employee-management")) {
       totals.totalEmployees = totalEmployees;
+      totals.totalDepartments = totalDepartments;
     }
     if (canAccess("payroll-attendance")) {
       totals.totalAttendanceRecords = totalAttendanceRecords;

@@ -5,6 +5,7 @@ import { useDashboardTranslation } from "@/app/dashboard/DashboardSettingsContex
 import {
   Briefcase,
   CalendarCheck2,
+  Building2,
   FolderKanban,
   Mail,
   SquarePen,
@@ -63,6 +64,13 @@ export default function DashboardCards({ stats, modules = [], loading }) {
       count: stats?.totalEmployees,
       icon: Users,
       color: "from-indigo-500 to-violet-600",
+    },
+    {
+      title: "Departments",
+      module: "employee-management",
+      count: stats?.totalDepartments,
+      icon: Building2,
+      color: "from-fuchsia-500 to-violet-600",
     },
     {
       title: "Attendance Records",
