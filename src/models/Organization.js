@@ -90,6 +90,12 @@ const OrganizationSchema = new mongoose.Schema(
       maxlength: 2048,
       default: "",
     },
+    logoUrl: {
+      type: String,
+      trim: true,
+      maxlength: 2048,
+      default: "",
+    },
     active: {
       type: Boolean,
       default: true,

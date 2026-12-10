@@ -46,6 +46,7 @@ const EMPTY_FORM = {
   size: "",
   description: "",
   bannerUrl: "",
+  logoUrl: "",
   active: true,
   ownerUserId: "",
 };
@@ -190,6 +191,8 @@ export default function CompaniesPage() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [bannerFile, setBannerFile] = useState(null);
   const [bannerPreviewUrl, setBannerPreviewUrl] = useState("");
+  const [logoFile, setLogoFile] = useState(null);
+  const [logoPreviewUrl, setLogoPreviewUrl] = useState("");
 
   const loadCompanies = useCallback(async () => {
     const result = await requestCompanies();
@@ -228,8 +231,9 @@ export default function CompaniesPage() {
   useEffect(() => {
     return () => {
       if (bannerPreviewUrl) URL.revokeObjectURL(bannerPreviewUrl);
+      if (logoPreviewUrl) URL.revokeObjectURL(logoPreviewUrl);
     };
-  }, [bannerPreviewUrl]);
+  }, [bannerPreviewUrl, logoPreviewUrl]);
 
   const countryOptions = useMemo(
     () =>
@@ -344,6 +348,8 @@ export default function CompaniesPage() {
     setForm(EMPTY_FORM);
     setBannerFile(null);
     setBannerPreviewUrl("");
+    setLogoFile(null);
+    setLogoPreviewUrl("");
     setFormOpen(true);
   };
 
@@ -363,11 +369,14 @@ export default function CompaniesPage() {
       size: company.size || "",
       description: company.description || "",
       bannerUrl: company.bannerUrl || "",
+      logoUrl: company.logoUrl || "",
       active: company.active !== false,
       ownerUserId: String(company.ownerUserId?._id || company.ownerUserId || ""),
     });
     setBannerFile(null);
     setBannerPreviewUrl("");
+    setLogoFile(null);
+    setLogoPreviewUrl("");
     setFormOpen(true);
   };
 
@@ -405,6 +414,23 @@ export default function CompaniesPage() {
         );
         if (!bannerResult.success) throw new Error("Unable to update company banner.");
       }
+      if (companyId && logoFile) {
+        const logoData = new FormData();
+        logoData.append("logo", logoFile);
+        const logoResponse = await fetch(
+          `/api/auth/companies/${encodeURIComponent(companyId)}/logo`,
+          {
+            method: "POST",
+            credentials: "include",
+            body: logoData,
+          }
+        );
+        const logoResult = await readJson(
+          logoResponse,
+          "Unable to update company logo."
+        );
+        if (!logoResult.success) throw new Error("Unable to update company logo.");
+      }
       toast.success(t(result.message));
       setFormOpen(false);
       await loadCompanies();
@@ -419,6 +445,12 @@ export default function CompaniesPage() {
     const file = event.currentTarget.files?.[0] || null;
     setBannerFile(file);
     setBannerPreviewUrl(file ? URL.createObjectURL(file) : "");
+  };
+
+  const handleLogoChange = (event) => {
+    const file = event.currentTarget.files?.[0] || null;
+    setLogoFile(file);
+    setLogoPreviewUrl(file ? URL.createObjectURL(file) : "");
   };
 
   const removeBanner = async () => {
@@ -440,6 +472,28 @@ export default function CompaniesPage() {
       toast.success(t("Company banner removed."));
     } catch (error) {
       toast.error(t(error.message || "Unable to remove company banner."));
+    }
+  };
+
+  const removeLogo = async () => {
+    if (!editingId) {
+      setLogoFile(null);
+      setLogoPreviewUrl("");
+      setForm((current) => ({ ...current, logoUrl: "" }));
+      return;
+    }
+    try {
+      const response = await fetch(
+        `/api/auth/companies/${encodeURIComponent(editingId)}/logo`,
+        { method: "DELETE", credentials: "include" }
+      );
+      await readJson(response, "Unable to remove company logo.");
+      setLogoFile(null);
+      setLogoPreviewUrl("");
+      setForm((current) => ({ ...current, logoUrl: "" }));
+      toast.success(t("Company logo removed."));
+    } catch (error) {
+      toast.error(t(error.message || "Unable to remove company logo."));
     }
   };
 
@@ -661,8 +715,13 @@ export default function CompaniesPage() {
                       >
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-3">
-                            {company.bannerUrl ? (
-                              <div className="h-10 w-14 shrink-0 rounded-lg bg-cover bg-center" style={{ backgroundImage: `url("${company.bannerUrl}")` }} />
+                            {company.logoUrl ? (
+                              <div
+                                role="img"
+                                aria-label={`${company.name} ${t("logo")}`}
+                                className="h-10 w-10 shrink-0 rounded-lg bg-contain bg-center bg-no-repeat"
+                                style={{ backgroundImage: `url("${company.logoUrl}")` }}
+                              />
                             ) : (
                               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/50"><Building2 size={18} /></div>
                             )}
@@ -731,8 +790,53 @@ export default function CompaniesPage() {
                 </div>
                 <form onSubmit={handleSubmit} className="grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-3">
                   <div className="sm:col-span-2 lg:col-span-3">
+                    <div className="grid gap-3 sm:grid-cols-[180px_1fr]">
+                      <div>
+                        <span className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                          {t("Company logo")}
+                        </span>
+                        <div className="relative flex h-28 items-center justify-center overflow-hidden rounded-xl border border-dashed border-slate-300 bg-slate-50 dark:border-slate-700 dark:bg-slate-950">
+                          {logoPreviewUrl || form.logoUrl ? (
+                            <div
+                              role="img"
+                              aria-label={t("Company logo preview")}
+                              className="h-20 w-20 rounded-xl bg-contain bg-center bg-no-repeat"
+                              style={{
+                                backgroundImage: `url("${logoPreviewUrl || form.logoUrl}")`,
+                              }}
+                            />
+                          ) : (
+                            <div className="text-center text-slate-400">
+                              <Building2 size={28} className="mx-auto" />
+                              <p className="mt-1 text-[11px]">{t("No logo")}</p>
+                            </div>
+                          )}
+                          <label className="absolute bottom-2 right-2 cursor-pointer rounded-lg border border-slate-200 bg-white/95 px-2 py-1 text-[11px] font-semibold text-slate-700 shadow-sm transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200">
+                            {t(logoPreviewUrl || form.logoUrl ? "Change logo" : "Upload logo")}
+                            <input
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp"
+                              onChange={handleLogoChange}
+                              className="sr-only"
+                            />
+                          </label>
+                          {(logoPreviewUrl || form.logoUrl) && (
+                            <button
+                              type="button"
+                              onClick={removeLogo}
+                              className="absolute bottom-2 left-2 rounded-lg border border-red-200 bg-white/95 px-2 py-1 text-[11px] font-semibold text-red-600 shadow-sm transition hover:bg-red-50 dark:border-red-900/70 dark:bg-slate-900/95 dark:text-red-400"
+                            >
+                              {t("Remove")}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      <div>
+                        <span className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                          {t("Company banner")}
+                        </span>
                     <div
-                      className="relative flex h-36 items-center justify-center overflow-hidden rounded-xl border border-dashed border-slate-300 bg-slate-50 bg-cover bg-center dark:border-slate-700 dark:bg-slate-950"
+                      className="relative flex h-28 items-center justify-center overflow-hidden rounded-xl border border-dashed border-slate-300 bg-slate-50 bg-cover bg-center dark:border-slate-700 dark:bg-slate-950"
                       style={{
                         backgroundImage: bannerPreviewUrl || form.bannerUrl
                           ? `url("${bannerPreviewUrl || form.bannerUrl}")`
@@ -764,7 +868,9 @@ export default function CompaniesPage() {
                         </button>
                       )}
                     </div>
-                    <p className="mt-1 text-[11px] text-slate-500">{t("PNG, JPG, or WebP. Maximum 5 MB.")}</p>
+                      </div>
+                    </div>
+                    <p className="mt-1 text-[11px] text-slate-500">{t("PNG, JPG, or WebP. Maximum 5 MB for each image.")}</p>
                   </div>
                   {[
                     ["name", "Company name", true],
