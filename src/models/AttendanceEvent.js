@@ -65,7 +65,10 @@ AttendanceEventSchema.index(
   { organizationId: 1, qrSessionId: 1, employeeId: 1 },
   {
     unique: true,
-    partialFilterExpression: { outcome: "accepted" },
+    partialFilterExpression: {
+      outcome: "accepted",
+      qrSessionId: { $type: "objectId" },
+    },
   }
 );
 AttendanceEventSchema.index({ employeeId: 1, occurredAt: -1 });

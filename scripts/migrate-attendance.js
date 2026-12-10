@@ -204,6 +204,14 @@ for (const indexName of [
   }
 }
 
+try {
+  await attendanceEvents.dropIndex(
+    "organizationId_1_qrSessionId_1_employeeId_1"
+  );
+} catch (error) {
+  if (error?.codeName !== "IndexNotFound") throw error;
+}
+
 await Organization.createIndexes();
 await Employee.createIndexes();
 await AttendanceRecord.createIndexes();

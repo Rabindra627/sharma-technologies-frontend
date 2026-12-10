@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 import {
+  createPermanentAttendanceQr,
   getAttendancePolicy,
   issueAttendanceQr,
 } from "@/lib/attendance";
@@ -24,12 +25,19 @@ export async function GET(request) {
     );
     const url = new URL("/attendance/check-in", request.url);
     url.searchParams.set("token", token);
+    const permanentUrl = new URL("/attendance/check-in", request.url);
+    permanentUrl.searchParams.set(
+      "token",
+      createPermanentAttendanceQr(organization._id)
+    );
 
     return NextResponse.json(
       {
         success: true,
         data: {
           payload: url.toString(),
+          permanentPayload: permanentUrl.toString(),
+          companyName: organization.name,
           expiresAt,
           lifetimeSeconds: policy.qrLifetimeSeconds,
         },

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import QRCode from "qrcode";
-import { Clock3, QrCode, ShieldCheck } from "lucide-react";
+import { Clock3, Download, QrCode, ShieldCheck } from "lucide-react";
 import toast from "react-hot-toast";
 import RichTextEditor from "@/app/dashboard/RichTextEditor";
 import { getRichTextText } from "@/lib/richText";
@@ -36,11 +36,14 @@ function policyToForm(policy) {
 
 export default function AttendanceQrPanel({ t }) {
   const [qrImage, setQrImage] = useState("");
+  const [permanentPayload, setPermanentPayload] = useState("");
+  const [companyName, setCompanyName] = useState("");
   const [expiresAt, setExpiresAt] = useState(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [policy, setPolicy] = useState(EMPTY_POLICY);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
 
   const refreshQr = useCallback(async () => {
     try {
@@ -59,6 +62,8 @@ export default function AttendanceQrPanel({ t }) {
           errorCorrectionLevel: "M",
         })
       );
+      setPermanentPayload(result.data.permanentPayload);
+      setCompanyName(result.data.companyName);
       setExpiresAt(new Date(result.data.expiresAt));
     } catch (error) {
       toast.error(t(error.message || "Unable to generate attendance QR."));
@@ -98,6 +103,8 @@ export default function AttendanceQrPanel({ t }) {
             errorCorrectionLevel: "M",
           })
         );
+        setPermanentPayload(qr.permanentPayload);
+        setCompanyName(qr.companyName);
         setExpiresAt(new Date(qr.expiresAt));
         setPolicy(policyToForm(savedPolicy));
       })
@@ -173,6 +180,33 @@ export default function AttendanceQrPanel({ t }) {
     }
   };
 
+  const downloadPermanentQr = async () => {
+    setIsDownloading(true);
+    try {
+      const image = await QRCode.toDataURL(permanentPayload, {
+        width: 1024,
+        margin: 4,
+        errorCorrectionLevel: "H",
+      });
+      const companySlug =
+        companyName
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "") || "company";
+      const link = document.createElement("a");
+      link.href = image;
+      link.download = `${companySlug}-attendance-qr.png`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      toast.success(t("Company attendance QR downloaded."));
+    } catch (error) {
+      toast.error(t(error.message || "Unable to download attendance QR."));
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
   return (
     <section className="grid gap-5 lg:grid-cols-[minmax(280px,0.7fr)_minmax(0,1.3fr)]">
       <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
@@ -203,6 +237,23 @@ export default function AttendanceQrPanel({ t }) {
           <Clock3 size={15} aria-hidden="true" />
           {t("Refreshes in")} {secondsLeft}s
         </div>
+        <p className="mt-3 text-center text-sm font-medium text-slate-700 dark:text-slate-200">
+          {companyName}
+        </p>
+        <button
+          type="button"
+          onClick={downloadPermanentQr}
+          disabled={isLoading || !permanentPayload || isDownloading}
+          className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-300 dark:hover:bg-indigo-950"
+        >
+          <Download size={16} aria-hidden="true" />
+          {isDownloading
+            ? t("Preparing download...")
+            : t("Download permanent company QR")}
+        </button>
+        <p className="mt-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
+          {t("This company QR does not expire. Employees must sign in, and attendance security policies still apply.")}
+        </p>
       </div>
 
       <form

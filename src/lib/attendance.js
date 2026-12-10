@@ -5,6 +5,7 @@ import AttendanceQrSession from "@/models/AttendanceQrSession";
 import Employee from "@/models/Employee";
 
 const QR_VERSION = 1;
+const PERMANENT_QR_VERSION = 2;
 
 function qrSecret() {
   const secret = process.env.ATTENDANCE_QR_SECRET || process.env.JWT_SECRET;
@@ -51,9 +52,40 @@ export async function issueAttendanceQr(
   return { token, session, expiresAt };
 }
 
+export function createPermanentAttendanceQr(organizationId) {
+  const payload = [PERMANENT_QR_VERSION, organizationId.toString()].join(".");
+  return `${payload}.${sign(payload)}`;
+}
+
 export async function verifyAttendanceQr(token) {
   if (typeof token !== "string" || token.length > 512) return null;
   const pieces = token.split(".");
+
+  if (
+    pieces.length === 3 &&
+    pieces[0] === String(PERMANENT_QR_VERSION) &&
+    /^[a-f\d]{24}$/i.test(pieces[1])
+  ) {
+    const [version, organizationId, signature] = pieces;
+    const payload = pieces.slice(0, 2).join(".");
+    const expectedSignature = sign(payload);
+    const supplied = Buffer.from(signature);
+    const expected = Buffer.from(expectedSignature);
+    if (
+      supplied.length !== expected.length ||
+      !timingSafeEqual(supplied, expected)
+    ) {
+      return null;
+    }
+
+    return {
+      session: null,
+      organizationId,
+      expiresAt: null,
+      permanent: true,
+    };
+  }
+
   if (pieces.length !== 6) return null;
 
   const [version, organizationId, sessionId, issuedAt, expiresAt, signature] =

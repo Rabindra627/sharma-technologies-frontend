@@ -115,7 +115,7 @@ export async function POST(request) {
       await logDenied({
         organizationId: organization._id,
         employeeId: employee._id,
-        qrSessionId: verified.session._id,
+        qrSessionId: verified.session?._id,
         type: "check-in",
         reason: "QR token belongs to another company",
         ipHash,
@@ -133,7 +133,7 @@ export async function POST(request) {
       await logDenied({
         organizationId: organization._id,
         employeeId: employee._id,
-        qrSessionId: verified.session._id,
+        qrSessionId: verified.session?._id,
         type: "check-in",
         reason: "IP address is not allowed",
         ipHash,
@@ -151,7 +151,7 @@ export async function POST(request) {
       await logDenied({
         organizationId: organization._id,
         employeeId: employee._id,
-        qrSessionId: verified.session._id,
+        qrSessionId: verified.session?._id,
         type: "check-in",
         reason: "Location is required",
         ipHash,
@@ -176,7 +176,7 @@ export async function POST(request) {
       await logDenied({
         organizationId: organization._id,
         employeeId: employee._id,
-        qrSessionId: verified.session._id,
+        qrSessionId: verified.session?._id,
         type: "check-in",
         reason: "Location is outside the allowed radius",
         ipHash,
@@ -193,7 +193,7 @@ export async function POST(request) {
       if (employee.attendanceDevices.length) {
         await logDenied({
           employeeId: employee._id,
-          qrSessionId: verified.session._id,
+          qrSessionId: verified.session?._id,
           type: "check-in",
           reason: "Unrecognized device",
           ipHash,
@@ -269,7 +269,7 @@ export async function POST(request) {
               organizationId: organization._id,
               employeeId: employee._id,
               attendanceRecordId: recordId,
-              qrSessionId: verified.session._id,
+              qrSessionId: verified.session?._id,
               type: attendanceType,
               outcome: "accepted",
               occurredAt: now,
