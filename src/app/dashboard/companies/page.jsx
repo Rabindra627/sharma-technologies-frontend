@@ -5,6 +5,7 @@ import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
   Building2,
   CheckCircle2,
+  ImagePlus,
   Globe2,
   Mail,
   Pencil,
@@ -34,9 +35,39 @@ const EMPTY_FORM = {
   industry: "",
   size: "",
   description: "",
+  bannerUrl: "",
   active: true,
   ownerUserId: "",
 };
+
+const COUNTRY_OPTIONS = [
+  "Afghanistan",
+  "Australia",
+  "Bangladesh",
+  "Bhutan",
+  "Brazil",
+  "Canada",
+  "China",
+  "France",
+  "Germany",
+  "India",
+  "Indonesia",
+  "Japan",
+  "Malaysia",
+  "Nepal",
+  "Netherlands",
+  "New Zealand",
+  "Pakistan",
+  "Philippines",
+  "Singapore",
+  "South Africa",
+  "South Korea",
+  "Sri Lanka",
+  "Thailand",
+  "United Arab Emirates",
+  "United Kingdom",
+  "United States",
+];
 
 async function readJson(response, fallback) {
   const result = await response.json();
@@ -73,6 +104,8 @@ export default function CompaniesPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [bannerFile, setBannerFile] = useState(null);
+  const [bannerPreviewUrl, setBannerPreviewUrl] = useState("");
 
   const loadCompanies = useCallback(async () => {
     const result = await requestCompanies();
@@ -108,6 +141,12 @@ export default function CompaniesPage() {
     };
   }, [isAdmin, t]);
 
+  useEffect(() => {
+    return () => {
+      if (bannerPreviewUrl) URL.revokeObjectURL(bannerPreviewUrl);
+    };
+  }, [bannerPreviewUrl]);
+
   const visibleCompanies = useMemo(() => {
     const query = search.trim().toLowerCase();
     return companies.filter((company) => {
@@ -132,6 +171,8 @@ export default function CompaniesPage() {
   const openCreate = () => {
     setEditingId(null);
     setForm(EMPTY_FORM);
+    setBannerFile(null);
+    setBannerPreviewUrl("");
     setFormOpen(true);
   };
 
@@ -150,9 +191,12 @@ export default function CompaniesPage() {
       industry: company.industry || "",
       size: company.size || "",
       description: company.description || "",
+      bannerUrl: company.bannerUrl || "",
       active: company.active !== false,
       ownerUserId: String(company.ownerUserId?._id || company.ownerUserId || ""),
     });
+    setBannerFile(null);
+    setBannerPreviewUrl("");
     setFormOpen(true);
   };
 
@@ -172,6 +216,24 @@ export default function CompaniesPage() {
         }
       );
       const result = await readJson(response, "Unable to save company.");
+      const companyId = editingId || result.data?._id;
+      if (companyId && bannerFile) {
+        const bannerData = new FormData();
+        bannerData.append("banner", bannerFile);
+        const bannerResponse = await fetch(
+          `/api/auth/companies/${encodeURIComponent(companyId)}/banner`,
+          {
+            method: "POST",
+            credentials: "include",
+            body: bannerData,
+          }
+        );
+        const bannerResult = await readJson(
+          bannerResponse,
+          "Unable to update company banner."
+        );
+        if (!bannerResult.success) throw new Error("Unable to update company banner.");
+      }
       toast.success(t(result.message));
       setFormOpen(false);
       await loadCompanies();
@@ -179,6 +241,34 @@ export default function CompaniesPage() {
       toast.error(t(error.message || "Unable to save company."));
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleBannerChange = (event) => {
+    const file = event.currentTarget.files?.[0] || null;
+    setBannerFile(file);
+    setBannerPreviewUrl(file ? URL.createObjectURL(file) : "");
+  };
+
+  const removeBanner = async () => {
+    if (!editingId) {
+      setBannerFile(null);
+      setBannerPreviewUrl("");
+      setForm((current) => ({ ...current, bannerUrl: "" }));
+      return;
+    }
+    try {
+      const response = await fetch(
+        `/api/auth/companies/${encodeURIComponent(editingId)}/banner`,
+        { method: "DELETE", credentials: "include" }
+      );
+      await readJson(response, "Unable to remove company banner.");
+      setBannerFile(null);
+      setBannerPreviewUrl("");
+      setForm((current) => ({ ...current, bannerUrl: "" }));
+      toast.success(t("Company banner removed."));
+    } catch (error) {
+      toast.error(t(error.message || "Unable to remove company banner."));
     }
   };
 
@@ -325,6 +415,14 @@ export default function CompaniesPage() {
             <div className="grid gap-4 p-4 md:grid-cols-2 xl:grid-cols-3">
               {visibleCompanies.map((company) => (
                 <article key={company._id} className="rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
+                  {company.bannerUrl && (
+                    <div
+                      role="img"
+                      aria-label={`${company.name} ${t("banner")}`}
+                      className="mb-4 h-28 rounded-xl bg-cover bg-center"
+                      style={{ backgroundImage: `url("${company.bannerUrl}")` }}
+                    />
+                  )}
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
@@ -345,6 +443,11 @@ export default function CompaniesPage() {
                     {(company.city || company.country) && <div className="text-slate-500">{[company.city, company.country].filter(Boolean).join(", ")}</div>}
                     {company.ownerUserId?.name && <div className="text-slate-500">{t("Owner")}: {company.ownerUserId.name}</div>}
                   </dl>
+                  {company.description && (
+                    <p className="mt-3 line-clamp-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
+                      {company.description}
+                    </p>
+                  )}
                   {isAdmin && (
                     <div className="mt-4 flex items-center justify-end gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
                       <button onClick={() => toggleStatus(company)} className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
@@ -367,7 +470,7 @@ export default function CompaniesPage() {
         <AnimatePresence>
           {formOpen && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
-              <motion.div initial={{ opacity: 0, scale: 0.96, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96 }} className="max-h-[92dvh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-2xl dark:bg-slate-900">
+              <motion.div initial={{ opacity: 0, scale: 0.96, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96 }} className="max-h-[92dvh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-white shadow-2xl dark:bg-slate-900">
                 <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white/95 px-5 py-4 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
                   <div>
                     <h2 className="font-semibold">{t(editingId ? "Edit company" : "Add company")}</h2>
@@ -377,7 +480,43 @@ export default function CompaniesPage() {
                     <X size={18} />
                   </button>
                 </div>
-                <form onSubmit={handleSubmit} className="grid gap-4 p-5 sm:grid-cols-2">
+                <form onSubmit={handleSubmit} className="grid gap-3 p-5 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="sm:col-span-2 lg:col-span-3">
+                    <div
+                      className="relative flex h-36 items-center justify-center overflow-hidden rounded-xl border border-dashed border-slate-300 bg-slate-50 bg-cover bg-center dark:border-slate-700 dark:bg-slate-950"
+                      style={{
+                        backgroundImage: bannerPreviewUrl || form.bannerUrl
+                          ? `url("${bannerPreviewUrl || form.bannerUrl}")`
+                          : undefined,
+                      }}
+                    >
+                      {!bannerPreviewUrl && !form.bannerUrl && (
+                        <div className="text-center text-slate-500">
+                          <ImagePlus className="mx-auto mb-1" size={24} />
+                          <p className="text-xs font-medium">{t("Add company banner")}</p>
+                        </div>
+                      )}
+                      <label className="absolute bottom-2 right-2 cursor-pointer rounded-lg bg-white/95 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm dark:bg-slate-900/95 dark:text-slate-200">
+                        {t(bannerPreviewUrl || form.bannerUrl ? "Change banner" : "Upload banner")}
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          onChange={handleBannerChange}
+                          className="sr-only"
+                        />
+                      </label>
+                      {(bannerPreviewUrl || form.bannerUrl) && (
+                        <button
+                          type="button"
+                          onClick={removeBanner}
+                          className="absolute bottom-2 left-2 rounded-lg bg-white/95 px-3 py-1.5 text-xs font-semibold text-red-600 shadow-sm dark:bg-slate-900/95"
+                        >
+                          {t("Remove banner")}
+                        </button>
+                      )}
+                    </div>
+                    <p className="mt-1 text-[11px] text-slate-500">{t("PNG, JPG, or WebP. Maximum 5 MB.")}</p>
+                  </div>
                   {[
                     ["name", "Company name", true],
                     ["registrationNumber", "Registration number"],
@@ -385,21 +524,22 @@ export default function CompaniesPage() {
                     ["email", "Company email"],
                     ["phone", "Phone"],
                     ["website", "Website"],
-                    ["address", "Address", false, "sm:col-span-2"],
+                    ["address", "Address", false, "sm:col-span-2 lg:col-span-3"],
                     ["city", "City"],
-                    ["country", "Country"],
                     ["industry", "Industry"],
                   ].map(([field, label, required, span]) => (
                     <label key={field} className={span || ""}>
                       <span className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">{t(label)}{required && " *"}</span>
-                      <input
-                        value={form[field]}
-                        onChange={(event) => setForm((current) => ({ ...current, [field]: event.target.value }))}
-                        required={required}
-                        className={inputClass}
-                      />
+                      <input value={form[field]} onChange={(event) => setForm((current) => ({ ...current, [field]: event.target.value }))} required={required} className={inputClass} />
                     </label>
                   ))}
+                  <label>
+                    <span className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">{t("Country")}</span>
+                    <select value={form.country} onChange={(event) => setForm((current) => ({ ...current, country: event.target.value }))} className={inputClass}>
+                      <option value="">—</option>
+                      {COUNTRY_OPTIONS.map((country) => <option key={country} value={country}>{country}</option>)}
+                    </select>
+                  </label>
                   <label>
                     <span className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">{t("Company size")}</span>
                     <select value={form.size} onChange={(event) => setForm((current) => ({ ...current, size: event.target.value }))} className={inputClass}>
@@ -414,15 +554,15 @@ export default function CompaniesPage() {
                       {users.map((user) => <option key={user._id} value={user._id}>{user.name} ({user.email})</option>)}
                     </select>
                   </label>
-                  <label className="sm:col-span-2">
+                  <label className="sm:col-span-2 lg:col-span-3">
                     <span className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">{t("Description")}</span>
-                    <textarea value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} rows={4} className={inputClass} />
+                    <textarea value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} rows={3} className={inputClass} />
                   </label>
-                  <label className="flex items-center gap-2 text-sm sm:col-span-2">
+                  <label className="flex items-center gap-2 text-sm sm:col-span-2 lg:col-span-3">
                     <input type="checkbox" checked={form.active} onChange={(event) => setForm((current) => ({ ...current, active: event.target.checked }))} />
                     {t("Company is active")}
                   </label>
-                  <div className="flex justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-800 sm:col-span-2">
+                  <div className="flex justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-800 sm:col-span-2 lg:col-span-3">
                     <button type="button" onClick={() => setFormOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-slate-700">{t("Cancel")}</button>
                     <button type="submit" disabled={isSaving} className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
                       {isSaving ? t("Saving...") : t(editingId ? "Save changes" : "Create company")}

@@ -84,6 +84,12 @@ const OrganizationSchema = new mongoose.Schema(
       maxlength: 1000,
       default: "",
     },
+    bannerUrl: {
+      type: String,
+      trim: true,
+      maxlength: 2048,
+      default: "",
+    },
     active: {
       type: Boolean,
       default: true,
