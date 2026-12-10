@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { MotionConfig, motion } from "framer-motion";
-import { ShieldCheck, UserCheck, UserX, Users } from "lucide-react";
+import { ShieldCheck, UserCheck, UserPlus, UserX, Users } from "lucide-react";
 import {
   useDashboardAccess,
   useDashboardTranslation,
@@ -485,8 +485,10 @@ export default function ManageUsersPage() {
                 onClick={handleOpenCreateModal}
                 className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white shadow-[0_8px_20px_rgba(15,23,42,0.18)] transition-[background-color,box-shadow,transform] duration-200 ease-out hover:-translate-y-0.5 hover:bg-slate-800 hover:shadow-[0_10px_24px_rgba(15,23,42,0.25)] active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 motion-reduce:transition-none sm:flex-none dark:bg-slate-900 dark:hover:bg-slate-800"
               >
+                <UserPlus size={18} aria-hidden="true" />
                 <svg
-                  className="w-5 h-5"
+                  className="hidden"
+                  aria-hidden="true"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="2.5"
