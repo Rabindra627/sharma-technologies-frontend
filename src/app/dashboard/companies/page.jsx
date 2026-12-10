@@ -125,7 +125,7 @@ function CompanyDescriptionEditor({ value, onChange, t }) {
             onClick={() => runCommand(command)}
             title={t(label)}
             aria-label={t(label)}
-            className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-white"
+            className="rounded-lg p-2 text-slate-500 transition-colors duration-200 hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20 dark:text-slate-400 dark:hover:bg-blue-950/40 dark:hover:text-blue-300"
           >
             <Icon size={15} />
           </button>
@@ -497,6 +497,12 @@ export default function CompaniesPage() {
 
   const inputClass =
     "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-950";
+  const secondaryButtonClass =
+    "inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-600 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20 active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-blue-700 dark:hover:bg-blue-950/50 dark:hover:text-blue-300";
+  const primaryButtonClass =
+    "inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 transition-all duration-200 hover:-translate-y-0.5 hover:bg-blue-700 hover:shadow-blue-600/30 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/30 active:translate-y-0 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-blue-500 dark:text-white dark:shadow-blue-950/40 dark:hover:bg-blue-400";
+  const iconButtonClass =
+    "inline-flex items-center justify-center rounded-lg p-2 text-slate-500 transition-all duration-200 hover:-translate-y-0.5 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20 active:translate-y-0 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100";
 
   return (
     <MotionConfig reducedMotion="user">
@@ -519,7 +525,7 @@ export default function CompaniesPage() {
             <button
               onClick={refresh}
               disabled={isRefreshing}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-600 shadow-sm disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+              className={secondaryButtonClass}
             >
               <RefreshCw className={isRefreshing ? "animate-spin" : ""} size={16} />
               {t("Refresh")}
@@ -527,7 +533,7 @@ export default function CompaniesPage() {
             {isAdmin && (
               <button
                 onClick={openCreate}
-                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 hover:bg-blue-700"
+                className={primaryButtonClass}
               >
                 <Plus size={16} />
                 {t("Add company")}
@@ -608,7 +614,7 @@ export default function CompaniesPage() {
               <option value="all">{t("All industries")}</option>
               {industryOptions.map((industry) => <option key={industry} value={industry}>{industry}</option>)}
             </select>
-            <button type="button" onClick={clearFilters} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-blue-950/30">
+            <button type="button" onClick={clearFilters} className={secondaryButtonClass}>
               {t("Clear filters")}
             </button>
           </div>
@@ -635,7 +641,7 @@ export default function CompaniesPage() {
                         ["active", "Status"],
                       ].map(([field, label]) => (
                         <th key={field} className="px-4 py-3 font-semibold">
-                          <button type="button" onClick={() => sortBy(field)} className="inline-flex items-center gap-1.5 transition hover:text-blue-600">
+                          <button type="button" onClick={() => sortBy(field)} className="inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 transition-colors hover:bg-blue-50 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20 dark:hover:bg-blue-950/40 dark:hover:text-blue-300">
                             {t(label)}
                             <ArrowUpDown size={12} />
                           </button>
@@ -679,11 +685,11 @@ export default function CompaniesPage() {
                         <td className="px-4 py-3">
                           {isAdmin ? (
                             <div className="flex justify-end gap-1 opacity-70 transition-opacity group-hover:opacity-100">
-                              <button onClick={() => toggleStatus(company)} className="rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-600 hover:bg-white hover:text-blue-700 dark:text-slate-300 dark:hover:bg-slate-800">
+                              <button onClick={() => toggleStatus(company)} className={`${secondaryButtonClass} px-2 py-1.5 text-xs shadow-none`}>
                                 {t(company.active === false ? "Activate" : "Deactivate")}
                               </button>
-                              <button onClick={() => openEdit(company)} className="rounded-lg p-2 text-blue-600 hover:bg-white dark:hover:bg-slate-800" title={t("Edit company")}><Pencil size={15} /></button>
-                              <button onClick={() => deleteCompany(company)} className="rounded-lg p-2 text-red-600 hover:bg-white dark:hover:bg-slate-800" title={t("Delete company")}><Trash2 size={15} /></button>
+                              <button onClick={() => openEdit(company)} className={`${iconButtonClass} text-blue-600 dark:text-blue-400`} title={t("Edit company")}><Pencil size={15} /></button>
+                              <button onClick={() => deleteCompany(company)} className={`${iconButtonClass} text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/40 dark:hover:text-red-300`} title={t("Delete company")}><Trash2 size={15} /></button>
                             </div>
                           ) : (
                             <span className="block text-right text-xs text-slate-400">{t("View only")}</span>
@@ -701,9 +707,9 @@ export default function CompaniesPage() {
                   total: visibleCompanies.length,
                 })}</p>
                 <div className="flex items-center gap-2">
-                  <button type="button" disabled={safePage <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))} className="rounded-lg border border-slate-200 p-2 disabled:opacity-40 dark:border-slate-700" aria-label={t("Previous page")}><ChevronLeft size={15} /></button>
+                  <button type="button" disabled={safePage <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))} className={`${iconButtonClass} border border-slate-200 dark:border-slate-700`} aria-label={t("Previous page")}><ChevronLeft size={15} /></button>
                   <span>{t("Page")} {safePage} {t("of")} {totalPages}</span>
-                  <button type="button" disabled={safePage >= totalPages} onClick={() => setPage((current) => Math.min(totalPages, current + 1))} className="rounded-lg border border-slate-200 p-2 disabled:opacity-40 dark:border-slate-700" aria-label={t("Next page")}><ChevronRight size={15} /></button>
+                  <button type="button" disabled={safePage >= totalPages} onClick={() => setPage((current) => Math.min(totalPages, current + 1))} className={`${iconButtonClass} border border-slate-200 dark:border-slate-700`} aria-label={t("Next page")}><ChevronRight size={15} /></button>
                 </div>
               </div>
             </>
@@ -719,7 +725,7 @@ export default function CompaniesPage() {
                     <h2 className="font-semibold">{t(editingId ? "Edit company" : "Add company")}</h2>
                     <p className="text-xs text-slate-500">{t("Company profile details")}</p>
                   </div>
-                  <button onClick={() => setFormOpen(false)} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label={t("Close")}>
+                  <button onClick={() => setFormOpen(false)} className={iconButtonClass} aria-label={t("Close")}>
                     <X size={18} />
                   </button>
                 </div>
@@ -739,7 +745,7 @@ export default function CompaniesPage() {
                           <p className="text-xs font-medium">{t("Add company banner")}</p>
                         </div>
                       )}
-                      <label className="absolute bottom-2 right-2 cursor-pointer rounded-lg bg-white/95 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm dark:bg-slate-900/95 dark:text-slate-200">
+                      <label className="absolute bottom-2 right-2 cursor-pointer rounded-lg border border-slate-200 bg-white/95 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700 focus-within:ring-4 focus-within:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200 dark:hover:border-blue-700 dark:hover:bg-blue-950/50 dark:hover:text-blue-300">
                         {t(bannerPreviewUrl || form.bannerUrl ? "Change banner" : "Upload banner")}
                         <input
                           type="file"
@@ -752,7 +758,7 @@ export default function CompaniesPage() {
                         <button
                           type="button"
                           onClick={removeBanner}
-                          className="absolute bottom-2 left-2 rounded-lg bg-white/95 px-3 py-1.5 text-xs font-semibold text-red-600 shadow-sm dark:bg-slate-900/95"
+                          className="absolute bottom-2 left-2 rounded-lg border border-red-200 bg-white/95 px-3 py-1.5 text-xs font-semibold text-red-600 shadow-sm transition hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-500/20 dark:border-red-900/70 dark:bg-slate-900/95 dark:text-red-400 dark:hover:bg-red-950/40 dark:hover:text-red-300"
                         >
                           {t("Remove banner")}
                         </button>
@@ -812,8 +818,8 @@ export default function CompaniesPage() {
                     {t("Company is active")}
                   </label>
                   <div className="flex justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-800 sm:col-span-2 lg:col-span-3">
-                    <button type="button" onClick={() => setFormOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-slate-700">{t("Cancel")}</button>
-                    <button type="submit" disabled={isSaving} className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                    <button type="button" onClick={() => setFormOpen(false)} className={secondaryButtonClass}>{t("Cancel")}</button>
+                    <button type="submit" disabled={isSaving} className={primaryButtonClass}>
                       {isSaving ? t("Saving...") : t(editingId ? "Save changes" : "Create company")}
                     </button>
                   </div>
