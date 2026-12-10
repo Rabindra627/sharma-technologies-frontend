@@ -9,8 +9,25 @@ cp .env.example .env.local
 ```
 
 Set `MONGODB_URI` and `JWT_SECRET` before using authentication or database-backed
-features. Cloudinary and email settings are required only for uploads and contact
+features. Set a separate long random `ATTENDANCE_QR_SECRET` for signed attendance
+QR codes. Cloudinary and email settings are required only for uploads and contact
 email delivery.
+
+## QR Attendance
+
+The Payroll & Attendance dashboard displays a rotating signed QR code. Employees
+sign in at `/attendance/check-in`, where the server validates their account,
+device, network, location, QR expiry, and replay protection before recording a
+timestamped check-in or check-out.
+
+Run the database migration after deploying schema changes:
+
+```bash
+npm run migrate:attendance
+```
+
+The attendance scan endpoint requires MongoDB transactions, so use a replica set
+or managed MongoDB deployment that supports transactions.
 
 ## Finance Management
 

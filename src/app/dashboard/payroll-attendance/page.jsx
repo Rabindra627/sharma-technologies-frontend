@@ -22,6 +22,7 @@ import {
   useDashboardTranslation,
 } from "@/app/dashboard/DashboardSettingsContext";
 import { translateDashboardText } from "@/lib/dashboardTranslations";
+import AttendanceQrPanel from "@/app/dashboard/payroll-attendance/AttendanceQrPanel";
 
 const ATTENDANCE_STATUSES = [
   ["present", "Present"],
@@ -633,6 +634,7 @@ export default function PayrollAttendancePage() {
 
       {activeTab === "attendance" ? (
         <section className="space-y-5">
+          <AttendanceQrPanel t={t} />
           <motion.section
             aria-label={t("Attendance overview")}
             className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6"

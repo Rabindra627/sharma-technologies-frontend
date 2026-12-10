@@ -4,6 +4,7 @@ import { connectDB } from "@/lib/mongodb";
 import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 import Department from "@/models/Department";
 import Employee from "@/models/Employee";
+import User from "@/models/User";
 
 const VALID_STATUSES = ["active", "on-leave", "inactive"];
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -140,6 +141,12 @@ export async function PATCH(request, { params }) {
           );
         }
       }
+    }
+    if (Object.prototype.hasOwnProperty.call(updates, "email")) {
+      const user = await User.findOne({ email: updates.email })
+        .select("_id")
+        .lean();
+      updates.userId = user?._id || null;
     }
     const employee = await Employee.findByIdAndUpdate(
       id,

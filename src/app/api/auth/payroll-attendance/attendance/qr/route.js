@@ -1,0 +1,43 @@
+import { NextResponse } from "next/server";
+import { connectDB } from "@/lib/mongodb";
+import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
+import {
+  getAttendancePolicy,
+  issueAttendanceQr,
+} from "@/lib/attendance";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(request) {
+  try {
+    const access = await requireDashboardModule(request, "payroll-attendance");
+    if (access.response) return access.response;
+
+    await connectDB();
+    const policy = await getAttendancePolicy();
+    const { token, expiresAt } = await issueAttendanceQr(
+      access.user._id,
+      policy.qrLifetimeSeconds
+    );
+    const url = new URL("/attendance/check-in", request.url);
+    url.searchParams.set("token", token);
+
+    return NextResponse.json(
+      {
+        success: true,
+        data: {
+          payload: url.toString(),
+          expiresAt,
+          lifetimeSeconds: policy.qrLifetimeSeconds,
+        },
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  } catch (error) {
+    console.error("Failed to issue attendance QR:", error);
+    return NextResponse.json(
+      { success: false, error: "Failed to issue attendance QR." },
+      { status: 500 }
+    );
+  }
+}

@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/mongodb";
 import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 import Department from "@/models/Department";
 import Employee from "@/models/Employee";
+import User from "@/models/User";
 
 const VALID_STATUSES = ["active", "on-leave", "inactive"];
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -137,7 +138,13 @@ export async function POST(request) {
         { status: 400 }
       );
     }
-    const employee = await Employee.create(validation.data);
+    const user = await User.findOne({ email: validation.data.email })
+      .select("_id")
+      .lean();
+    const employee = await Employee.create({
+      ...validation.data,
+      userId: user?._id || null,
+    });
     return NextResponse.json(
       { success: true, data: employee, message: "Employee added successfully." },
       { status: 201 }

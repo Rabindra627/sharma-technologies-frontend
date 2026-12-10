@@ -33,6 +33,15 @@ const AttendanceRecordSchema = new mongoose.Schema(
       maxlength: 500,
       default: "",
     },
+    source: {
+      type: String,
+      enum: ["manual", "qr"],
+      default: "manual",
+    },
+    lastQrEventAt: {
+      type: Date,
+      default: null,
+    },
   },
   { timestamps: true, versionKey: false, collection: "attendance_records" }
 );
