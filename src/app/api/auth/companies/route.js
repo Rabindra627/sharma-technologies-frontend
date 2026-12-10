@@ -6,6 +6,7 @@ import {
   normalizeOrganizationName,
   organizationSlug,
 } from "@/lib/organizations";
+import { sanitizeRichText } from "@/lib/richText";
 import Organization from "@/models/Organization";
 import User from "@/models/User";
 
@@ -73,6 +74,9 @@ function validateCompany(body, { partial = false } = {}) {
   for (const field of ["registrationNumber", "taxId"]) {
     if (Object.hasOwn(data, field) && !data[field]) delete data[field];
   }
+  if (Object.hasOwn(data, "description")) {
+    data.description = sanitizeRichText(data.description);
+  }
   if (Object.hasOwn(body, "size")) {
     if (!COMPANY_SIZES.includes(body.size)) {
       return { error: "Choose a valid company size." };
@@ -134,7 +138,10 @@ export async function GET(request) {
 
     return NextResponse.json({
       success: true,
-      data: companies,
+      data: companies.map((company) => ({
+        ...company,
+        description: sanitizeRichText(company.description),
+      })),
       analytics: {
         totalCompanies: companies.length,
         activeCompanies: activeCount,

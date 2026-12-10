@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 import { normalizeOrganizationName, organizationSlug } from "@/lib/organizations";
+import { sanitizeRichText } from "@/lib/richText";
 import Organization from "@/models/Organization";
 import User from "@/models/User";
 
@@ -64,6 +65,9 @@ function validateUpdates(body) {
   for (const field of ["registrationNumber", "taxId"]) {
     if (Object.hasOwn(updates, field) && !updates[field]) {
       updates[field] = undefined;
+    }
+    if (Object.hasOwn(updates, "description")) {
+      updates.description = sanitizeRichText(updates.description);
     }
   }
   if (Object.hasOwn(body, "size")) {

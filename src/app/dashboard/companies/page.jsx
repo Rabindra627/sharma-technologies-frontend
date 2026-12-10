@@ -1,11 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
   Building2,
+  Bold,
   CheckCircle2,
+  Italic,
   ImagePlus,
+  List,
+  ListOrdered,
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
   Globe2,
   Mail,
   Pencil,
@@ -13,6 +20,7 @@ import {
   RefreshCw,
   Search,
   Trash2,
+  Underline,
   Users,
   X,
 } from "lucide-react";
@@ -68,6 +76,73 @@ const COUNTRY_OPTIONS = [
   "United Kingdom",
   "United States",
 ];
+
+const EDITOR_TOOLS = [
+  { command: "bold", label: "Bold", Icon: Bold },
+  { command: "italic", label: "Italic", Icon: Italic },
+  { command: "underline", label: "Underline", Icon: Underline },
+  { command: "insertUnorderedList", label: "Bulleted list", Icon: List },
+  { command: "insertOrderedList", label: "Numbered list", Icon: ListOrdered },
+  { command: "justifyLeft", label: "Align left", Icon: AlignLeft },
+  { command: "justifyCenter", label: "Align center", Icon: AlignCenter },
+  { command: "justifyRight", label: "Align right", Icon: AlignRight },
+];
+
+function CompanyDescriptionEditor({ value, onChange, t }) {
+  const editorRef = useRef(null);
+
+  useEffect(() => {
+    if (
+      editorRef.current &&
+      editorRef.current.innerHTML !== (value || "")
+    ) {
+      editorRef.current.innerHTML = value || "";
+    }
+  }, [value]);
+
+  const runCommand = (command) => {
+    editorRef.current?.focus();
+    document.execCommand(command, false);
+    onChange(editorRef.current?.innerHTML || "");
+  };
+
+  const handlePaste = (event) => {
+    event.preventDefault();
+    const text = event.clipboardData.getData("text/plain");
+    document.execCommand("insertText", false, text);
+  };
+
+  return (
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white focus-within:border-blue-500 focus-within:ring-4 focus-within:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-950">
+      <div className="flex flex-wrap gap-1 border-b border-slate-200 p-1.5 dark:border-slate-700">
+        {EDITOR_TOOLS.map(({ command, label, Icon }) => (
+          <button
+            key={command}
+            type="button"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => runCommand(command)}
+            title={t(label)}
+            aria-label={t(label)}
+            className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:hover:bg-slate-800 dark:hover:text-white"
+          >
+            <Icon size={15} />
+          </button>
+        ))}
+      </div>
+      <div
+        ref={editorRef}
+        contentEditable
+        suppressContentEditableWarning
+        role="textbox"
+        aria-multiline="true"
+        aria-label={t("Company description")}
+        onInput={(event) => onChange(event.currentTarget.innerHTML)}
+        onPaste={handlePaste}
+        className="min-h-28 max-h-52 overflow-y-auto px-3 py-2.5 text-sm outline-none [&_p]:my-1 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
+      />
+    </div>
+  );
+}
 
 async function readJson(response, fallback) {
   const result = await response.json();
@@ -444,9 +519,10 @@ export default function CompaniesPage() {
                     {company.ownerUserId?.name && <div className="text-slate-500">{t("Owner")}: {company.ownerUserId.name}</div>}
                   </dl>
                   {company.description && (
-                    <p className="mt-3 line-clamp-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
-                      {company.description}
-                    </p>
+                    <div
+                      className="mt-3 line-clamp-2 text-xs leading-5 text-slate-500 dark:text-slate-400 [&_p]:my-1 [&_ul]:list-disc [&_ul]:pl-4 [&_ol]:list-decimal [&_ol]:pl-4"
+                      dangerouslySetInnerHTML={{ __html: company.description }}
+                    />
                   )}
                   {isAdmin && (
                     <div className="mt-4 flex items-center justify-end gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
@@ -554,10 +630,16 @@ export default function CompaniesPage() {
                       {users.map((user) => <option key={user._id} value={user._id}>{user.name} ({user.email})</option>)}
                     </select>
                   </label>
-                  <label className="sm:col-span-2 lg:col-span-3">
+                  <div className="sm:col-span-2 lg:col-span-3">
                     <span className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">{t("Description")}</span>
-                    <textarea value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} rows={3} className={inputClass} />
-                  </label>
+                    <CompanyDescriptionEditor
+                      value={form.description}
+                      onChange={(description) =>
+                        setForm((current) => ({ ...current, description }))
+                      }
+                      t={t}
+                    />
+                  </div>
                   <label className="flex items-center gap-2 text-sm sm:col-span-2 lg:col-span-3">
                     <input type="checkbox" checked={form.active} onChange={(event) => setForm((current) => ({ ...current, active: event.target.checked }))} />
                     {t("Company is active")}
