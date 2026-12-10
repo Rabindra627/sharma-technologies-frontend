@@ -27,6 +27,11 @@ const UserSchema = new mongoose.Schema(
       maxlength: 160,
       default: "",
     },
+    organizationId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Organization",
+      default: null,
+    },
     location: {
       type: String,
       trim: true,

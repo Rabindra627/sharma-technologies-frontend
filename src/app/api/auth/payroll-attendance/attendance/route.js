@@ -4,6 +4,7 @@ import { connectDB } from "@/lib/mongodb";
 import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 import AttendanceRecord from "@/models/AttendanceRecord";
 import Employee from "@/models/Employee";
+import { getUserOrganization } from "@/lib/organizations";
 
 const VALID_STATUSES = ["present", "absent", "leave", "half-day", "remote"];
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -71,7 +72,9 @@ export async function GET(request) {
     }
 
     await connectDB();
+    const organization = await getUserOrganization(access.user);
     const filter = {
+      organizationId: organization._id,
       ...(date ? { date } : {}),
       ...(employeeId ? { employeeId: new mongoose.Types.ObjectId(employeeId) } : {}),
     };
@@ -145,7 +148,11 @@ export async function POST(request) {
     }
 
     await connectDB();
-    const employee = await Employee.findById(body.employeeId).select("_id");
+    const organization = await getUserOrganization(access.user);
+    const employee = await Employee.findOne({
+      _id: body.employeeId,
+      organizationId: organization._id,
+    }).select("_id");
     if (!employee) {
       return NextResponse.json(
         { success: false, error: "Employee not found." },
@@ -153,6 +160,7 @@ export async function POST(request) {
       );
     }
     const record = await AttendanceRecord.create({
+      organizationId: organization._id,
       employeeId: employee._id,
       ...validation.data,
     });

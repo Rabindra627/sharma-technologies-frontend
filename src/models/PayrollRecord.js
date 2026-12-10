@@ -2,6 +2,11 @@ import mongoose from "mongoose";
 
 const PayrollRecordSchema = new mongoose.Schema(
   {
+    organizationId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Organization",
+      required: true,
+    },
     employeeId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Employee",
@@ -43,6 +48,10 @@ const PayrollRecordSchema = new mongoose.Schema(
 );
 
 PayrollRecordSchema.index({ employeeId: 1, payPeriod: 1 }, { unique: true });
+PayrollRecordSchema.index(
+  { organizationId: 1, employeeId: 1, payPeriod: 1 },
+  { unique: true }
+);
 
 export default mongoose.models.PayrollRecord ||
   mongoose.model("PayrollRecord", PayrollRecordSchema);

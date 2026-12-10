@@ -5,6 +5,8 @@ import {
 } from "@/lib/blogImageUpload";
 import { getDashboardAccessFromToken } from "@/lib/dashboardModuleAuth";
 import User from "@/models/User";
+import Employee from "@/models/Employee";
+import { ensureOrganization } from "@/lib/organizations";
 
 const MAX_PROFILE_UPLOAD_REQUEST_BYTES = MAX_BLOG_IMAGE_BYTES + 512 * 1024;
 const notificationKeys = [
@@ -24,6 +26,7 @@ function serializeProfile(user) {
     phone: user.phone || "",
     role: user.role === "ADMIN" ? "Administrator" : user.role,
     organization: user.organization || "",
+    organizationId: user.organizationId || null,
     location: user.location || "",
     latitude: Number.isFinite(user.latitude) ? user.latitude : null,
     longitude: Number.isFinite(user.longitude) ? user.longitude : null,
@@ -51,7 +54,7 @@ async function getAuthenticatedUser(request) {
   }
 
   const user = await User.findById(access.user._id).select(
-    "name email phone role active avatarUrl organization location latitude longitude locationAccuracy bio preferences"
+    "name email phone role active avatarUrl organization organizationId location latitude longitude locationAccuracy bio preferences"
   );
 
   if (!user || user.active === false) {
@@ -220,7 +223,31 @@ export async function PATCH(request) {
     updates.name = `${firstName} ${lastName}`;
     updates.email = email;
     updates.phone = (body.phone ?? "").trim();
-    updates.organization = (body.organization ?? "").trim();
+    const organizationName = (body.organization ?? "").trim();
+    updates.organization = organizationName;
+    if (organizationName) {
+      const organization = await ensureOrganization(
+        organizationName,
+        result.user._id
+      );
+      if (
+        String(result.user.organizationId || "") !== String(organization._id) &&
+        (await Employee.exists({ userId: result.user._id }))
+      ) {
+        return Response.json(
+          {
+            error: "An employee account cannot be moved to another company.",
+          },
+          { status: 409 }
+        );
+      }
+      updates.organizationId = organization._id;
+    } else if (await Employee.exists({ userId: result.user._id })) {
+      return Response.json(
+        { error: "An employee account must remain assigned to a company." },
+        { status: 409 }
+      );
+    }
     updates.location = (body.location ?? "").trim();
     updates.bio = (body.bio ?? "").trim();
 

@@ -5,6 +5,7 @@ import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 import Department from "@/models/Department";
 import Employee from "@/models/Employee";
 import User from "@/models/User";
+import { getUserOrganization } from "@/lib/organizations";
 
 const VALID_STATUSES = ["active", "on-leave", "inactive"];
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -121,13 +122,23 @@ export async function PATCH(request, { params }) {
     }
 
     await connectDB();
+    const organization = await getUserOrganization(access.user);
+    const existingEmployee = await Employee.findOne({
+      _id: id,
+      organizationId: organization._id,
+    }).select("department");
+    if (!existingEmployee) {
+      return NextResponse.json(
+        { success: false, error: "Employee not found." },
+        { status: 404 }
+      );
+    }
     if (Object.prototype.hasOwnProperty.call(updates, "department")) {
       const activeDepartment = await Department.findOne({
         nameKey: updates.department.toLocaleLowerCase("en-US"),
         status: "active",
       }).select("_id");
       if (!activeDepartment) {
-        const existingEmployee = await Employee.findById(id).select("department");
         const isKeepingExistingDepartment =
           existingEmployee?.department?.toLocaleLowerCase("en-US") ===
           updates.department.toLocaleLowerCase("en-US");
@@ -146,10 +157,22 @@ export async function PATCH(request, { params }) {
       const user = await User.findOne({ email: updates.email })
         .select("_id")
         .lean();
+      if (
+        user &&
+        !(await User.exists({
+          _id: user._id,
+          organizationId: organization._id,
+        }))
+      ) {
+        return NextResponse.json(
+          { success: false, error: "This employee account belongs to another company." },
+          { status: 409 }
+        );
+      }
       updates.userId = user?._id || null;
     }
     const employee = await Employee.findByIdAndUpdate(
-      id,
+      { _id: id, organizationId: organization._id },
       { $set: updates },
       { new: true, runValidators: true }
     );

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 import { getAttendancePolicy, isValidIpRange } from "@/lib/attendance";
+import { getUserOrganization } from "@/lib/organizations";
 import AttendancePolicy from "@/models/AttendancePolicy";
 
 const VALID_TIME_ZONES = [
@@ -104,9 +105,10 @@ export async function GET(request) {
     const access = await requireDashboardModule(request, "payroll-attendance");
     if (access.response) return access.response;
     await connectDB();
+    const organization = await getUserOrganization(access.user);
     return NextResponse.json({
       success: true,
-      data: await getAttendancePolicy(),
+      data: await getAttendancePolicy(organization._id),
     });
   } catch (error) {
     console.error("Failed to load attendance policy:", error);
@@ -151,7 +153,8 @@ export async function PATCH(request) {
     }
 
     await connectDB();
-    const current = await getAttendancePolicy();
+    const organization = await getUserOrganization(access.user);
+    const current = await getAttendancePolicy(organization._id);
     const next = { ...current, ...validation.updates };
     if (
       next.locationRequired &&
@@ -172,7 +175,7 @@ export async function PATCH(request) {
       );
     }
     const policy = await AttendancePolicy.findOneAndUpdate(
-      { _id: "global" },
+      { organizationId: organization._id },
       { $set: validation.updates },
       { new: true, runValidators: true, upsert: true }
     ).lean();

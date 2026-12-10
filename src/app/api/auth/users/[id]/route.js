@@ -8,6 +8,8 @@ import { getSystemSettings } from "@/lib/systemSettings";
 import { SYSTEM_ROLES } from "@/lib/systemRoles";
 import AccountType from "@/models/AccountType";
 import Role from "@/models/Role";
+import Employee from "@/models/Employee";
+import { ensureOrganization } from "@/lib/organizations";
 
 export async function PUT(request, { params }) {
   const authorizationError = await requireDashboardAdmin(request);
@@ -24,7 +26,7 @@ export async function PUT(request, { params }) {
     const { id } = await params;
     await connectDB();
     const existingUser = await User.findById(id).select(
-      "role mfaEnabled roleIds accountTypeId"
+      "role mfaEnabled roleIds accountTypeId organizationId"
     );
     if (!existingUser) {
       return NextResponse.json({ message: "User not found" }, { status: 404 });
@@ -118,6 +120,51 @@ export async function PUT(request, { params }) {
         );
       }
       updateFields.accountTypeId = accountTypeId;
+    }
+    if (body.organization !== undefined) {
+      if (
+        typeof body.organization !== "string" ||
+        body.organization.trim().length > 160
+      ) {
+        return NextResponse.json(
+          { message: "Enter a valid organization name." },
+          { status: 400 }
+        );
+      }
+      const organizationName = body.organization.trim();
+      if (organizationName) {
+        const organization = await ensureOrganization(
+          organizationName,
+          existingUser._id
+        );
+        if (
+          String(existingUser.organizationId || "") !==
+            String(organization._id) &&
+          (await Employee.exists({ userId: existingUser._id }))
+        ) {
+          return NextResponse.json(
+            {
+              message:
+                "An employee account cannot be moved to another company.",
+            },
+            { status: 409 }
+          );
+        }
+        updateFields.organization = organization.name;
+        updateFields.organizationId = organization._id;
+      } else {
+        if (await Employee.exists({ userId: existingUser._id })) {
+          return NextResponse.json(
+            {
+              message:
+                "An employee account must remain assigned to a company.",
+            },
+            { status: 409 }
+          );
+        }
+        updateFields.organization = "";
+        updateFields.organizationId = null;
+      }
     }
     if (body.avatarUrl !== undefined) {
       if (typeof body.avatarUrl !== "string") {

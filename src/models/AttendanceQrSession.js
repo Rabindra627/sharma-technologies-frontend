@@ -17,6 +17,11 @@ const AttendanceQrSessionSchema = new mongoose.Schema(
       ref: "User",
       required: true,
     },
+    organizationId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Organization",
+      required: true,
+    },
     expiresAt: {
       type: Date,
       required: true,
@@ -29,6 +34,8 @@ const AttendanceQrSessionSchema = new mongoose.Schema(
   },
   { timestamps: true, versionKey: false, collection: "attendance_qr_sessions" }
 );
+
+AttendanceQrSessionSchema.index({ organizationId: 1, expiresAt: 1 });
 
 export default mongoose.models.AttendanceQrSession ||
   mongoose.model("AttendanceQrSession", AttendanceQrSessionSchema);

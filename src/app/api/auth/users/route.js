@@ -9,6 +9,7 @@ import { getSystemSettings } from "@/lib/systemSettings";
 import AccountType from "@/models/AccountType";
 import Role from "@/models/Role";
 import User from "@/models/User";
+import { ensureOrganization } from "@/lib/organizations";
 
 export async function GET(request) {
   const access = await getDashboardAccessFromToken(
@@ -26,11 +27,16 @@ export async function GET(request) {
 
   try {
     await connectDB();
+    const organizationFilter = access.isAdmin
+      ? {}
+      : access.user.organizationId
+        ? { organizationId: access.user.organizationId }
+        : { _id: access.user._id };
     const includeAnalytics =
       new URL(request.url).searchParams.get("includeAnalytics") === "true";
     const usersQuery = access.isAdmin
       ? User.find({}).select("-password")
-      : User.find({})
+      : User.find(organizationFilter)
           .select("name email role active avatarUrl createdAt")
           .lean();
     if (!includeAnalytics) {
@@ -40,6 +46,9 @@ export async function GET(request) {
     const [users, analyticsRows] = await Promise.all([
       usersQuery,
       User.aggregate([
+        ...(Object.keys(organizationFilter).length
+          ? [{ $match: organizationFilter }]
+          : []),
         {
           $group: {
             _id: null,
@@ -107,6 +116,8 @@ export async function POST(request) {
   const role = body?.role || "USER";
   const requestedRoleIds = body?.roleIds === undefined ? [] : body.roleIds;
   const requestedAccountTypeId = body?.accountTypeId ?? "";
+  const organizationName =
+    typeof body?.organization === "string" ? body.organization.trim() : "";
 
   if (
     name.length < 2 ||
@@ -191,6 +202,10 @@ export async function POST(request) {
       );
     }
 
+    const organization = organizationName
+      ? await ensureOrganization(organizationName, null)
+      : null;
+
     const newUser = await User.create({
       name,
       email,
@@ -198,6 +213,8 @@ export async function POST(request) {
       role,
       roleIds,
       accountTypeId,
+      organization: organization?.name || "",
+      organizationId: organization?._id || null,
       active: typeof body.active === "boolean" ? body.active : true,
       avatarUrl: typeof body.avatarUrl === "string" ? body.avatarUrl : undefined,
     });

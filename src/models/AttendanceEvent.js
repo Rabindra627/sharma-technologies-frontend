@@ -2,6 +2,11 @@ import mongoose from "mongoose";
 
 const AttendanceEventSchema = new mongoose.Schema(
   {
+    organizationId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Organization",
+      required: true,
+    },
     employeeId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Employee",
@@ -57,13 +62,14 @@ const AttendanceEventSchema = new mongoose.Schema(
 );
 
 AttendanceEventSchema.index(
-  { qrSessionId: 1, employeeId: 1 },
+  { organizationId: 1, qrSessionId: 1, employeeId: 1 },
   {
     unique: true,
     partialFilterExpression: { outcome: "accepted" },
   }
 );
 AttendanceEventSchema.index({ employeeId: 1, occurredAt: -1 });
+AttendanceEventSchema.index({ organizationId: 1, occurredAt: -1 });
 
 export default mongoose.models.AttendanceEvent ||
   mongoose.model("AttendanceEvent", AttendanceEventSchema);

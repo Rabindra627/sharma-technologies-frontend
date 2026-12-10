@@ -5,6 +5,7 @@ import {
   getAttendancePolicy,
   issueAttendanceQr,
 } from "@/lib/attendance";
+import { getUserOrganization } from "@/lib/organizations";
 
 export const dynamic = "force-dynamic";
 
@@ -14,9 +15,11 @@ export async function GET(request) {
     if (access.response) return access.response;
 
     await connectDB();
-    const policy = await getAttendancePolicy();
+    const organization = await getUserOrganization(access.user);
+    const policy = await getAttendancePolicy(organization._id);
     const { token, expiresAt } = await issueAttendanceQr(
       access.user._id,
+      organization._id,
       policy.qrLifetimeSeconds
     );
     const url = new URL("/attendance/check-in", request.url);

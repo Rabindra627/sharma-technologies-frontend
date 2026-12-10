@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 import Employee from "@/models/Employee";
+import { getUserOrganization } from "@/lib/organizations";
 
 export async function GET(request) {
   try {
@@ -9,7 +10,8 @@ export async function GET(request) {
     if (access.response) return access.response;
 
     await connectDB();
-    const employees = await Employee.find()
+    const organization = await getUserOrganization(access.user);
+    const employees = await Employee.find({ organizationId: organization._id })
       .select("_id employeeCode fullName department status")
       .sort({ fullName: 1 })
       .lean();

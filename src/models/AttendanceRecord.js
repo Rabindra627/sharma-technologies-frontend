@@ -2,6 +2,11 @@ import mongoose from "mongoose";
 
 const AttendanceRecordSchema = new mongoose.Schema(
   {
+    organizationId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Organization",
+      required: true,
+    },
     employeeId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Employee",
@@ -47,6 +52,10 @@ const AttendanceRecordSchema = new mongoose.Schema(
 );
 
 AttendanceRecordSchema.index({ employeeId: 1, date: 1 }, { unique: true });
+AttendanceRecordSchema.index(
+  { organizationId: 1, employeeId: 1, date: 1 },
+  { unique: true }
+);
 
 export default mongoose.models.AttendanceRecord ||
   mongoose.model("AttendanceRecord", AttendanceRecordSchema);

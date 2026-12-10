@@ -31,6 +31,7 @@ function normalizeUser(user, roles, accountTypes) {
     _id: user._id || user.id,
     name: user.name || "Unknown User",
     email: user.email || "",
+    organization: user.organization || "",
     role: user.role || "USER",
     roleIds,
     customRoles: roles.filter((role) => roleIds.includes(String(role._id))),
@@ -80,6 +81,7 @@ export default function ManageUsersPage() {
   const [formData, setFormData] = useState({
     name: "",
     email: "",
+    organization: "",
     password: "",
     avatarUrl: "",
     role: "USER",
@@ -231,6 +233,7 @@ export default function ManageUsersPage() {
     setFormData({
       name: "",
       email: "",
+      organization: "",
       password: "",
       avatarUrl: "",
       role: "USER",
@@ -247,6 +250,7 @@ export default function ManageUsersPage() {
     setFormData({
       name: user.name,
       email: user.email,
+      organization: user.organization || "",
       password: "",
       avatarUrl: user.avatarUrl || "",
       role: user.role,
@@ -995,6 +999,21 @@ export default function ManageUsersPage() {
                   placeholder="name@company.com"
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-transparent text-sm focus:outline-none focus:border-blue-500 dark:border-slate-800 dark:bg-slate-950"
                   required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
+                  {t("Company")}
+                </label>
+                <input
+                  type="text"
+                  name="organization"
+                  value={formData.organization}
+                  onChange={handleInputChange}
+                  placeholder={t("Company name")}
+                  maxLength={160}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-transparent text-sm focus:outline-none focus:border-blue-500 dark:border-slate-800 dark:bg-slate-950"
                 />
               </div>
 

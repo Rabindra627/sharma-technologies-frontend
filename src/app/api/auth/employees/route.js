@@ -4,6 +4,7 @@ import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 import Department from "@/models/Department";
 import Employee from "@/models/Employee";
 import User from "@/models/User";
+import { getUserOrganization } from "@/lib/organizations";
 
 const VALID_STATUSES = ["active", "on-leave", "inactive"];
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -88,9 +89,13 @@ export async function GET(request) {
     if (access.response) return access.response;
 
     await connectDB();
+    const organization = await getUserOrganization(access.user);
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status");
-    const filter = VALID_STATUSES.includes(status) ? { status } : {};
+    const filter = {
+      organizationId: organization._id,
+      ...(VALID_STATUSES.includes(status) ? { status } : {}),
+    };
     const employees = await Employee.find(filter).sort({ fullName: 1 }).lean();
     return NextResponse.json({ success: true, data: employees });
   } catch (error) {
@@ -125,6 +130,7 @@ export async function POST(request) {
     }
 
     await connectDB();
+    const organization = await getUserOrganization(access.user);
     const department = await Department.findOne({
       nameKey: validation.data.department.toLocaleLowerCase("en-US"),
       status: "active",
@@ -141,9 +147,22 @@ export async function POST(request) {
     const user = await User.findOne({ email: validation.data.email })
       .select("_id")
       .lean();
+    if (user) {
+      const linkedUser = await User.findOne({
+        _id: user._id,
+        organizationId: organization._id,
+      }).select("_id");
+      if (!linkedUser) {
+        return NextResponse.json(
+          { success: false, error: "This employee account belongs to another company." },
+          { status: 409 }
+        );
+      }
+    }
     const employee = await Employee.create({
       ...validation.data,
       userId: user?._id || null,
+      organizationId: organization._id,
     });
     return NextResponse.json(
       { success: true, data: employee, message: "Employee added successfully." },

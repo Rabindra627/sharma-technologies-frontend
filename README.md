@@ -20,6 +20,11 @@ sign in at `/attendance/check-in`, where the server validates their account,
 device, network, location, QR expiry, and replay protection before recording a
 timestamped check-in or check-out.
 
+Each company is stored as an organization tenant. Employees, attendance records,
+payroll records, QR sessions, policies, and audit events are isolated by
+`organizationId`. Assign the company in User Management or the profile before
+creating employees or generating a QR code.
+
 Run the database migration after deploying schema changes:
 
 ```bash

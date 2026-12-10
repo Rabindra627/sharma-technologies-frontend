@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { connectDB } from "@/lib/mongodb";
 import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 import PayrollRecord from "@/models/PayrollRecord";
+import { getUserOrganization } from "@/lib/organizations";
 
 function parseAmount(value) {
   const amount = typeof value === "number" || typeof value === "string"
@@ -43,7 +44,11 @@ export async function PATCH(request, { params }) {
     }
 
     await connectDB();
-    const payroll = await PayrollRecord.findById(id);
+    const organization = await getUserOrganization(access.user);
+    const payroll = await PayrollRecord.findOne({
+      _id: id,
+      organizationId: organization._id,
+    });
     if (!payroll) {
       return NextResponse.json(
         { success: false, error: "Payroll record not found." },

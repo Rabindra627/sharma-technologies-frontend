@@ -2,9 +2,10 @@ import mongoose from "mongoose";
 
 const AttendancePolicySchema = new mongoose.Schema(
   {
-    _id: {
-      type: String,
-      default: "global",
+    organizationId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Organization",
+      required: true,
     },
     locationRequired: {
       type: Boolean,
@@ -54,6 +55,8 @@ const AttendancePolicySchema = new mongoose.Schema(
   },
   { timestamps: true, versionKey: false, collection: "attendance_policies" }
 );
+
+AttendancePolicySchema.index({ organizationId: 1 }, { unique: true });
 
 export default mongoose.models.AttendancePolicy ||
   mongoose.model("AttendancePolicy", AttendancePolicySchema);

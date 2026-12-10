@@ -22,12 +22,17 @@ export function hashAttendanceValue(value) {
   return createHash("sha256").update(String(value)).digest("hex");
 }
 
-export async function issueAttendanceQr(issuedBy, lifetimeSeconds) {
+export async function issueAttendanceQr(
+  issuedBy,
+  organizationId,
+  lifetimeSeconds
+) {
   const now = Date.now();
   const sessionId = randomUUID();
   const expiresAt = new Date(now + lifetimeSeconds * 1000);
   const payload = [
     QR_VERSION,
+    organizationId.toString(),
     sessionId,
     Math.floor(now / 1000),
     Math.floor(expiresAt.getTime() / 1000),
@@ -39,6 +44,7 @@ export async function issueAttendanceQr(issuedBy, lifetimeSeconds) {
     sessionId,
     tokenHash,
     issuedBy,
+    organizationId,
     expiresAt,
   });
 
@@ -48,10 +54,11 @@ export async function issueAttendanceQr(issuedBy, lifetimeSeconds) {
 export async function verifyAttendanceQr(token) {
   if (typeof token !== "string" || token.length > 512) return null;
   const pieces = token.split(".");
-  if (pieces.length !== 5) return null;
+  if (pieces.length !== 6) return null;
 
-  const [version, sessionId, issuedAt, expiresAt, signature] = pieces;
-  const payload = pieces.slice(0, 4).join(".");
+  const [version, organizationId, sessionId, issuedAt, expiresAt, signature] =
+    pieces;
+  const payload = pieces.slice(0, 5).join(".");
   const expectedSignature = sign(payload);
   const supplied = Buffer.from(signature);
   const expected = Buffer.from(expectedSignature);
@@ -75,6 +82,7 @@ export async function verifyAttendanceQr(token) {
   }
 
   const session = await AttendanceQrSession.findOne({
+    organizationId,
     sessionId,
     tokenHash: hashAttendanceValue(token),
     revokedAt: null,
@@ -82,25 +90,31 @@ export async function verifyAttendanceQr(token) {
   }).lean();
   if (!session) return null;
 
-  return { session, expiresAt: new Date(expiresAtSeconds * 1000) };
+  return {
+    session,
+    organizationId,
+    expiresAt: new Date(expiresAtSeconds * 1000),
+  };
 }
 
-export async function getAttendancePolicy() {
+export async function getAttendancePolicy(organizationId) {
   return AttendancePolicy.findOneAndUpdate(
-    { _id: "global" },
-    { $setOnInsert: { _id: "global" } },
+    { organizationId },
+    { $setOnInsert: { organizationId } },
     { upsert: true, new: true, setDefaultsOnInsert: true }
   ).lean();
 }
 
-export async function getEmployeeForUser(user) {
-  let employee = await Employee.findOne({ userId: user._id }).select(
-    "+attendanceDevices"
-  );
+export async function getEmployeeForUser(user, organizationId) {
+  let employee = await Employee.findOne({
+    userId: user._id,
+    organizationId,
+  }).select("+attendanceDevices");
   if (!employee) {
-    employee = await Employee.findOne({ email: user.email }).select(
-      "+attendanceDevices"
-    );
+    employee = await Employee.findOne({
+      email: user.email,
+      organizationId,
+    }).select("+attendanceDevices");
     if (employee) {
       employee.userId = user._id;
       await employee.save();

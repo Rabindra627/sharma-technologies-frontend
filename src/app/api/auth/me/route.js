@@ -39,6 +39,8 @@ export async function GET(request) {
         email: access.user.email,
         phone: access.user.phone || "",
         role: access.user.role,
+        organization: access.user.organization || "",
+        organizationId: access.user.organizationId || null,
         isAdmin: access.isAdmin,
         modules: access.modules,
         moduleNavigation,

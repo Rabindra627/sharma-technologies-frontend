@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { connectDB } from "@/lib/mongodb";
 import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 import AttendanceRecord from "@/models/AttendanceRecord";
+import { getUserOrganization } from "@/lib/organizations";
 
 const VALID_STATUSES = ["present", "absent", "leave", "half-day", "remote"];
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -93,8 +94,9 @@ export async function PATCH(request, { params }) {
     }
 
     await connectDB();
+    const organization = await getUserOrganization(access.user);
     const record = await AttendanceRecord.findByIdAndUpdate(
-      id,
+      { _id: id, organizationId: organization._id },
       { $set: updates },
       { new: true, runValidators: true }
     ).populate("employeeId", "employeeCode fullName department");

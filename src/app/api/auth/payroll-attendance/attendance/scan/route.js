@@ -12,6 +12,7 @@ import {
   ipMatchesRange,
   verifyAttendanceQr,
 } from "@/lib/attendance";
+import { getUserOrganization } from "@/lib/organizations";
 import AttendanceEvent from "@/models/AttendanceEvent";
 import AttendanceRecord from "@/models/AttendanceRecord";
 
@@ -20,6 +21,7 @@ function denyResponse(error, status = 403) {
 }
 
 async function logDenied({
+  organizationId,
   employeeId,
   qrSessionId,
   type,
@@ -29,6 +31,7 @@ async function logDenied({
   location,
 }) {
   await AttendanceEvent.create({
+    organizationId,
     employeeId,
     qrSessionId,
     type,
@@ -68,12 +71,16 @@ export async function POST(request) {
     }
 
     await connectDB();
-    const employee = await getEmployeeForUser(access.user);
+    const organization = await getUserOrganization(access.user);
+    const employee = await getEmployeeForUser(
+      access.user,
+      organization._id
+    );
     if (!employee || employee.status !== "active") {
       return denyResponse("Your account is not linked to an active employee.", 403);
     }
 
-    const policy = await getAttendancePolicy();
+    const policy = await getAttendancePolicy(organization._id);
     const now = new Date();
     const ip = getRequestIp(request);
     const ipHash = hashAttendanceValue(ip);
@@ -94,6 +101,7 @@ export async function POST(request) {
     const verified = await verifyAttendanceQr(body.token);
     if (!verified) {
       await logDenied({
+        organizationId: organization._id,
         employeeId: employee._id,
         type: "check-in",
         reason: "QR token is invalid or expired",
@@ -103,6 +111,19 @@ export async function POST(request) {
       });
       return denyResponse("This QR code is invalid or has expired.", 409);
     }
+    if (String(verified.organizationId) !== String(organization._id)) {
+      await logDenied({
+        organizationId: organization._id,
+        employeeId: employee._id,
+        qrSessionId: verified.session._id,
+        type: "check-in",
+        reason: "QR token belongs to another company",
+        ipHash,
+        deviceHash,
+        location,
+      });
+      return denyResponse("This QR code belongs to another company.", 403);
+    }
 
     if (
       policy.ipRestrictionEnabled &&
@@ -110,6 +131,7 @@ export async function POST(request) {
         !policy.allowedIpRanges.some((range) => ipMatchesRange(ip, range)))
     ) {
       await logDenied({
+        organizationId: organization._id,
         employeeId: employee._id,
         qrSessionId: verified.session._id,
         type: "check-in",
@@ -127,6 +149,7 @@ export async function POST(request) {
         !Number.isFinite(location.longitude))
     ) {
       await logDenied({
+        organizationId: organization._id,
         employeeId: employee._id,
         qrSessionId: verified.session._id,
         type: "check-in",
@@ -151,6 +174,7 @@ export async function POST(request) {
       ) > policy.radiusMeters
     ) {
       await logDenied({
+        organizationId: organization._id,
         employeeId: employee._id,
         qrSessionId: verified.session._id,
         type: "check-in",
@@ -189,6 +213,7 @@ export async function POST(request) {
     try {
       await mongoSession.withTransaction(async () => {
         const existing = await AttendanceRecord.findOne({
+          organizationId: organization._id,
           employeeId: employee._id,
           date,
         }).session(mongoSession);
@@ -202,22 +227,32 @@ export async function POST(request) {
         const update = attendanceType === "check-in"
           ? {
               $set: {
+                organizationId: organization._id,
                 status: "present",
                 checkIn: time,
                 source: "qr",
                 lastQrEventAt: now,
               },
-              $setOnInsert: { employeeId: employee._id, date },
+              $setOnInsert: {
+                organizationId: organization._id,
+                employeeId: employee._id,
+                date,
+              },
             }
           : {
               $set: {
+                organizationId: organization._id,
                 checkOut: time,
                 source: "qr",
                 lastQrEventAt: now,
               },
             };
         const record = await AttendanceRecord.findOneAndUpdate(
-          { employeeId: employee._id, date },
+          {
+            organizationId: organization._id,
+            employeeId: employee._id,
+            date,
+          },
           update,
           {
             upsert: true,
@@ -231,6 +266,7 @@ export async function POST(request) {
         await AttendanceEvent.create(
           [
             {
+              organizationId: organization._id,
               employeeId: employee._id,
               attendanceRecordId: recordId,
               qrSessionId: verified.session._id,

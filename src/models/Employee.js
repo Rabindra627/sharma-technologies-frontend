@@ -55,6 +55,11 @@ const EmployeeSchema = new mongoose.Schema(
       ref: "User",
       default: null,
     },
+    organizationId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Organization",
+      required: true,
+    },
     attendanceDevices: {
       type: [String],
       default: [],
@@ -66,6 +71,8 @@ const EmployeeSchema = new mongoose.Schema(
 
 EmployeeSchema.index({ employeeCode: 1 }, { unique: true });
 EmployeeSchema.index({ email: 1 }, { unique: true });
+EmployeeSchema.index({ organizationId: 1, employeeCode: 1 }, { unique: true });
+EmployeeSchema.index({ organizationId: 1, email: 1 }, { unique: true });
 EmployeeSchema.index(
   { userId: 1 },
   { unique: true, partialFilterExpression: { userId: { $type: "objectId" } } }

@@ -4,6 +4,7 @@ import { connectDB } from "@/lib/mongodb";
 import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 import Employee from "@/models/Employee";
 import PayrollRecord from "@/models/PayrollRecord";
+import { getUserOrganization } from "@/lib/organizations";
 
 const PAY_PERIOD_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -40,7 +41,9 @@ export async function GET(request) {
     }
 
     await connectDB();
+    const organization = await getUserOrganization(access.user);
     const filter = {
+      organizationId: organization._id,
       ...(payPeriod ? { payPeriod } : {}),
       ...(employeeId ? { employeeId: new mongoose.Types.ObjectId(employeeId) } : {}),
     };
@@ -127,7 +130,11 @@ export async function POST(request) {
     }
 
     await connectDB();
-    const employee = await Employee.findById(body.employeeId).select("_id");
+    const organization = await getUserOrganization(access.user);
+    const employee = await Employee.findOne({
+      _id: body.employeeId,
+      organizationId: organization._id,
+    }).select("_id");
     if (!employee) {
       return NextResponse.json(
         { success: false, error: "Employee not found." },
@@ -135,6 +142,7 @@ export async function POST(request) {
       );
     }
     const payroll = await PayrollRecord.create({
+      organizationId: organization._id,
       employeeId: employee._id,
       payPeriod: body.payPeriod,
       grossAmount,

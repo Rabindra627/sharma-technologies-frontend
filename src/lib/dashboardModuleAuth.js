@@ -27,7 +27,9 @@ export async function getDashboardAccessFromToken(token) {
   await connectDB();
   const availableModules = await getActiveDashboardModules();
   const user = await User.findById(payload.userId)
-    .select("name email phone role active roleIds accountTypeId")
+    .select(
+      "name email phone role active roleIds accountTypeId organization organizationId"
+    )
     .lean();
   if (!user || user.active === false) return { error: "unauthenticated" };
 
