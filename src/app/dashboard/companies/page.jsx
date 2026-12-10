@@ -3,9 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
+  ArrowUpDown,
   Building2,
   Bold,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Italic,
   ImagePlus,
   List,
@@ -13,8 +16,7 @@ import {
   AlignCenter,
   AlignLeft,
   AlignRight,
-  Globe2,
-  Mail,
+  MapPin,
   Pencil,
   Plus,
   RefreshCw,
@@ -173,6 +175,13 @@ export default function CompaniesPage() {
   const [users, setUsers] = useState([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [countryFilter, setCountryFilter] = useState("all");
+  const [industryFilter, setIndustryFilter] = useState("all");
+  const [activeMetric, setActiveMetric] = useState("all");
+  const [sortField, setSortField] = useState("name");
+  const [sortDirection, setSortDirection] = useState("asc");
+  const [page, setPage] = useState(1);
+  const pageSize = 8;
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -222,12 +231,34 @@ export default function CompaniesPage() {
     };
   }, [bannerPreviewUrl]);
 
-  const visibleCompanies = useMemo(() => {
+  const countryOptions = useMemo(
+    () =>
+      [...new Set(companies.map((company) => company.country).filter(Boolean))]
+        .sort((left, right) => left.localeCompare(right)),
+    [companies]
+  );
+  const industryOptions = useMemo(
+    () =>
+      [...new Set(companies.map((company) => company.industry).filter(Boolean))]
+        .sort((left, right) => left.localeCompare(right)),
+    [companies]
+  );
+
+  const filteredCompanies = useMemo(() => {
     const query = search.trim().toLowerCase();
     return companies.filter((company) => {
       const matchesStatus =
         statusFilter === "all" ||
         (statusFilter === "active" ? company.active !== false : company.active === false);
+      const matchesMetric =
+        activeMetric === "all" ||
+        (activeMetric === "active"
+          ? company.active !== false
+          : company.active === false);
+      const matchesCountry =
+        countryFilter === "all" || company.country === countryFilter;
+      const matchesIndustry =
+        industryFilter === "all" || company.industry === industryFilter;
       const matchesSearch =
         !query ||
         [
@@ -239,9 +270,74 @@ export default function CompaniesPage() {
           company.country,
           company.industry,
         ].some((value) => String(value || "").toLowerCase().includes(query));
-      return matchesStatus && matchesSearch;
+      return (
+        matchesStatus &&
+        matchesMetric &&
+        matchesCountry &&
+        matchesIndustry &&
+        matchesSearch
+      );
     });
-  }, [companies, search, statusFilter]);
+  }, [
+    activeMetric,
+    companies,
+    countryFilter,
+    industryFilter,
+    search,
+    statusFilter,
+  ]);
+
+  const visibleCompanies = useMemo(
+    () =>
+      [...filteredCompanies].sort((left, right) => {
+        const getSortValue = (company) =>
+          sortField === "ownerUserId"
+            ? company.ownerUserId?.name || ""
+            : sortField === "active"
+              ? company.active === false
+                ? "inactive"
+                : "active"
+              : company[sortField] || "";
+        const leftValue = String(getSortValue(left)).toLowerCase();
+        const rightValue = String(getSortValue(right)).toLowerCase();
+        if (leftValue === rightValue) return 0;
+        return sortDirection === "asc"
+          ? leftValue.localeCompare(rightValue)
+          : rightValue.localeCompare(leftValue);
+      }),
+    [filteredCompanies, sortDirection, sortField]
+  );
+
+  const totalPages = Math.max(1, Math.ceil(visibleCompanies.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const paginatedCompanies = visibleCompanies.slice(
+    (safePage - 1) * pageSize,
+    safePage * pageSize
+  );
+
+  const selectMetric = (metric) => {
+    setActiveMetric((current) => (current === metric ? "all" : metric));
+    setPage(1);
+  };
+
+  const sortBy = (field) => {
+    if (sortField === field) {
+      setSortDirection((current) => (current === "asc" ? "desc" : "asc"));
+      return;
+    }
+    setSortField(field);
+    setSortDirection("asc");
+    setPage(1);
+  };
+
+  const clearFilters = () => {
+    setSearch("");
+    setStatusFilter("all");
+    setCountryFilter("all");
+    setIndustryFilter("all");
+    setActiveMetric("all");
+    setPage(1);
+  };
 
   const openCreate = () => {
     setEditingId(null);
@@ -442,40 +538,79 @@ export default function CompaniesPage() {
 
         <section className="grid gap-3 sm:grid-cols-3">
           {[
-            [t("Total companies"), analytics.totalCompanies, Building2, "text-blue-600"],
-            [t("Active companies"), analytics.activeCompanies, CheckCircle2, "text-emerald-600"],
-            [t("Inactive companies"), analytics.inactiveCompanies, Users, "text-slate-500"],
-          ].map(([label, value, Icon, color]) => (
-            <div key={label} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{label}</p>
-                <Icon className={color} size={18} />
-              </div>
-              <p className="mt-2 text-2xl font-bold">{value}</p>
-            </div>
-          ))}
+            ["all", t("Total companies"), analytics.totalCompanies, Building2, "blue"],
+            ["active", t("Active companies"), analytics.activeCompanies, CheckCircle2, "emerald"],
+            ["inactive", t("Inactive companies"), analytics.inactiveCompanies, Users, "slate"],
+          ].map(([metric, label, value, Icon, color]) => {
+            const selected = activeMetric === metric;
+            return (
+              <motion.button
+                key={metric}
+                type="button"
+                onClick={() => selectMetric(metric)}
+                whileHover={{ y: -4, scale: 1.01 }}
+                whileTap={{ scale: 0.98 }}
+                transition={{ type: "spring", stiffness: 320, damping: 22 }}
+                className={`group relative overflow-hidden rounded-2xl border p-4 text-left shadow-sm transition-colors duration-300 ${
+                  selected
+                    ? "border-blue-300 bg-blue-50/70 ring-4 ring-blue-500/10 dark:border-blue-700 dark:bg-blue-950/30"
+                    : "border-slate-200 bg-white hover:border-blue-200 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900 dark:hover:border-blue-900"
+                }`}
+              >
+                <span className={`absolute -right-8 -top-10 h-24 w-24 rounded-full blur-2xl transition-opacity duration-300 ${
+                  selected ? "opacity-30" : "opacity-0 group-hover:opacity-20"
+                } ${color === "emerald" ? "bg-emerald-400" : color === "slate" ? "bg-slate-400" : "bg-blue-400"}`} />
+                <div className="relative flex items-center justify-between">
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{label}</p>
+                  <span className={`rounded-xl p-2 transition-transform duration-300 group-hover:rotate-3 group-hover:scale-110 ${
+                    color === "emerald"
+                      ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50"
+                      : color === "slate"
+                        ? "bg-slate-100 text-slate-600 dark:bg-slate-800"
+                        : "bg-blue-50 text-blue-600 dark:bg-blue-950/50"
+                  }`}>
+                    <Icon size={18} />
+                  </span>
+                </div>
+                <p className="relative mt-2 text-2xl font-bold">{value}</p>
+                <p className="relative mt-1 text-[11px] text-slate-400">
+                  {selected ? t("Showing in table") : t("Click to filter")}
+                </p>
+              </motion.button>
+            );
+          })}
         </section>
 
-        <section className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex flex-col gap-3 border-b border-slate-200 p-4 dark:border-slate-800 sm:flex-row">
-            <label className="relative flex-1">
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="grid gap-3 border-b border-slate-200 p-4 dark:border-slate-800 sm:grid-cols-2 xl:grid-cols-[minmax(220px,1fr)_180px_180px_180px_auto]">
+            <label className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
               <input
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
                 placeholder={t("Search companies...")}
                 className={`${inputClass} pl-9`}
               />
             </label>
-            <select
-              value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value)}
-              className={`${inputClass} sm:w-44`}
-            >
+            <select value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setPage(1); }} className={inputClass} aria-label={t("Filter by status")}>
               <option value="all">{t("All statuses")}</option>
               <option value="active">{t("Active")}</option>
               <option value="inactive">{t("Inactive")}</option>
             </select>
+            <select value={countryFilter} onChange={(event) => { setCountryFilter(event.target.value); setPage(1); }} className={inputClass} aria-label={t("Filter by country")}>
+              <option value="all">{t("All countries")}</option>
+              {countryOptions.map((country) => <option key={country} value={country}>{country}</option>)}
+            </select>
+            <select value={industryFilter} onChange={(event) => { setIndustryFilter(event.target.value); setPage(1); }} className={inputClass} aria-label={t("Filter by industry")}>
+              <option value="all">{t("All industries")}</option>
+              {industryOptions.map((industry) => <option key={industry} value={industry}>{industry}</option>)}
+            </select>
+            <button type="button" onClick={clearFilters} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-blue-950/30">
+              {t("Clear filters")}
+            </button>
           </div>
 
           {isLoading ? (
@@ -487,59 +622,91 @@ export default function CompaniesPage() {
               <p className="mt-1 text-sm text-slate-500">{t("Add a company or adjust your filters.")}</p>
             </div>
           ) : (
-            <div className="grid gap-4 p-4 md:grid-cols-2 xl:grid-cols-3">
-              {visibleCompanies.map((company) => (
-                <article key={company._id} className="rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
-                  {company.bannerUrl && (
-                    <div
-                      role="img"
-                      aria-label={`${company.name} ${t("banner")}`}
-                      className="mb-4 h-28 rounded-xl bg-cover bg-center"
-                      style={{ backgroundImage: `url("${company.bannerUrl}")` }}
-                    />
-                  )}
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
-                        <Building2 size={20} />
-                      </div>
-                      <div className="min-w-0">
-                        <h2 className="truncate font-semibold">{company.name}</h2>
-                        <p className="truncate text-xs text-slate-500">{company.industry || t("Industry not provided")}</p>
-                      </div>
-                    </div>
-                    <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${company.active === false ? "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300" : "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"}`}>
-                      {t(company.active === false ? "Inactive" : "Active")}
-                    </span>
-                  </div>
-                  <dl className="mt-4 space-y-2 text-xs">
-                    {company.email && <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300"><Mail size={13} /><span className="truncate">{company.email}</span></div>}
-                    {company.website && <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300"><Globe2 size={13} /><span className="truncate">{company.website}</span></div>}
-                    {(company.city || company.country) && <div className="text-slate-500">{[company.city, company.country].filter(Boolean).join(", ")}</div>}
-                    {company.ownerUserId?.name && <div className="text-slate-500">{t("Owner")}: {company.ownerUserId.name}</div>}
-                  </dl>
-                  {company.description && (
-                    <div
-                      className="mt-3 line-clamp-2 text-xs leading-5 text-slate-500 dark:text-slate-400 [&_p]:my-1 [&_ul]:list-disc [&_ul]:pl-4 [&_ol]:list-decimal [&_ol]:pl-4"
-                      dangerouslySetInnerHTML={{ __html: company.description }}
-                    />
-                  )}
-                  {isAdmin && (
-                    <div className="mt-4 flex items-center justify-end gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-                      <button onClick={() => toggleStatus(company)} className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
-                        {t(company.active === false ? "Activate" : "Deactivate")}
-                      </button>
-                      <button onClick={() => openEdit(company)} className="rounded-lg p-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40" title={t("Edit company")}>
-                        <Pencil size={15} />
-                      </button>
-                      <button onClick={() => deleteCompany(company)} className="rounded-lg p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40" title={t("Delete company")}>
-                        <Trash2 size={15} />
-                      </button>
-                    </div>
-                  )}
-                </article>
-              ))}
-            </div>
+            <>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[900px] text-left text-sm">
+                  <thead className="bg-slate-50/80 text-[11px] uppercase tracking-wider text-slate-500 dark:bg-slate-950/50 dark:text-slate-400">
+                    <tr>
+                      {[
+                        ["name", "Company"],
+                        ["country", "Country"],
+                        ["industry", "Industry"],
+                        ["ownerUserId", "Owner"],
+                        ["active", "Status"],
+                      ].map(([field, label]) => (
+                        <th key={field} className="px-4 py-3 font-semibold">
+                          <button type="button" onClick={() => sortBy(field)} className="inline-flex items-center gap-1.5 transition hover:text-blue-600">
+                            {t(label)}
+                            <ArrowUpDown size={12} />
+                          </button>
+                        </th>
+                      ))}
+                      <th className="px-4 py-3 text-right font-semibold">{t("Actions")}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {paginatedCompanies.map((company, index) => (
+                      <motion.tr
+                        key={company._id}
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: Math.min(index * 0.035, 0.25) }}
+                        className="group transition-colors duration-200 hover:bg-blue-50/60 dark:hover:bg-blue-950/20"
+                      >
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-3">
+                            {company.bannerUrl ? (
+                              <div className="h-10 w-14 shrink-0 rounded-lg bg-cover bg-center" style={{ backgroundImage: `url("${company.bannerUrl}")` }} />
+                            ) : (
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/50"><Building2 size={18} /></div>
+                            )}
+                            <div className="min-w-0">
+                              <p className="max-w-[240px] truncate font-semibold text-slate-900 dark:text-slate-100">{company.name}</p>
+                              <p className="truncate text-xs text-slate-500">{company.email || company.website || t("No contact details")}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
+                          {company.country ? <span className="inline-flex items-center gap-1.5"><MapPin size={13} />{company.country}</span> : "—"}
+                        </td>
+                        <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{company.industry || "—"}</td>
+                        <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{company.ownerUserId?.name || "—"}</td>
+                        <td className="px-4 py-3">
+                          <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${company.active === false ? "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300" : "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"}`}>
+                            {t(company.active === false ? "Inactive" : "Active")}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          {isAdmin ? (
+                            <div className="flex justify-end gap-1 opacity-70 transition-opacity group-hover:opacity-100">
+                              <button onClick={() => toggleStatus(company)} className="rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-600 hover:bg-white hover:text-blue-700 dark:text-slate-300 dark:hover:bg-slate-800">
+                                {t(company.active === false ? "Activate" : "Deactivate")}
+                              </button>
+                              <button onClick={() => openEdit(company)} className="rounded-lg p-2 text-blue-600 hover:bg-white dark:hover:bg-slate-800" title={t("Edit company")}><Pencil size={15} /></button>
+                              <button onClick={() => deleteCompany(company)} className="rounded-lg p-2 text-red-600 hover:bg-white dark:hover:bg-slate-800" title={t("Delete company")}><Trash2 size={15} /></button>
+                            </div>
+                          ) : (
+                            <span className="block text-right text-xs text-slate-400">{t("View only")}</span>
+                          )}
+                        </td>
+                      </motion.tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-xs text-slate-500 dark:border-slate-800">
+                <p>{t("Showing {start} to {end} of {total} companies", {
+                  start: visibleCompanies.length ? (safePage - 1) * pageSize + 1 : 0,
+                  end: Math.min(safePage * pageSize, visibleCompanies.length),
+                  total: visibleCompanies.length,
+                })}</p>
+                <div className="flex items-center gap-2">
+                  <button type="button" disabled={safePage <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))} className="rounded-lg border border-slate-200 p-2 disabled:opacity-40 dark:border-slate-700" aria-label={t("Previous page")}><ChevronLeft size={15} /></button>
+                  <span>{t("Page")} {safePage} {t("of")} {totalPages}</span>
+                  <button type="button" disabled={safePage >= totalPages} onClick={() => setPage((current) => Math.min(totalPages, current + 1))} className="rounded-lg border border-slate-200 p-2 disabled:opacity-40 dark:border-slate-700" aria-label={t("Next page")}><ChevronRight size={15} /></button>
+                </div>
+              </div>
+            </>
           )}
         </section>
 
