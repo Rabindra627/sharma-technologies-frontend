@@ -83,7 +83,7 @@ export default function Hero() {
           variants={containerVariants}
           initial="hidden"
           animate="visible"
-          className="lg:col-span-7 flex flex-col items-center lg:items-start text-center lg:text-left space-y-5 sm:space-y-6 max-w-2xl mx-auto lg:mx-0"
+          className="w-full lg:col-span-7 flex flex-col items-start text-left space-y-5 sm:space-y-6 max-w-2xl mx-auto lg:mx-0"
         >
           {/* Eyebrow Pill Badge */}
           <motion.div variants={itemVariants}>
@@ -96,7 +96,7 @@ export default function Hero() {
           {/* Main Title / Heading Styling */}
           <motion.h1
             variants={itemVariants}
-            className="text-3xl sm:text-3xl md:text-3xl lg:text-[2rem] font-black tracking-tight leading-[1.1] text-white drop-shadow-sm"
+            className="hero-heading w-full max-w-[20ch] font-black tracking-tight text-white drop-shadow-sm"
           >
             {t("Grow Your Business With")}{" "}
             <span className="block sm:inline mt-1 sm:mt-0 font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-white via-cyan-100 to-cyan-300 drop-shadow-[0_4px_16px_rgba(34,211,238,0.25)]">
@@ -107,7 +107,7 @@ export default function Hero() {
           {/* Subheading Tagline Styling */}
           <motion.p
             variants={itemVariants}
-            className="text-xs sm:text-sm md:text-base font-bold tracking-[0.2em] uppercase text-cyan-200/90 leading-relaxed border-l-0 lg:border-l-2 border-cyan-400/50 lg:pl-3"
+            className="-ml-3.5 border-l-2 border-cyan-400/50 pl-3 text-xs font-bold uppercase leading-relaxed tracking-[0.16em] text-cyan-200/90 sm:text-sm md:text-base"
           >
             {t("Custom Software • Web Engineering • Mobile Apps • Cloud Solutions")}
           </motion.p>
@@ -115,13 +115,13 @@ export default function Hero() {
           {/* Body Paragraph Description Styling */}
           <motion.p
             variants={itemVariants}
-            className="text-base sm:text-lg md:text-xl text-blue-50/90 font-normal leading-relaxed text-balance lg:text-left tracking-normal max-w-xl"
+            className="text-left text-base sm:text-lg md:text-xl text-blue-50/90 font-normal leading-relaxed text-balance tracking-normal max-w-xl"
           >
             <strong className="font-semibold text-white">Sharma Technologies</strong>{t(" delivers enterprise-grade software platforms, full-stack web applications, mobile ecosystems, and cloud architecture built to drive operational performance and scale growth.")}
           </motion.p>
 
           {/* CTA Button */}
-          <motion.div variants={itemVariants} className="pt-3 flex flex-wrap gap-4 justify-center lg:justify-start">
+          <motion.div variants={itemVariants} className="pt-3 flex flex-wrap gap-4 justify-start">
             <button
               onClick={(e) => handleScrollClick(e, "services")}
               className="group flex items-center gap-3 bg-white text-blue-900 px-8 py-4 rounded-full font-extrabold text-sm sm:text-base tracking-wide shadow-2xl shadow-indigo-950/40 hover:bg-cyan-300 hover:text-slate-900 transition-all duration-300 outline-none active:scale-[0.98]"
