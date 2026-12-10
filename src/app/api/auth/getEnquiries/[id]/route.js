@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 import { connectDB } from "@/lib/mongodb";
+import { getRichTextText, sanitizeRichText } from "@/lib/richText";
 import Contact from "@/models/Contact";
 
 const LEAD_STAGES = ["Unread", "In Progress", "Resolved"];
@@ -77,11 +78,29 @@ export async function PATCH(request, { params }) {
         { status: 422 }
       );
     }
-    if (updates.message !== undefined && (!updates.message || updates.message.length > 10000)) {
-      return NextResponse.json(
-        { success: false, error: "Lead message must be between 1 and 10000 characters." },
-        { status: 422 }
-      );
+    if (updates.message !== undefined) {
+      if (updates.message.length > 50_000) {
+        return NextResponse.json(
+          { success: false, error: "Lead message formatting is too large." },
+          { status: 422 }
+        );
+      }
+
+      const plainMessage = getRichTextText(updates.message).trim();
+      const sanitizedMessage = sanitizeRichText(updates.message);
+      if (!plainMessage || plainMessage.length > 10_000) {
+        return NextResponse.json(
+          { success: false, error: "Lead message must be between 1 and 10000 characters." },
+          { status: 422 }
+        );
+      }
+      if (sanitizedMessage.length > 50_000) {
+        return NextResponse.json(
+          { success: false, error: "Lead message formatting is too large." },
+          { status: 422 }
+        );
+      }
+      updates.message = sanitizedMessage;
     }
     if (body.stage !== undefined) {
       if (!LEAD_STAGES.includes(body.stage)) {
@@ -135,7 +154,10 @@ export async function PATCH(request, { params }) {
 
     return NextResponse.json({
       success: true,
-      data: lead,
+      data: {
+        ...lead.toObject(),
+        message: sanitizeRichText(lead.message || ""),
+      },
       message: "Lead updated successfully.",
     });
   } catch (error) {

@@ -35,6 +35,7 @@ export default function RichTextEditor({
   ariaLabel,
   labelledBy,
   placeholder,
+  required = false,
   includeAlignment = false,
 }) {
   const editorRef = useRef(null);
@@ -96,12 +97,13 @@ export default function RichTextEditor({
           suppressContentEditableWarning
           role="textbox"
           aria-multiline="true"
+          aria-required={required}
           aria-label={ariaLabel}
           aria-labelledby={labelledBy}
           aria-placeholder={placeholder}
           onInput={(event) => onChange(event.currentTarget.innerHTML)}
           onPaste={handlePaste}
-          className="min-h-28 max-h-52 overflow-y-auto px-3 py-2.5 text-sm outline-none [&_p]:my-1 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
+          className="min-h-28 max-h-52 resize-y overflow-y-auto px-3 py-2.5 text-sm outline-none [&_p]:my-1 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
         />
       </div>
     </div>

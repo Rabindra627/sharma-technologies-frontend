@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
+import { sanitizeRichText } from "@/lib/richText";
 import Contact from "@/models/Contact"; // Adjust import path to match your project
 
 async function dbConnect() {
@@ -64,7 +65,10 @@ export async function GET(request) {
     return NextResponse.json({
       success: true,
       count: allEnquiries.length,
-      data: allEnquiries,
+      data: allEnquiries.map((enquiry) => ({
+        ...enquiry.toObject(),
+        message: sanitizeRichText(enquiry.message || ""),
+      })),
       analytics: analyticsRows[0] || {
         total: 0,
         unread: 0,

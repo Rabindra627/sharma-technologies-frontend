@@ -17,7 +17,9 @@ import {
   useDashboardTranslation,
 } from "@/app/dashboard/DashboardSettingsContext";
 import { translateDashboardText } from "@/lib/dashboardTranslations";
+import { getRichTextText, sanitizeRichText } from "@/lib/richText";
 import RecordAssignmentEditor from "@/app/dashboard/RecordAssignmentEditor";
+import RichTextEditor from "@/app/dashboard/RichTextEditor";
 import useDashboardUsers from "@/app/dashboard/useDashboardUsers";
 
 const EMPTY_ENQUIRY_ANALYTICS = {
@@ -97,7 +99,7 @@ export default function EnquiriesPage() {
         priority: item.priority || "Medium",
         stage: item.stage || "Unread",
         archived: Boolean(item.archived),
-        message: item.message || "No content provided.",
+        message: sanitizeRichText(item.message || "No content provided."),
       }));
 
       setAnalytics({ ...EMPTY_ENQUIRY_ANALYTICS, ...json.analytics });
@@ -298,7 +300,10 @@ export default function EnquiriesPage() {
           (enq.sender && enq.sender.toLowerCase().includes(searchQuery.toLowerCase())) ||
           (enq.company && enq.company.toLowerCase().includes(searchQuery.toLowerCase())) ||
           (enq.subject && enq.subject.toLowerCase().includes(searchQuery.toLowerCase())) ||
-          (enq.message && enq.message.toLowerCase().includes(searchQuery.toLowerCase()));
+          (enq.message &&
+            getRichTextText(enq.message)
+              .toLowerCase()
+              .includes(searchQuery.toLowerCase()));
 
         const matchesStage = filterStage === "All" || enq.stage === filterStage;
         const matchesPriority =
@@ -687,7 +692,9 @@ export default function EnquiriesPage() {
                           {enq.stage === "Unread" && <span className="w-2 h-2 rounded-full bg-indigo-600 shrink-0" />}
                           <span className="text-slate-700 dark:text-slate-200 block truncate">{enq.subject}</span>
                         </div>
-                        <span className="text-xs text-slate-400 line-clamp-1 mt-0.5">{enq.message}</span>
+                        <span className="text-xs text-slate-400 line-clamp-1 mt-0.5">
+                          {getRichTextText(enq.message)}
+                        </span>
                       </td>
                       <td className="py-4 px-6">
                         <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getPriorityStyle(enq.priority)}`}>
@@ -903,7 +910,7 @@ export default function EnquiriesPage() {
 
                 <div className="mt-3 text-xs text-slate-700 dark:text-slate-300 font-medium border-t border-slate-100 dark:border-slate-800/60 pt-2.5 line-clamp-2">
                   <span className="text-slate-900 dark:text-slate-50 font-bold block mb-0.5">{enq.subject}</span>
-                  {enq.message}
+                  {getRichTextText(enq.message)}
                 </div>
 
                 <div className="flex items-center justify-between pt-3 mt-2 border-t border-slate-50 dark:border-slate-800/30">
@@ -1031,22 +1038,26 @@ export default function EnquiriesPage() {
                 </select>
               </label>
             </div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-              {t("Message")}
-              <textarea
-                value={leadForm.message}
-                maxLength={10000}
-                required
-                rows={5}
-                onChange={(event) =>
-                  setLeadForm((current) => ({
-                    ...current,
-                    message: event.target.value,
-                  }))
-                }
-                className="mt-1.5 w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-normal leading-6 text-slate-900 outline-none focus:border-blue-500 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-              />
-            </label>
+            <div>
+              <span id="lead-message-label" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {t("Message")}
+              </span>
+              <div className="mt-1.5">
+                <RichTextEditor
+                  id="lead-message"
+                  value={leadForm.message}
+                  t={t}
+                  labelledBy="lead-message-label"
+                  required
+                  onChange={(message) =>
+                    setLeadForm((current) => ({
+                      ...current,
+                      message,
+                    }))
+                  }
+                />
+              </div>
+            </div>
             <div className="flex justify-end gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
               <button
                 type="button"
@@ -1110,9 +1121,12 @@ export default function EnquiriesPage() {
               <div className="space-y-2">
                 <label className="text-xxs font-bold text-slate-400 uppercase tracking-wider block">{t("Message Intent Topic")}</label>
                 <h4 className="text-md font-bold text-slate-900 dark:text-slate-50 leading-snug">{selectedEnquiry.subject}</h4>
-                <p className="text-slate-600 dark:text-slate-300 leading-relaxed bg-slate-50/40 dark:bg-slate-900 p-4 rounded-xl border border-slate-100 dark:border-slate-800 font-medium select-text whitespace-pre-wrap">
-                  {selectedEnquiry.message}
-                </p>
+                <div
+                  className="text-slate-600 dark:text-slate-300 leading-relaxed bg-slate-50/40 dark:bg-slate-900 p-4 rounded-xl border border-slate-100 dark:border-slate-800 font-medium select-text whitespace-pre-wrap [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-5"
+                  dangerouslySetInnerHTML={{
+                    __html: sanitizeRichText(selectedEnquiry.message),
+                  }}
+                />
               </div>
 
               {/* Status Update Actions */}

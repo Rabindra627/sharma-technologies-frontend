@@ -37,14 +37,16 @@ export function sanitizeRichText(value) {
     .replace(/&amp;(quot|#039|amp|lt|gt);/gi, "&$1;");
 }
 
-export function getRichTextTextLength(value) {
-  const plainText = sanitizeRichText(value)
+export function getRichTextText(value) {
+  return sanitizeRichText(value)
     .replace(/<br>/gi, "\n")
     .replace(/<\/(p|div|li|blockquote)>/gi, "\n")
     .replace(/<[^>]*>/g, "")
     .replace(/&(amp|lt|gt|quot|#039);/gi, (entity) => {
       return DECODED_ENTITIES[entity.toLowerCase()] || entity;
     });
+}
 
-  return plainText.length;
+export function getRichTextTextLength(value) {
+  return getRichTextText(value).length;
 }
