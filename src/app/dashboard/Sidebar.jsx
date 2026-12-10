@@ -20,7 +20,8 @@ import {
   Landmark,
   WalletCards,
   ChevronDown,
-  Circle
+  Circle,
+  Building2,
 } from "lucide-react";
 
 const MODULE_ICONS = {
@@ -30,6 +31,7 @@ const MODULE_ICONS = {
   SquarePen,
   WalletCards,
   Landmark,
+  Building2,
 };
 
 export default function Sidebar({

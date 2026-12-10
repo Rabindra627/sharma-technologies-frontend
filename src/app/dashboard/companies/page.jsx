@@ -1,0 +1,439 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import {
+  Building2,
+  CheckCircle2,
+  Globe2,
+  Mail,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Search,
+  Trash2,
+  Users,
+  X,
+} from "lucide-react";
+import toast from "react-hot-toast";
+import {
+  useDashboardAccess,
+  useDashboardTranslation,
+} from "@/app/dashboard/DashboardSettingsContext";
+
+const EMPTY_FORM = {
+  name: "",
+  registrationNumber: "",
+  taxId: "",
+  email: "",
+  phone: "",
+  website: "",
+  address: "",
+  city: "",
+  country: "",
+  industry: "",
+  size: "",
+  description: "",
+  active: true,
+  ownerUserId: "",
+};
+
+async function readJson(response, fallback) {
+  const result = await response.json();
+  if (!response.ok || result.success === false) {
+    throw new Error(result.error || fallback);
+  }
+  return result;
+}
+
+async function requestCompanies() {
+  const response = await fetch("/api/auth/companies", {
+    cache: "no-store",
+    credentials: "include",
+  });
+  const result = await readJson(response, "Unable to load companies.");
+  return result;
+}
+
+export default function CompaniesPage() {
+  const { isAdmin } = useDashboardAccess();
+  const { t } = useDashboardTranslation();
+  const [companies, setCompanies] = useState([]);
+  const [analytics, setAnalytics] = useState({
+    totalCompanies: 0,
+    activeCompanies: 0,
+    inactiveCompanies: 0,
+  });
+  const [users, setUsers] = useState([]);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [form, setForm] = useState(EMPTY_FORM);
+
+  const loadCompanies = useCallback(async () => {
+    const result = await requestCompanies();
+    setCompanies(result.data);
+    setAnalytics(result.analytics);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      requestCompanies(),
+      isAdmin
+        ? fetch("/api/auth/users", {
+            cache: "no-store",
+            credentials: "include",
+          }).then((response) => response.json())
+        : Promise.resolve([]),
+    ])
+      .then(([companyResult, userResult]) => {
+        if (!active) return;
+        setCompanies(companyResult.data);
+        setAnalytics(companyResult.analytics);
+        setUsers(Array.isArray(userResult) ? userResult : []);
+      })
+      .catch((error) => {
+        if (active) toast.error(t(error.message || "Unable to load companies."));
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isAdmin, t]);
+
+  const visibleCompanies = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return companies.filter((company) => {
+      const matchesStatus =
+        statusFilter === "all" ||
+        (statusFilter === "active" ? company.active !== false : company.active === false);
+      const matchesSearch =
+        !query ||
+        [
+          company.name,
+          company.registrationNumber,
+          company.taxId,
+          company.email,
+          company.city,
+          company.country,
+          company.industry,
+        ].some((value) => String(value || "").toLowerCase().includes(query));
+      return matchesStatus && matchesSearch;
+    });
+  }, [companies, search, statusFilter]);
+
+  const openCreate = () => {
+    setEditingId(null);
+    setForm(EMPTY_FORM);
+    setFormOpen(true);
+  };
+
+  const openEdit = (company) => {
+    setEditingId(company._id);
+    setForm({
+      name: company.name || "",
+      registrationNumber: company.registrationNumber || "",
+      taxId: company.taxId || "",
+      email: company.email || "",
+      phone: company.phone || "",
+      website: company.website || "",
+      address: company.address || "",
+      city: company.city || "",
+      country: company.country || "",
+      industry: company.industry || "",
+      size: company.size || "",
+      description: company.description || "",
+      active: company.active !== false,
+      ownerUserId: String(company.ownerUserId?._id || company.ownerUserId || ""),
+    });
+    setFormOpen(true);
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setIsSaving(true);
+    try {
+      const response = await fetch(
+        editingId
+          ? `/api/auth/companies/${encodeURIComponent(editingId)}`
+          : "/api/auth/companies",
+        {
+          method: editingId ? "PATCH" : "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(form),
+        }
+      );
+      const result = await readJson(response, "Unable to save company.");
+      toast.success(t(result.message));
+      setFormOpen(false);
+      await loadCompanies();
+    } catch (error) {
+      toast.error(t(error.message || "Unable to save company."));
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const toggleStatus = async (company) => {
+    try {
+      const response = await fetch(
+        `/api/auth/companies/${encodeURIComponent(company._id)}`,
+        {
+          method: "PATCH",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ active: company.active === false }),
+        }
+      );
+      const result = await readJson(response, "Unable to update company status.");
+      setCompanies((current) =>
+        current.map((item) => (item._id === company._id ? result.data : item))
+      );
+      toast.success(
+        t(company.active === false ? "Company activated." : "Company deactivated.")
+      );
+    } catch (error) {
+      toast.error(t(error.message || "Unable to update company status."));
+    }
+  };
+
+  const deleteCompany = async (company) => {
+    if (!window.confirm(`${t("Delete company")} "${company.name}"?`)) return;
+    try {
+      const response = await fetch(
+        `/api/auth/companies/${encodeURIComponent(company._id)}`,
+        { method: "DELETE", credentials: "include" }
+      );
+      const result = await readJson(response, "Unable to delete company.");
+      setCompanies((current) =>
+        current.filter((item) => item._id !== company._id)
+      );
+      toast.success(t(result.message));
+    } catch (error) {
+      toast.error(t(error.message || "Unable to delete company."));
+    }
+  };
+
+  const refresh = async () => {
+    setIsRefreshing(true);
+    try {
+      await loadCompanies();
+      toast.success(t("Company directory refreshed."));
+    } catch (error) {
+      toast.error(t(error.message || "Unable to refresh companies."));
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
+  const inputClass =
+    "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-950";
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <motion.main
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="space-y-6 p-4 sm:p-6 lg:p-8"
+      >
+        <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 dark:border-slate-800 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-blue-600 dark:text-blue-400">
+              {t("Organization Directory")}
+            </p>
+            <h1 className="text-2xl font-bold tracking-tight">{t("Company Management")}</h1>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              {t("Manage company profiles, ownership, registration details, and status.")}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={refresh}
+              disabled={isRefreshing}
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-600 shadow-sm disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+            >
+              <RefreshCw className={isRefreshing ? "animate-spin" : ""} size={16} />
+              {t("Refresh")}
+            </button>
+            {isAdmin && (
+              <button
+                onClick={openCreate}
+                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-blue-600/20 hover:bg-blue-700"
+              >
+                <Plus size={16} />
+                {t("Add company")}
+              </button>
+            )}
+          </div>
+        </header>
+
+        <section className="grid gap-3 sm:grid-cols-3">
+          {[
+            [t("Total companies"), analytics.totalCompanies, Building2, "text-blue-600"],
+            [t("Active companies"), analytics.activeCompanies, CheckCircle2, "text-emerald-600"],
+            [t("Inactive companies"), analytics.inactiveCompanies, Users, "text-slate-500"],
+          ].map(([label, value, Icon, color]) => (
+            <div key={label} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{label}</p>
+                <Icon className={color} size={18} />
+              </div>
+              <p className="mt-2 text-2xl font-bold">{value}</p>
+            </div>
+          ))}
+        </section>
+
+        <section className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex flex-col gap-3 border-b border-slate-200 p-4 dark:border-slate-800 sm:flex-row">
+            <label className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+              <input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder={t("Search companies...")}
+                className={`${inputClass} pl-9`}
+              />
+            </label>
+            <select
+              value={statusFilter}
+              onChange={(event) => setStatusFilter(event.target.value)}
+              className={`${inputClass} sm:w-44`}
+            >
+              <option value="all">{t("All statuses")}</option>
+              <option value="active">{t("Active")}</option>
+              <option value="inactive">{t("Inactive")}</option>
+            </select>
+          </div>
+
+          {isLoading ? (
+            <div className="p-10 text-center text-sm text-slate-500">{t("Loading companies...")}</div>
+          ) : visibleCompanies.length === 0 ? (
+            <div className="p-10 text-center">
+              <Building2 className="mx-auto mb-3 text-slate-300" size={32} />
+              <p className="font-semibold">{t("No companies found")}</p>
+              <p className="mt-1 text-sm text-slate-500">{t("Add a company or adjust your filters.")}</p>
+            </div>
+          ) : (
+            <div className="grid gap-4 p-4 md:grid-cols-2 xl:grid-cols-3">
+              {visibleCompanies.map((company) => (
+                <article key={company._id} className="rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
+                        <Building2 size={20} />
+                      </div>
+                      <div className="min-w-0">
+                        <h2 className="truncate font-semibold">{company.name}</h2>
+                        <p className="truncate text-xs text-slate-500">{company.industry || t("Industry not provided")}</p>
+                      </div>
+                    </div>
+                    <span className={`rounded-full px-2 py-1 text-[10px] font-semibold ${company.active === false ? "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300" : "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"}`}>
+                      {t(company.active === false ? "Inactive" : "Active")}
+                    </span>
+                  </div>
+                  <dl className="mt-4 space-y-2 text-xs">
+                    {company.email && <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300"><Mail size={13} /><span className="truncate">{company.email}</span></div>}
+                    {company.website && <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300"><Globe2 size={13} /><span className="truncate">{company.website}</span></div>}
+                    {(company.city || company.country) && <div className="text-slate-500">{[company.city, company.country].filter(Boolean).join(", ")}</div>}
+                    {company.ownerUserId?.name && <div className="text-slate-500">{t("Owner")}: {company.ownerUserId.name}</div>}
+                  </dl>
+                  {isAdmin && (
+                    <div className="mt-4 flex items-center justify-end gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                      <button onClick={() => toggleStatus(company)} className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
+                        {t(company.active === false ? "Activate" : "Deactivate")}
+                      </button>
+                      <button onClick={() => openEdit(company)} className="rounded-lg p-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40" title={t("Edit company")}>
+                        <Pencil size={15} />
+                      </button>
+                      <button onClick={() => deleteCompany(company)} className="rounded-lg p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40" title={t("Delete company")}>
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <AnimatePresence>
+          {formOpen && (
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+              <motion.div initial={{ opacity: 0, scale: 0.96, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.96 }} className="max-h-[92dvh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-2xl dark:bg-slate-900">
+                <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white/95 px-5 py-4 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
+                  <div>
+                    <h2 className="font-semibold">{t(editingId ? "Edit company" : "Add company")}</h2>
+                    <p className="text-xs text-slate-500">{t("Company profile details")}</p>
+                  </div>
+                  <button onClick={() => setFormOpen(false)} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label={t("Close")}>
+                    <X size={18} />
+                  </button>
+                </div>
+                <form onSubmit={handleSubmit} className="grid gap-4 p-5 sm:grid-cols-2">
+                  {[
+                    ["name", "Company name", true],
+                    ["registrationNumber", "Registration number"],
+                    ["taxId", "Tax ID"],
+                    ["email", "Company email"],
+                    ["phone", "Phone"],
+                    ["website", "Website"],
+                    ["address", "Address", false, "sm:col-span-2"],
+                    ["city", "City"],
+                    ["country", "Country"],
+                    ["industry", "Industry"],
+                  ].map(([field, label, required, span]) => (
+                    <label key={field} className={span || ""}>
+                      <span className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">{t(label)}{required && " *"}</span>
+                      <input
+                        value={form[field]}
+                        onChange={(event) => setForm((current) => ({ ...current, [field]: event.target.value }))}
+                        required={required}
+                        className={inputClass}
+                      />
+                    </label>
+                  ))}
+                  <label>
+                    <span className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">{t("Company size")}</span>
+                    <select value={form.size} onChange={(event) => setForm((current) => ({ ...current, size: event.target.value }))} className={inputClass}>
+                      <option value="">—</option>
+                      {["1-10", "11-50", "51-200", "201-500", "501-1000", "1000+"].map((size) => <option key={size} value={size}>{size}</option>)}
+                    </select>
+                  </label>
+                  <label>
+                    <span className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">{t("Company owner")}</span>
+                    <select value={form.ownerUserId} onChange={(event) => setForm((current) => ({ ...current, ownerUserId: event.target.value }))} className={inputClass}>
+                      <option value="">—</option>
+                      {users.map((user) => <option key={user._id} value={user._id}>{user.name} ({user.email})</option>)}
+                    </select>
+                  </label>
+                  <label className="sm:col-span-2">
+                    <span className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">{t("Description")}</span>
+                    <textarea value={form.description} onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} rows={4} className={inputClass} />
+                  </label>
+                  <label className="flex items-center gap-2 text-sm sm:col-span-2">
+                    <input type="checkbox" checked={form.active} onChange={(event) => setForm((current) => ({ ...current, active: event.target.checked }))} />
+                    {t("Company is active")}
+                  </label>
+                  <div className="flex justify-end gap-2 border-t border-slate-200 pt-4 dark:border-slate-800 sm:col-span-2">
+                    <button type="button" onClick={() => setFormOpen(false)} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold dark:border-slate-700">{t("Cancel")}</button>
+                    <button type="submit" disabled={isSaving} className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                      {isSaving ? t("Saving...") : t(editingId ? "Save changes" : "Create company")}
+                    </button>
+                  </div>
+                </form>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.main>
+    </MotionConfig>
+  );
+}

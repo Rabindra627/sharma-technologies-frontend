@@ -20,6 +20,70 @@ const OrganizationSchema = new mongoose.Schema(
       ref: "User",
       default: null,
     },
+    registrationNumber: {
+      type: String,
+      trim: true,
+      maxlength: 80,
+    },
+    taxId: {
+      type: String,
+      trim: true,
+      maxlength: 80,
+    },
+    email: {
+      type: String,
+      trim: true,
+      lowercase: true,
+      maxlength: 254,
+      default: "",
+    },
+    phone: {
+      type: String,
+      trim: true,
+      maxlength: 30,
+      default: "",
+    },
+    website: {
+      type: String,
+      trim: true,
+      maxlength: 255,
+      default: "",
+    },
+    address: {
+      type: String,
+      trim: true,
+      maxlength: 255,
+      default: "",
+    },
+    city: {
+      type: String,
+      trim: true,
+      maxlength: 120,
+      default: "",
+    },
+    country: {
+      type: String,
+      trim: true,
+      maxlength: 120,
+      default: "",
+    },
+    industry: {
+      type: String,
+      trim: true,
+      maxlength: 120,
+      default: "",
+    },
+    size: {
+      type: String,
+      enum: ["", "1-10", "11-50", "51-200", "201-500", "501-1000", "1000+"],
+      default: "",
+    },
+    description: {
+      type: String,
+      trim: true,
+      maxlength: 1000,
+      default: "",
+    },
     active: {
       type: Boolean,
       default: true,
@@ -29,6 +93,14 @@ const OrganizationSchema = new mongoose.Schema(
 );
 
 OrganizationSchema.index({ slug: 1 }, { unique: true });
+OrganizationSchema.index(
+  { registrationNumber: 1 },
+  { unique: true, sparse: true }
+);
+OrganizationSchema.index(
+  { taxId: 1 },
+  { unique: true, sparse: true }
+);
 
 export default mongoose.models.Organization ||
   mongoose.model("Organization", OrganizationSchema);

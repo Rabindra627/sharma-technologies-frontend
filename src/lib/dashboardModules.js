@@ -22,6 +22,17 @@ export const DASHBOARD_MODULES = [
     },
   },
   {
+    id: "company-management",
+    label: "Company Management",
+    sortOrder: 7,
+    navigation: {
+      label: "Company Management",
+      icon: "Building2",
+      sortOrder: 7,
+      items: [{ label: "Companies", href: "/dashboard/companies" }],
+    },
+  },
+  {
     id: "projects",
     label: "Projects",
     sortOrder: 10,
