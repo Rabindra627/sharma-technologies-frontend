@@ -21,6 +21,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  ShieldAlert,
   Trash2,
   Underline,
   Users,
@@ -188,6 +189,7 @@ export default function CompaniesPage() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const [confirmationCompany, setConfirmationCompany] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [bannerFile, setBannerFile] = useState(null);
   const [bannerPreviewUrl, setBannerPreviewUrl] = useState("");
@@ -234,6 +236,15 @@ export default function CompaniesPage() {
       if (logoPreviewUrl) URL.revokeObjectURL(logoPreviewUrl);
     };
   }, [bannerPreviewUrl, logoPreviewUrl]);
+
+  useEffect(() => {
+    if (!confirmationCompany) return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setConfirmationCompany(null);
+    };
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [confirmationCompany]);
 
   const countryOptions = useMemo(
     () =>
@@ -521,7 +532,6 @@ export default function CompaniesPage() {
   };
 
   const deleteCompany = async (company) => {
-    if (!window.confirm(`${t("Delete company")} "${company.name}"?`)) return;
     try {
       const response = await fetch(
         `/api/auth/companies/${encodeURIComponent(company._id)}`,
@@ -531,6 +541,7 @@ export default function CompaniesPage() {
       setCompanies((current) =>
         current.filter((item) => item._id !== company._id)
       );
+      setConfirmationCompany(null);
       toast.success(t(result.message));
     } catch (error) {
       toast.error(t(error.message || "Unable to delete company."));
@@ -748,7 +759,7 @@ export default function CompaniesPage() {
                                 {t(company.active === false ? "Activate" : "Deactivate")}
                               </button>
                               <button onClick={() => openEdit(company)} className={`${iconButtonClass} text-blue-600 dark:text-blue-400`} title={t("Edit company")}><Pencil size={15} /></button>
-                              <button onClick={() => deleteCompany(company)} className={`${iconButtonClass} text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/40 dark:hover:text-red-300`} title={t("Delete company")}><Trash2 size={15} /></button>
+                              <button onClick={() => setConfirmationCompany(company)} className={`${iconButtonClass} text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/40 dark:hover:text-red-300`} title={t("Delete company")}><Trash2 size={15} /></button>
                             </div>
                           ) : (
                             <span className="block text-right text-xs text-slate-400">{t("View only")}</span>
@@ -774,6 +785,71 @@ export default function CompaniesPage() {
             </>
           )}
         </section>
+
+        <AnimatePresence>
+          {confirmationCompany && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm"
+              onMouseDown={(event) => {
+                if (event.target === event.currentTarget) {
+                  setConfirmationCompany(null);
+                }
+              }}
+            >
+              <motion.div
+                initial={{ opacity: 0, scale: 0.94, y: 16 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96, y: 8 }}
+                transition={{ type: "spring", stiffness: 340, damping: 26 }}
+                role="alertdialog"
+                aria-modal="true"
+                aria-labelledby="delete-company-title"
+                aria-describedby="delete-company-description"
+                className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-950/20 dark:border-slate-700 dark:bg-slate-900"
+              >
+                <div className="p-6">
+                  <div className="flex items-start gap-4">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-50 text-red-600 ring-4 ring-red-50 dark:bg-red-950/50 dark:text-red-400 dark:ring-red-950/30">
+                      <ShieldAlert size={24} aria-hidden="true" />
+                    </div>
+                    <div>
+                      <h2 id="delete-company-title" className="text-lg font-bold text-slate-900 dark:text-white">
+                        {t("Delete company?")}
+                      </h2>
+                      <p id="delete-company-description" className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
+                        {t("This action permanently deletes")}{" "}
+                        <span className="font-semibold text-slate-700 dark:text-slate-200">
+                          {confirmationCompany.name}
+                        </span>
+                        . {t("This cannot be undone.")}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex justify-end gap-3 border-t border-slate-100 bg-slate-50/80 px-6 py-4 dark:border-slate-800 dark:bg-slate-950/40">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmationCompany(null)}
+                    className={secondaryButtonClass}
+                  >
+                    {t("Cancel")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => deleteCompany(confirmationCompany)}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-red-600/20 transition-all duration-200 hover:-translate-y-0.5 hover:bg-red-700 hover:shadow-red-600/30 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-500/30 active:translate-y-0 active:scale-[0.98] dark:bg-red-500 dark:hover:bg-red-400"
+                  >
+                    <Trash2 size={16} aria-hidden="true" />
+                    {t("Delete company")}
+                  </button>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <AnimatePresence>
           {formOpen && (
