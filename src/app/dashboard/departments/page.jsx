@@ -7,8 +7,11 @@ import {
   motion,
 } from "framer-motion";
 import {
+  ArrowUpDown,
   Building2,
   Check,
+  ChevronDown,
+  ChevronUp,
   CirclePause,
   CirclePlay,
   Pencil,
@@ -49,6 +52,47 @@ function departmentStatusStyle(status) {
     : "border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300";
 }
 
+function SortableHeader({
+  field,
+  label,
+  sortField,
+  sortDirection,
+  onSort,
+  className = "",
+}) {
+  const isSorted = sortField === field;
+
+  return (
+    <th
+      className={`px-5 py-3.5 ${className}`}
+      aria-sort={
+        isSorted
+          ? sortDirection === "asc"
+            ? "ascending"
+            : "descending"
+          : "none"
+      }
+    >
+      <button
+        type="button"
+        onClick={() => onSort(field)}
+        className="inline-flex items-center gap-1.5 rounded-md transition-colors hover:text-indigo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:hover:text-indigo-300"
+      >
+        {label}
+        {isSorted ? (
+          sortDirection === "asc" ? (
+            <ChevronUp size={13} aria-hidden="true" />
+          ) : (
+            <ChevronDown size={13} aria-hidden="true" />
+          )
+        ) : (
+          <ArrowUpDown size={13} aria-hidden="true" className="opacity-50" />
+        )}
+      </button>
+    </th>
+  );
+}
+
 async function requestDepartments() {
   const response = await fetch("/api/auth/departments", {
     cache: "no-store",
@@ -73,6 +117,11 @@ export default function DepartmentsPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [leadFilter, setLeadFilter] = useState("all");
+  const [employeeFilter, setEmployeeFilter] = useState("all");
+  const [sortField, setSortField] = useState("name");
+  const [sortDirection, setSortDirection] = useState("asc");
   const [form, setForm] = useState(EMPTY_FORM);
 
   const loadDepartments = useCallback(async () => {
@@ -113,21 +162,107 @@ export default function DepartmentsPage() {
     };
   }, [language]);
 
+  const departmentLeads = useMemo(
+    () =>
+      [...new Set(
+        departments
+          .map((department) => department.managerName?.trim())
+          .filter(Boolean)
+      )].sort((first, second) => first.localeCompare(second, locale)),
+    [departments, locale]
+  );
+
   const visibleDepartments = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return departments;
-    return departments.filter((department) =>
-      [
-        department.name,
-        department.code,
-        department.managerName,
-        getRichTextText(department.description),
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(query)
-    );
-  }, [departments, search]);
+    const collator = new Intl.Collator(locale, {
+      sensitivity: "base",
+      numeric: true,
+    });
+    const filtered = departments.filter((department) => {
+      const managerName = department.managerName?.trim() || "";
+      const employeeCount = Number(department.employeeCount || 0);
+      const matchesSearch =
+        !query ||
+        [
+          department.name,
+          department.code,
+          managerName,
+          getRichTextText(department.description),
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(query);
+      const matchesStatus =
+        statusFilter === "all" || department.status === statusFilter;
+      const matchesLead =
+        leadFilter === "all" ||
+        (leadFilter === "__unassigned__"
+          ? !managerName
+          : managerName === leadFilter.slice("manager:".length));
+      const matchesEmployees =
+        employeeFilter === "all" ||
+        (employeeFilter === "assigned"
+          ? employeeCount > 0
+          : employeeCount === 0);
+
+      return (
+        matchesSearch &&
+        matchesStatus &&
+        matchesLead &&
+        matchesEmployees
+      );
+    });
+
+    return filtered.sort((first, second) => {
+      const direction = sortDirection === "asc" ? 1 : -1;
+      const firstValue =
+        sortField === "employeeCount"
+          ? Number(first.employeeCount || 0)
+          : sortField === "managerName"
+            ? first.managerName || ""
+            : sortField === "status"
+              ? first.status
+              : first.name;
+      const secondValue =
+        sortField === "employeeCount"
+          ? Number(second.employeeCount || 0)
+          : sortField === "managerName"
+            ? second.managerName || ""
+            : sortField === "status"
+              ? second.status
+              : second.name;
+      const comparison =
+        typeof firstValue === "number" && typeof secondValue === "number"
+          ? firstValue - secondValue
+          : collator.compare(String(firstValue), String(secondValue));
+
+      return comparison * direction;
+    });
+  }, [
+    departments,
+    employeeFilter,
+    leadFilter,
+    locale,
+    search,
+    sortDirection,
+    sortField,
+    statusFilter,
+  ]);
+
+  const hasActiveFilters =
+    Boolean(search.trim()) ||
+    statusFilter !== "all" ||
+    leadFilter !== "all" ||
+    employeeFilter !== "all";
+
+  const handleSort = (field) => {
+    if (sortField === field) {
+      setSortDirection((current) => (current === "asc" ? "desc" : "asc"));
+      return;
+    }
+    setSortField(field);
+    setSortDirection("asc");
+  };
 
   const activeCount = departments.filter(
     (department) => department.status === "active"
@@ -541,26 +676,110 @@ export default function DepartmentsPage() {
                 {visibleDepartments.length.toLocaleString(locale)} {t(visibleDepartments.length === 1 ? "department" : "departments")}
               </p>
             </div>
-            <label className="relative block sm:w-72">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-              <input
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder={t("Search departments")}
-                className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100/70 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:ring-indigo-950"
-              />
-            </label>
+            <div className="flex flex-wrap gap-2 sm:justify-end">
+              <label className="relative block w-full sm:w-64">
+                <span className="sr-only">{t("Search departments")}</span>
+                <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder={t("Search departments")}
+                  className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100/70 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:ring-indigo-950"
+                />
+              </label>
+              <label className="w-full sm:w-auto">
+                <span className="sr-only">{t("Filter by status")}</span>
+                <select
+                  aria-label={t("Filter by status")}
+                  value={statusFilter}
+                  onChange={(event) => setStatusFilter(event.target.value)}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100/70 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:focus:ring-indigo-950 sm:w-36"
+                >
+                  <option value="all">{t("All statuses")}</option>
+                  <option value="active">{t("Active")}</option>
+                  <option value="inactive">{t("Inactive")}</option>
+                </select>
+              </label>
+              <label className="w-full sm:w-auto">
+                <span className="sr-only">{t("Filter by department lead")}</span>
+                <select
+                  aria-label={t("Filter by department lead")}
+                  value={leadFilter}
+                  onChange={(event) => setLeadFilter(event.target.value)}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100/70 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:focus:ring-indigo-950 sm:w-44"
+                >
+                  <option value="all">{t("All department leads")}</option>
+                  <option value="__unassigned__">{t("No lead assigned")}</option>
+                  {departmentLeads.map((lead) => (
+                    <option key={lead} value={`manager:${lead}`}>
+                      {lead}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="w-full sm:w-auto">
+                <span className="sr-only">{t("Filter by employee count")}</span>
+                <select
+                  aria-label={t("Filter by employee count")}
+                  value={employeeFilter}
+                  onChange={(event) => setEmployeeFilter(event.target.value)}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100/70 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:focus:ring-indigo-950 sm:w-40"
+                >
+                  <option value="all">{t("All employee counts")}</option>
+                  <option value="assigned">{t("Has employees")}</option>
+                  <option value="unassigned">{t("No employees")}</option>
+                </select>
+              </label>
+              {hasActiveFilters ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch("");
+                    setStatusFilter("all");
+                    setLeadFilter("all");
+                    setEmployeeFilter("all");
+                  }}
+                  className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-indigo-900 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-300"
+                >
+                  {t("Clear filters")}
+                </button>
+              ) : null}
+            </div>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-sm">
               <thead className="bg-slate-50/80 text-[11px] uppercase tracking-wider text-slate-500 dark:bg-slate-950 dark:text-slate-400">
                 <tr>
-                  <th className="px-5 py-3.5">{t("Department")}</th>
-                  <th className="px-5 py-3.5">{t("Department lead")}</th>
-                  <th className="px-5 py-3.5">{t("Employees")}</th>
-                  <th className="px-5 py-3.5">{t("Status")}</th>
+                  <SortableHeader
+                    field="name"
+                    label={t("Department")}
+                    sortField={sortField}
+                    sortDirection={sortDirection}
+                    onSort={handleSort}
+                  />
+                  <SortableHeader
+                    field="managerName"
+                    label={t("Department lead")}
+                    sortField={sortField}
+                    sortDirection={sortDirection}
+                    onSort={handleSort}
+                  />
+                  <SortableHeader
+                    field="employeeCount"
+                    label={t("Employees")}
+                    sortField={sortField}
+                    sortDirection={sortDirection}
+                    onSort={handleSort}
+                  />
+                  <SortableHeader
+                    field="status"
+                    label={t("Status")}
+                    sortField={sortField}
+                    sortDirection={sortDirection}
+                    onSort={handleSort}
+                  />
                   <th className="px-5 py-3.5 text-right">{t("Actions")}</th>
                 </tr>
               </thead>
@@ -660,10 +879,10 @@ export default function DepartmentsPage() {
                         <Building2 size={22} aria-hidden="true" />
                       </div>
                       <p className="mt-3 font-semibold text-slate-700 dark:text-slate-200">
-                        {t(search ? "No departments match your search." : "No departments have been added yet.")}
+                        {t(hasActiveFilters ? "No departments match the selected filters." : "No departments have been added yet.")}
                       </p>
                       <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                        {t(search ? "Try another department name or code." : "Add a department to start organizing your teams.")}
+                        {t(hasActiveFilters ? "Adjust or clear the filters to see departments." : "Add a department to start organizing your teams.")}
                       </p>
                     </td>
                   </tr>
