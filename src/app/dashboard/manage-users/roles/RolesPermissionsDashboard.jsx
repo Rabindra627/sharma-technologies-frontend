@@ -82,6 +82,22 @@ function createAssignmentDrafts(users) {
   );
 }
 
+function getAccountTypeOptionLabel(accountType, t) {
+  const name = accountType.name?.trim() || "";
+  const roleName = accountType.dashboardRole?.name?.trim() || "";
+  const labelsMatch =
+    name && roleName && name.toLowerCase() === roleName.toLowerCase();
+  const label = !name
+    ? roleName || t("Unavailable")
+    : labelsMatch
+      ? roleName
+      : `${name} · ${roleName || t("Unavailable")}`;
+
+  return accountType.active === false
+    ? `${label} (${t("Inactive")})`
+    : label;
+}
+
 function hasUserAssignmentChanges(user, assignment) {
   if (!assignment) return false;
   const currentRoleIds = (user.roleIds || []).map(String).sort();
@@ -1016,11 +1032,7 @@ export default function RolesPermissionsDashboard() {
                               accountType._id !== assignment.accountTypeId
                             }
                           >
-                            {accountType.name} ·{" "}
-                            {accountType.dashboardRole?.name || t("Unavailable")}
-                            {accountType.active === false
-                              ? ` (${t("Inactive")})`
-                              : ""}
+                            {getAccountTypeOptionLabel(accountType, t)}
                           </option>
                         ))}
                       </select>
