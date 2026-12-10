@@ -81,6 +81,9 @@ const COUNTRY_OPTIONS = [
   "United States",
 ];
 
+const GEOLOCATION_PERMISSION_DENIED = 1;
+const GEOLOCATION_TIMEOUT = 3;
+
 const EDITOR_TOOLS = [
   { command: "bold", label: "Bold", Icon: Bold },
   { command: "italic", label: "Italic", Icon: Italic },
@@ -184,6 +187,7 @@ export default function CompaniesPage() {
   const [sortDirection, setSortDirection] = useState("asc");
   const [page, setPage] = useState(1);
   const pageSize = 8;
+  const [currentLocations, setCurrentLocations] = useState({});
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -195,6 +199,52 @@ export default function CompaniesPage() {
   const [bannerPreviewUrl, setBannerPreviewUrl] = useState("");
   const [logoFile, setLogoFile] = useState(null);
   const [logoPreviewUrl, setLogoPreviewUrl] = useState("");
+
+  const requestCurrentLocation = (companyId) => {
+    const key = String(companyId);
+    setCurrentLocations((current) => ({
+      ...current,
+      [key]: { status: "loading" },
+    }));
+
+    if (!navigator.geolocation) {
+      setCurrentLocations((current) => ({
+        ...current,
+        [key]: {
+          status: "error",
+          message: "Geolocation is not supported by this browser.",
+        },
+      }));
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setCurrentLocations((current) => ({
+          ...current,
+          [key]: {
+            status: "success",
+            latitude: coords.latitude,
+            longitude: coords.longitude,
+            accuracy: Math.round(coords.accuracy),
+          },
+        }));
+      },
+      (error) => {
+        const message =
+          error.code === GEOLOCATION_PERMISSION_DENIED
+            ? "Location permission was denied."
+            : error.code === GEOLOCATION_TIMEOUT
+              ? "Location request timed out."
+              : "Unable to get your current location.";
+        setCurrentLocations((current) => ({
+          ...current,
+          [key]: { status: "error", message },
+        }));
+      },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 15_000 }
+    );
+  };
 
   const loadCompanies = useCallback(async () => {
     const result = await requestCompanies();
@@ -716,7 +766,11 @@ export default function CompaniesPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                    {paginatedCompanies.map((company, index) => (
+                    {paginatedCompanies.map((company, index) => {
+                      const location = currentLocations[company._id];
+                      const locationPanelId = `company-location-${company._id}`;
+
+                      return (
                       <motion.tr
                         key={company._id}
                         initial={{ opacity: 0, y: 8 }}
@@ -743,7 +797,48 @@ export default function CompaniesPage() {
                           </div>
                         </td>
                         <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
-                          {company.country ? <span className="inline-flex items-center gap-1.5"><MapPin size={13} />{company.country}</span> : "—"}
+                          {company.country ? (
+                            <div>
+                              <span className="inline-flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => requestCurrentLocation(company._id)}
+                                  disabled={location?.status === "loading"}
+                                  aria-label={t("Get current location for {company}", {
+                                    company: company.name,
+                                  })}
+                                  aria-controls={location ? locationPanelId : undefined}
+                                  aria-expanded={Boolean(location)}
+                                  className="inline-flex h-6 w-6 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-blue-50 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-wait disabled:opacity-60 dark:hover:bg-blue-950/40 dark:hover:text-blue-300"
+                                >
+                                  <MapPin size={13} aria-hidden="true" />
+                                </button>
+                                {company.country}
+                              </span>
+                              {location && (
+                                <p
+                                  id={locationPanelId}
+                                  role={location.status === "error" ? "alert" : "status"}
+                                  className="mt-1 max-w-[220px] text-[11px] leading-relaxed text-slate-500 dark:text-slate-400"
+                                >
+                                  {location.status === "loading"
+                                    ? t("Getting current location...")
+                                    : location.status === "error"
+                                      ? t(location.message)
+                                      : t(
+                                          "Current location: {latitude}, {longitude} (±{accuracy} m accuracy)",
+                                          {
+                                            latitude: location.latitude.toFixed(5),
+                                            longitude: location.longitude.toFixed(5),
+                                            accuracy: location.accuracy,
+                                          }
+                                        )}
+                                </p>
+                              )}
+                            </div>
+                          ) : (
+                            "—"
+                          )}
                         </td>
                         <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{company.industry || "—"}</td>
                         <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{company.ownerUserId?.name || "—"}</td>
@@ -766,7 +861,8 @@ export default function CompaniesPage() {
                           )}
                         </td>
                       </motion.tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
