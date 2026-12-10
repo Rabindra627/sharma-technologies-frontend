@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireDashboardAdmin } from "@/lib/dashboardAdminAuth";
 import { getAccountTypeCatalog } from "@/lib/accountTypeCatalog";
 import { connectDB } from "@/lib/mongodb";
+import { sanitizeRichText } from "@/lib/richText";
 import { validateAccountTypePayload } from "@/lib/accountTypeValidation";
 import AccountType from "@/models/AccountType";
 import Role from "@/models/Role";
@@ -11,6 +12,7 @@ function serializeAccountType(accountType) {
   return {
     ...accountType,
     _id: String(accountType._id),
+    description: sanitizeRichText(accountType.description || ""),
     dashboardRoleId:
       dashboardRole && typeof dashboardRole === "object"
         ? String(dashboardRole._id)

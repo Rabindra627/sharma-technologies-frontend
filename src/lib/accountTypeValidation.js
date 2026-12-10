@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { getRichTextTextLength, sanitizeRichText } from "@/lib/richText";
 
 export function validateAccountTypePayload(body, { partial = false } = {}) {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
@@ -25,10 +26,23 @@ export function validateAccountTypePayload(body, { partial = false } = {}) {
   }
 
   if (body.description !== undefined) {
-    if (typeof body.description !== "string" || body.description.trim().length > 500) {
+    if (typeof body.description !== "string") {
       return { error: "Account type description cannot exceed 500 characters." };
     }
-    data.description = body.description.trim();
+
+    const description = body.description.trim();
+    if (description.length > 10_000) {
+      return { error: "Account type description formatting is too large." };
+    }
+
+    const sanitizedDescription = sanitizeRichText(description);
+    if (
+      sanitizedDescription.length > 10_000 ||
+      getRichTextTextLength(sanitizedDescription) > 500
+    ) {
+      return { error: "Account type description cannot exceed 500 characters." };
+    }
+    data.description = sanitizedDescription;
   }
 
   if (body.active !== undefined) {

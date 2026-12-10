@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 import { requireDashboardAdmin } from "@/lib/dashboardAdminAuth";
 import { connectDB } from "@/lib/mongodb";
+import { sanitizeRichText } from "@/lib/richText";
 import { validateAccountTypePayload } from "@/lib/accountTypeValidation";
 import AccountType from "@/models/AccountType";
 import Role from "@/models/Role";
@@ -75,6 +76,7 @@ export async function PATCH(request, { params }) {
       data: {
         ...accountType,
         _id: String(accountType._id),
+        description: sanitizeRichText(accountType.description || ""),
         dashboardRoleId: String(accountType.dashboardRoleId?._id || ""),
         dashboardRole: accountType.dashboardRoleId
           ? {

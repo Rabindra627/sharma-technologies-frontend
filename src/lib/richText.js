@@ -13,6 +13,14 @@ const ALLOWED_TAGS = new Set([
   "blockquote",
 ]);
 
+const DECODED_ENTITIES = {
+  "&amp;": "&",
+  "&lt;": "<",
+  "&gt;": ">",
+  "&quot;": '"',
+  "&#039;": "'",
+};
+
 export function sanitizeRichText(value) {
   if (typeof value !== "string") return "";
 
@@ -27,4 +35,16 @@ export function sanitizeRichText(value) {
     .replace(/>/g, "&gt;")
     .replace(/&lt;(\/?)([a-z0-9]+)&gt;/gi, "<$1$2>")
     .replace(/&amp;(quot|#039|amp|lt|gt);/gi, "&$1;");
+}
+
+export function getRichTextTextLength(value) {
+  const plainText = sanitizeRichText(value)
+    .replace(/<br>/gi, "\n")
+    .replace(/<\/(p|div|li|blockquote)>/gi, "\n")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&(amp|lt|gt|quot|#039);/gi, (entity) => {
+      return DECODED_ENTITIES[entity.toLowerCase()] || entity;
+    });
+
+  return plainText.length;
 }
