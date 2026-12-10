@@ -672,7 +672,7 @@ export default function JobPostsDashboard() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-3 backdrop-blur-sm sm:p-6"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-2 backdrop-blur-sm sm:p-6"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) closeEditor();
           }}
@@ -685,9 +685,9 @@ export default function JobPostsDashboard() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="job-post-editor-title"
-            className="max-h-[94vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-white/60 bg-white shadow-2xl shadow-slate-950/25 dark:border-slate-700 dark:bg-slate-900"
+            className="flex max-h-[calc(100dvh-1rem)] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-white/60 bg-white shadow-2xl shadow-slate-950/25 dark:border-slate-700 dark:bg-slate-900 sm:max-h-[calc(100dvh-3rem)]"
           >
-            <header className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-gradient-to-r from-white via-white to-blue-50/60 px-5 py-4 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-blue-950/30 sm:px-7">
+            <header className="z-10 flex shrink-0 items-center justify-between border-b border-slate-200 bg-gradient-to-r from-white via-white to-blue-50/60 px-5 py-4 dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-blue-950/30 sm:px-7">
               <div>
                 <h2 id="job-post-editor-title" className="text-lg font-bold text-slate-900 dark:text-slate-100">
                   {t(editingJob ? "Edit job post" : "Create job post")}
@@ -707,8 +707,9 @@ export default function JobPostsDashboard() {
               </button>
             </header>
 
-            <form onSubmit={saveJob} className="space-y-5 bg-gradient-to-b from-white to-slate-50/50 p-5 dark:from-slate-900 dark:to-slate-950/50 sm:p-7">
-              <div className="grid gap-4 sm:grid-cols-2">
+            <form onSubmit={saveJob} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-gradient-to-b from-white to-slate-50/50 p-5 dark:from-slate-900 dark:to-slate-950/50 sm:p-7">
+                <div className="grid gap-4 sm:grid-cols-2">
                 <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 sm:col-span-2">
                   {t("Job title")} *
                   <input
@@ -900,8 +901,9 @@ export default function JobPostsDashboard() {
                     />
                   </div>
                 </div>
+                </div>
               </div>
-              <footer className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-4 dark:border-slate-800 sm:flex-row sm:justify-end">
+              <footer className="flex shrink-0 flex-col-reverse gap-3 border-t border-slate-100 bg-white px-5 py-4 dark:border-slate-800 dark:bg-slate-900 sm:flex-row sm:justify-end sm:px-7">
                 <button
                   type="button"
                   onClick={closeEditor}
