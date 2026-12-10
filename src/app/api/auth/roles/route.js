@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireDashboardAdmin } from "@/lib/dashboardAdminAuth";
 import { connectDB } from "@/lib/mongodb";
+import { sanitizeRichText } from "@/lib/richText";
 import { validateRolePayload } from "@/lib/rolePayload";
 import Role from "@/models/Role";
 import User from "@/models/User";
@@ -31,6 +32,7 @@ export async function GET(request) {
         success: true,
         data: roles.map((role) => ({
           ...role,
+          description: sanitizeRichText(role.description || ""),
           assignedCount: assignedCounts.get(role._id.toString()) || 0,
         })),
       },

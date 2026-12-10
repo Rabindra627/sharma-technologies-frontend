@@ -14,6 +14,7 @@ import {
 import toast from "react-hot-toast";
 import { useDashboardTranslation } from "@/app/dashboard/DashboardSettingsContext";
 import RichTextEditor from "@/app/dashboard/RichTextEditor";
+import { sanitizeRichText } from "@/lib/richText";
 
 const EMPTY_ROLE = { name: "", description: "", modules: [] };
 const EMPTY_ACCOUNT_TYPE = {
@@ -568,9 +569,14 @@ export default function RolesPermissionsDashboard() {
                       <Users size={13} /> {role.assignedCount || 0}
                     </span>
                   </span>
-                  <span className="mt-1 block line-clamp-2 text-xs text-slate-500 dark:text-slate-400">
-                    {role.description || t("No responsibility summary.")}
-                  </span>
+                  <div
+                    className="mt-1 line-clamp-2 text-xs text-slate-500 dark:text-slate-400 [&_ol]:list-decimal [&_ol]:pl-4 [&_p]:my-0 [&_ul]:list-disc [&_ul]:pl-4"
+                    dangerouslySetInnerHTML={{
+                      __html: sanitizeRichText(
+                        role.description || t("No responsibility summary.")
+                      ),
+                    }}
+                  />
                   <span className="mt-2 block text-[11px] text-purple-700 dark:text-purple-300">
                     {(role.modules || []).length} {t("module(s)")}
                     {accountTypes.some(
@@ -634,17 +640,18 @@ export default function RolesPermissionsDashboard() {
                 />
               </div>
               <div>
-                <label htmlFor="role-description" className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                <label id="role-description-label" htmlFor="role-description" className="mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300">
                   {t("Responsibility")}
                 </label>
-                <textarea
+                <RichTextEditor
                   id="role-description"
                   value={roleDraft.description}
-                  onChange={(event) => setRoleDraft((role) => ({ ...role, description: event.target.value }))}
-                  maxLength={500}
-                  rows={2}
-                  className="w-full resize-y rounded-xl border border-slate-200 bg-transparent px-3.5 py-2.5 text-sm outline-none focus:border-purple-500 dark:border-slate-800"
+                  t={t}
+                  labelledBy="role-description-label"
                   placeholder={t("Describe this role’s responsibility")}
+                  onChange={(description) =>
+                    setRoleDraft((role) => ({ ...role, description }))
+                  }
                 />
               </div>
               <fieldset>

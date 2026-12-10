@@ -1,4 +1,5 @@
 import { getActiveDashboardModules } from "@/lib/dashboardModuleCatalog";
+import { getRichTextTextLength, sanitizeRichText } from "@/lib/richText";
 
 export async function validateRolePayload(body) {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
@@ -6,7 +7,7 @@ export async function validateRolePayload(body) {
   }
 
   const name = typeof body.name === "string" ? body.name.trim() : "";
-  const description =
+  const rawDescription =
     typeof body.description === "string" ? body.description.trim() : "";
   const modules = body.modules;
   if (name.length < 2 || name.length > 80) {
@@ -15,7 +16,14 @@ export async function validateRolePayload(body) {
   if (["admin", "administrator", "user"].includes(name.toLowerCase())) {
     return { error: "That role name is reserved." };
   }
-  if (description.length > 500) {
+  if (rawDescription.length > 10_000) {
+    return { error: "Responsibility description formatting is too large." };
+  }
+  const description = sanitizeRichText(rawDescription);
+  if (
+    description.length > 10_000 ||
+    getRichTextTextLength(description) > 500
+  ) {
     return { error: "Responsibility description cannot exceed 500 characters." };
   }
   const activeModuleIds = new Set(

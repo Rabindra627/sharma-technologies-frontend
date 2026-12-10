@@ -34,6 +34,7 @@ export default function RichTextEditor({
   t,
   ariaLabel,
   labelledBy,
+  placeholder,
   includeAlignment = false,
 }) {
   const editorRef = useRef(null);
@@ -62,7 +63,7 @@ export default function RichTextEditor({
   };
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white focus-within:border-blue-500 focus-within:ring-4 focus-within:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-950">
+    <div className="group overflow-hidden rounded-xl border border-slate-200 bg-white focus-within:border-blue-500 focus-within:ring-4 focus-within:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-950">
       <div
         role="toolbar"
         aria-label={t("Text formatting tools")}
@@ -82,19 +83,27 @@ export default function RichTextEditor({
           </button>
         ))}
       </div>
-      <div
-        id={id}
-        ref={editorRef}
-        contentEditable
-        suppressContentEditableWarning
-        role="textbox"
-        aria-multiline="true"
-        aria-label={ariaLabel}
-        aria-labelledby={labelledBy}
-        onInput={(event) => onChange(event.currentTarget.innerHTML)}
-        onPaste={handlePaste}
-        className="min-h-28 max-h-52 overflow-y-auto px-3 py-2.5 text-sm outline-none [&_p]:my-1 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
-      />
+      <div className="relative">
+        {placeholder && !value && (
+          <span className="pointer-events-none absolute left-3 top-2.5 text-sm text-slate-400 group-focus-within:hidden">
+            {placeholder}
+          </span>
+        )}
+        <div
+          id={id}
+          ref={editorRef}
+          contentEditable
+          suppressContentEditableWarning
+          role="textbox"
+          aria-multiline="true"
+          aria-label={ariaLabel}
+          aria-labelledby={labelledBy}
+          aria-placeholder={placeholder}
+          onInput={(event) => onChange(event.currentTarget.innerHTML)}
+          onPaste={handlePaste}
+          className="min-h-28 max-h-52 overflow-y-auto px-3 py-2.5 text-sm outline-none [&_p]:my-1 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
+        />
+      </div>
     </div>
   );
 }
