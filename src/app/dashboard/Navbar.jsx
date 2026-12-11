@@ -394,11 +394,11 @@ function handleNotificationTabKeyDown(event, currentIndex) {
               value={language}
               onChange={changeLanguage}
               disabled={!access.isAdmin}
-              className="max-w-28 cursor-pointer bg-transparent text-sm outline-none disabled:cursor-default"
+              className="w-12 cursor-pointer bg-transparent text-center text-lg outline-none disabled:cursor-default"
             >
-              <option value="en">{t("English")}</option>
-              <option value="ne">{t("Nepali")}</option>
-              <option value="hi">{t("Hindi")}</option>
+              <option aria-label={t("English")} value="en">🇺🇸</option>
+              <option aria-label={t("Nepali")} value="ne">🇳🇵</option>
+              <option aria-label={t("Hindi")} value="hi">🇮🇳</option>
             </select>
           </label>
 

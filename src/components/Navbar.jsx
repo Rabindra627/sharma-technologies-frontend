@@ -466,16 +466,16 @@ export default function Navbar() {
                 aria-label={t("Select site language")}
                 value={language}
                 onChange={handleLanguageChange}
-                className={`cursor-pointer rounded-full border bg-transparent px-3 py-2 text-xs font-semibold outline-none ${
+                className={`w-12 cursor-pointer rounded-full border bg-transparent px-2 py-2 text-center text-lg outline-none ${
                   scrolled
                     ? "border-slate-200 text-slate-700"
                     : "border-white/30 text-white"
                 }`}
               >
-                <option value="default">{t("Use site default")}</option>
-                <option className="text-slate-900" value="en">English</option>
-                <option className="text-slate-900" value="ne">नेपाली</option>
-                <option className="text-slate-900" value="hi">हिन्दी</option>
+                <option aria-label={t("Use site default")} value="default">🌐</option>
+                <option aria-label={t("English")} className="text-slate-900" value="en">🇺🇸</option>
+                <option aria-label={t("Nepali")} className="text-slate-900" value="ne">🇳🇵</option>
+                <option aria-label={t("Hindi")} className="text-slate-900" value="hi">🇮🇳</option>
               </select>
             </li>
 
@@ -627,12 +627,12 @@ export default function Navbar() {
                     aria-label={t("Select site language")}
                     value={language}
                     onChange={handleLanguageChange}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-700"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-center text-lg text-slate-700"
                   >
-                    <option value="default">{t("Use site default")}</option>
-                    <option value="en">English</option>
-                    <option value="ne">नेपाली</option>
-                    <option value="hi">हिन्दी</option>
+                    <option aria-label={t("Use site default")} value="default">🌐</option>
+                    <option aria-label={t("English")} value="en">🇺🇸</option>
+                    <option aria-label={t("Nepali")} value="ne">🇳🇵</option>
+                    <option aria-label={t("Hindi")} value="hi">🇮🇳</option>
                   </select>
                 </label>
                 {!user ? (
