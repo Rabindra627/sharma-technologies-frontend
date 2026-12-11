@@ -7,6 +7,7 @@ import { FaTimes, FaEnvelope, FaLock, FaPhone, FaUser } from "react-icons/fa";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { usePublicTranslation } from "@/app/PublicLanguageContext";
+import LanguageSelector from "@/components/LanguageSelector";
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
@@ -462,21 +463,23 @@ export default function Navbar() {
             ))}
 
             <li>
-              <select
-                aria-label={t("Select site language")}
+              <LanguageSelector
                 value={language}
                 onChange={handleLanguageChange}
-                className={`w-12 cursor-pointer rounded-full border bg-transparent px-2 py-2 text-center text-lg outline-none ${
+                ariaLabel={t("Select site language")}
+                options={[
+                  { value: "default", country: "default", label: t("Use site default") },
+                  { value: "en", country: "us", label: t("English") },
+                  { value: "ne", country: "np", label: t("Nepali") },
+                  { value: "hi", country: "in", label: t("Hindi") },
+                ]}
+                className={`rounded-full border ${
                   scrolled
                     ? "border-slate-200 text-slate-700"
                     : "border-white/30 text-white"
                 }`}
-              >
-                <option aria-label={t("Use site default")} value="default">🌐</option>
-                <option aria-label={t("English")} className="text-slate-900" value="en">🇺🇸</option>
-                <option aria-label={t("Nepali")} className="text-slate-900" value="ne">🇳🇵</option>
-                <option aria-label={t("Hindi")} className="text-slate-900" value="hi">🇮🇳</option>
-              </select>
+                visualClassName="px-3 py-2 text-xs font-semibold"
+              />
             </li>
 
             <li>
@@ -623,17 +626,19 @@ export default function Navbar() {
                   <span className="mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-500">
                     {t("Site language")}
                   </span>
-                  <select
-                    aria-label={t("Select site language")}
+                  <LanguageSelector
                     value={language}
                     onChange={handleLanguageChange}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-center text-lg text-slate-700"
-                  >
-                    <option aria-label={t("Use site default")} value="default">🌐</option>
-                    <option aria-label={t("English")} value="en">🇺🇸</option>
-                    <option aria-label={t("Nepali")} value="ne">🇳🇵</option>
-                    <option aria-label={t("Hindi")} value="hi">🇮🇳</option>
-                  </select>
+                    ariaLabel={t("Select site language")}
+                    options={[
+                      { value: "default", country: "default", label: t("Use site default") },
+                      { value: "en", country: "us", label: t("English") },
+                      { value: "ne", country: "np", label: t("Nepali") },
+                      { value: "hi", country: "in", label: t("Hindi") },
+                    ]}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 text-slate-700"
+                    visualClassName="w-full px-3 py-2.5 text-sm font-semibold"
+                  />
                 </label>
                 {!user ? (
                   <button

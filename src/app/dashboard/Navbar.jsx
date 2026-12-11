@@ -21,6 +21,7 @@ import {
   useDashboardSettings,
   useDashboardTranslation,
 } from "@/app/dashboard/DashboardSettingsContext";
+import LanguageSelector from "@/components/LanguageSelector";
 
 const notificationIcons = {
   blog: FileText,
@@ -387,20 +388,19 @@ function handleNotificationTabKeyDown(event, currentIndex) {
         {/* Right Side Utility Actions */}
         <div className="flex items-center gap-4">
           
-          <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200">
-            <span className="sr-only">{t("Dashboard language")}</span>
-            <select
-              aria-label={t("Dashboard language")}
-              value={language}
-              onChange={changeLanguage}
-              disabled={!access.isAdmin}
-              className="w-12 cursor-pointer bg-transparent text-center text-lg outline-none disabled:cursor-default"
-            >
-              <option aria-label={t("English")} value="en">🇺🇸</option>
-              <option aria-label={t("Nepali")} value="ne">🇳🇵</option>
-              <option aria-label={t("Hindi")} value="hi">🇮🇳</option>
-            </select>
-          </label>
+          <LanguageSelector
+            value={language}
+            onChange={changeLanguage}
+            ariaLabel={t("Dashboard language")}
+            disabled={!access.isAdmin}
+            options={[
+              { value: "en", country: "us", label: t("English") },
+              { value: "ne", country: "np", label: t("Nepali") },
+              { value: "hi", country: "in", label: t("Hindi") },
+            ]}
+            className="rounded-xl border border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+            visualClassName="px-2.5 py-2 text-sm"
+          />
 
           {/* Notifications Utility */}
           <div className="relative" ref={notificationsRef}>
