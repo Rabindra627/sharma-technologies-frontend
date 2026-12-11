@@ -157,6 +157,7 @@ export default function Sidebar({
         className={`
           fixed lg:relative z-50
           h-dvh
+          flex flex-col
           bg-white/95 backdrop-blur-xl dark:bg-slate-900/95
           border-r border-slate-200 dark:border-slate-800
           shadow-[0_20px_50px_rgba(8,_112,_184,_0.08)] dark:shadow-black/20
@@ -166,7 +167,7 @@ export default function Sidebar({
         `}
       >
         {/* Logo Section */}
-        <div className="h-15 flex items-center px-4 border-b border-slate-100 dark:border-slate-800 overflow-hidden">
+        <div className="h-15 shrink-0 flex items-center px-4 border-b border-slate-100 dark:border-slate-800 overflow-hidden">
           <div className="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-xl bg-slate-50 dark:bg-slate-800">
             <img
               src="/images/sharma-tech.png"
@@ -187,7 +188,7 @@ export default function Sidebar({
         </div>
 
         {/* Menu Navigation */}
-        <nav className="px-3 py-4 space-y-1.5">
+        <nav className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-4 space-y-1.5">
           {visibleMenu.map((item) => {
             const Icon = item.icon;
             const isSubmenuOpen = !!openSubmenus[item.name];

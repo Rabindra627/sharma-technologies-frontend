@@ -69,6 +69,13 @@ async function loadReportData(url) {
   return { data: result.data, analytics: result.analytics };
 }
 
+function payrollRequestUrl(period, dateFrom, dateTo) {
+  const params = new URLSearchParams({ period, includeAnalytics: "true" });
+  if (dateFrom) params.set("dateFrom", dateFrom);
+  if (dateTo) params.set("dateTo", dateTo);
+  return `/api/auth/payroll-attendance/payroll?${params.toString()}`;
+}
+
 function formatLocaleDate(value, locale) {
   if (!value) return "—";
   return new Intl.DateTimeFormat(locale, {
@@ -197,6 +204,8 @@ export default function PayrollAttendancePage() {
   const [attendanceFilter, setAttendanceFilter] = useState("all");
   const [payrollFilter, setPayrollFilter] = useState("all");
   const [payPeriod, setPayPeriod] = useState(localPeriodValue);
+  const [payrollDateFrom, setPayrollDateFrom] = useState("");
+  const [payrollDateTo, setPayrollDateTo] = useState("");
   const [attendanceDate, setAttendanceDate] = useState(localDateValue);
   const [isLoadingEmployees, setIsLoadingEmployees] = useState(true);
   const [isLoadingPayroll, setIsLoadingPayroll] = useState(true);
@@ -230,10 +239,14 @@ export default function PayrollAttendancePage() {
     }
   }, [language]);
 
-  const refreshPayroll = useCallback(async (period = payPeriod) => {
+  const refreshPayroll = useCallback(async (
+    period = payPeriod,
+    dateFrom = payrollDateFrom,
+    dateTo = payrollDateTo
+  ) => {
     try {
       const report = await loadReportData(
-        `/api/auth/payroll-attendance/payroll?period=${encodeURIComponent(period)}`
+        payrollRequestUrl(period, dateFrom, dateTo)
       );
       setPayroll(report.data);
       setPayrollAnalytics(report.analytics);
@@ -245,7 +258,7 @@ export default function PayrollAttendancePage() {
     } finally {
       setIsLoadingPayroll(false);
     }
-  }, [language, payPeriod]);
+  }, [language, payPeriod, payrollDateFrom, payrollDateTo]);
 
   const refreshAttendance = useCallback(async (date = attendanceDate) => {
     try {
@@ -288,7 +301,7 @@ export default function PayrollAttendancePage() {
 
   useEffect(() => {
     let active = true;
-    loadReportData(`/api/auth/payroll-attendance/payroll?period=${encodeURIComponent(payPeriod)}`)
+    loadReportData(payrollRequestUrl(payPeriod, payrollDateFrom, payrollDateTo))
       .then((report) => {
         if (active) {
           setPayroll(report.data);
@@ -312,7 +325,7 @@ export default function PayrollAttendancePage() {
     return () => {
       active = false;
     };
-  }, [language, payPeriod]);
+  }, [language, payPeriod, payrollDateFrom, payrollDateTo]);
 
   useEffect(() => {
     let active = true;
@@ -826,7 +839,51 @@ export default function PayrollAttendancePage() {
                   {t("Amounts are stored separately from employee profiles.")} · {formatLocalePeriod(payPeriod, locale)}
                 </p>
               </div>
-              <input aria-label={t("Filter payroll by period")} type="month" value={payPeriod} onChange={(event) => { setPayPeriod(event.target.value); setPayrollFilter("all"); }} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
+              <div className="grid w-full gap-2 sm:w-auto sm:grid-cols-[auto_auto_auto] sm:items-end">
+                <label className="space-y-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+                  {t("Payroll period")}
+                  <input
+                    aria-label={t("Filter payroll by period")}
+                    type="month"
+                    value={payPeriod}
+                    onChange={(event) => {
+                      setPayPeriod(event.target.value);
+                      setPayrollFilter("all");
+                    }}
+                    className="block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                  />
+                </label>
+                <label className="space-y-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+                  {t("Created from")}
+                  <input
+                    aria-label={t("Filter payroll created from")}
+                    type="date"
+                    value={payrollDateFrom}
+                    max={payrollDateTo || undefined}
+                    onChange={(event) => {
+                      setPayrollDateFrom(event.target.value);
+                      setPayrollFilter("all");
+                      setIsLoadingPayroll(true);
+                    }}
+                    className="block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                  />
+                </label>
+                <label className="space-y-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+                  {t("Created to")}
+                  <input
+                    aria-label={t("Filter payroll created to")}
+                    type="date"
+                    value={payrollDateTo}
+                    min={payrollDateFrom || undefined}
+                    onChange={(event) => {
+                      setPayrollDateTo(event.target.value);
+                      setPayrollFilter("all");
+                      setIsLoadingPayroll(true);
+                    }}
+                    className="block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                  />
+                </label>
+              </div>
             </div>
             <div className="overflow-x-auto">
               <motion.table

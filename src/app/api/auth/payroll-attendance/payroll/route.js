@@ -7,6 +7,22 @@ import PayrollRecord from "@/models/PayrollRecord";
 import { getUserOrganization } from "@/lib/organizations";
 
 const PAY_PERIOD_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+function parseDateFilter(value, fieldName) {
+  if (!value) return null;
+  if (!DATE_PATTERN.test(value)) {
+    return { error: `${fieldName} must be a valid date.` };
+  }
+  const date = new Date(`${value}T00:00:00.000Z`);
+  if (
+    Number.isNaN(date.getTime()) ||
+    date.toISOString().slice(0, 10) !== value
+  ) {
+    return { error: `${fieldName} must be a valid date.` };
+  }
+  return { date };
+}
 
 function parseAmount(value) {
   const amount = typeof value === "number" || typeof value === "string"
@@ -26,6 +42,8 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const payPeriod = searchParams.get("period");
     const employeeId = searchParams.get("employeeId");
+    const dateFrom = searchParams.get("dateFrom");
+    const dateTo = searchParams.get("dateTo");
     const includeAnalytics = searchParams.get("includeAnalytics") === "true";
     if (payPeriod && !PAY_PERIOD_PATTERN.test(payPeriod)) {
       return NextResponse.json(
@@ -39,13 +57,39 @@ export async function GET(request) {
         { status: 400 }
       );
     }
+    const parsedDateFrom = parseDateFilter(dateFrom, "Created from");
+    const parsedDateTo = parseDateFilter(dateTo, "Created to");
+    if (parsedDateFrom?.error || parsedDateTo?.error) {
+      return NextResponse.json(
+        { success: false, error: parsedDateFrom?.error || parsedDateTo?.error },
+        { status: 400 }
+      );
+    }
+    if (
+      parsedDateFrom?.date &&
+      parsedDateTo?.date &&
+      parsedDateFrom.date > parsedDateTo.date
+    ) {
+      return NextResponse.json(
+        { success: false, error: "Created from must be on or before created to." },
+        { status: 400 }
+      );
+    }
 
     await connectDB();
     const organization = await getUserOrganization(access.user);
+    const createdAt = {};
+    if (parsedDateFrom?.date) createdAt.$gte = parsedDateFrom.date;
+    if (parsedDateTo?.date) {
+      const endExclusive = new Date(parsedDateTo.date);
+      endExclusive.setUTCDate(endExclusive.getUTCDate() + 1);
+      createdAt.$lt = endExclusive;
+    }
     const filter = {
       organizationId: organization._id,
       ...(payPeriod ? { payPeriod } : {}),
       ...(employeeId ? { employeeId: new mongoose.Types.ObjectId(employeeId) } : {}),
+      ...(Object.keys(createdAt).length ? { createdAt } : {}),
     };
     const payrollQuery = PayrollRecord.find(filter)
       .populate("employeeId", "employeeCode fullName department")
