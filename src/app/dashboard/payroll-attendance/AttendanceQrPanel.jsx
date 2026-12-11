@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import QRCode from "qrcode";
-import { Clock3, Download, QrCode, ShieldCheck } from "lucide-react";
+import { Download, QrCode, ShieldCheck } from "lucide-react";
 import toast from "react-hot-toast";
 import RichTextEditor from "@/app/dashboard/RichTextEditor";
 import { getRichTextText } from "@/lib/richText";
@@ -16,7 +16,6 @@ const EMPTY_POLICY = {
   ipRestrictionEnabled: false,
   allowedIpRanges: "",
   requireKnownDevice: true,
-  qrLifetimeSeconds: 30,
   timeZone: "UTC",
 };
 
@@ -32,17 +31,14 @@ function policyToForm(policy) {
     ipRestrictionEnabled: policy.ipRestrictionEnabled,
     allowedIpRanges: (policy.allowedIpRanges || []).join("\n"),
     requireKnownDevice: policy.requireKnownDevice,
-    qrLifetimeSeconds: policy.qrLifetimeSeconds,
     timeZone: policy.timeZone,
   };
 }
 
 export default function AttendanceQrPanel({ t }) {
   const [qrImage, setQrImage] = useState("");
-  const [permanentPayload, setPermanentPayload] = useState("");
+  const [qrPayload, setQrPayload] = useState("");
   const [companyName, setCompanyName] = useState("");
-  const [expiresAt, setExpiresAt] = useState(null);
-  const [secondsLeft, setSecondsLeft] = useState(0);
   const [policy, setPolicy] = useState(EMPTY_POLICY);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -104,31 +100,6 @@ export default function AttendanceQrPanel({ t }) {
     [t]
   );
 
-  const refreshQr = useCallback(async () => {
-    try {
-      const response = await fetch(
-        "/api/auth/payroll-attendance/attendance/qr",
-        { credentials: "include", cache: "no-store" }
-      );
-      const result = await response.json();
-      if (!response.ok || !result.success) {
-        throw new Error(result.error || "Unable to generate attendance QR.");
-      }
-      setQrImage(
-        await QRCode.toDataURL(result.data.payload, {
-          width: 320,
-          margin: 2,
-          errorCorrectionLevel: "M",
-        })
-      );
-      setPermanentPayload(result.data.permanentPayload);
-      setCompanyName(result.data.companyName);
-      setExpiresAt(new Date(result.data.expiresAt));
-    } catch (error) {
-      toast.error(t(error.message || "Unable to generate attendance QR."));
-    }
-  }, [t]);
-
   useEffect(() => {
     let active = true;
     Promise.all([
@@ -162,9 +133,8 @@ export default function AttendanceQrPanel({ t }) {
             errorCorrectionLevel: "M",
           })
         );
-        setPermanentPayload(qr.permanentPayload);
+        setQrPayload(qr.payload);
         setCompanyName(qr.companyName);
-        setExpiresAt(new Date(qr.expiresAt));
         setPolicy(policyToForm(savedPolicy));
         if (
           savedPolicy.locationRequired &&
@@ -185,20 +155,6 @@ export default function AttendanceQrPanel({ t }) {
     };
   }, [captureOfficeLocation, t]);
 
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      const remaining = expiresAt
-        ? Math.max(0, Math.ceil((expiresAt.getTime() - Date.now()) / 1000))
-        : 0;
-      setSecondsLeft(remaining);
-      if (expiresAt && remaining === 0) {
-        setExpiresAt(null);
-        refreshQr();
-      }
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [expiresAt, refreshQr]);
-
   const policyPayload = useMemo(
     () => ({
       locationRequired: policy.locationRequired,
@@ -213,7 +169,6 @@ export default function AttendanceQrPanel({ t }) {
         .map((range) => range.trim())
         .filter(Boolean),
       requireKnownDevice: policy.requireKnownDevice,
-      qrLifetimeSeconds: Number(policy.qrLifetimeSeconds),
       timeZone: policy.timeZone,
     }),
     [policy]
@@ -238,7 +193,6 @@ export default function AttendanceQrPanel({ t }) {
       }
       setPolicy(policyToForm(result.data));
       toast.success(t("Attendance security policy saved."));
-      await refreshQr();
     } catch (error) {
       toast.error(t(error.message || "Unable to save attendance policy."));
     } finally {
@@ -249,7 +203,7 @@ export default function AttendanceQrPanel({ t }) {
   const downloadPermanentQr = async () => {
     setIsDownloading(true);
     try {
-      const image = await QRCode.toDataURL(permanentPayload, {
+      const image = await QRCode.toDataURL(qrPayload, {
         width: 1024,
         margin: 4,
         errorCorrectionLevel: "H",
@@ -279,11 +233,11 @@ export default function AttendanceQrPanel({ t }) {
         <div className="flex items-center gap-2">
           <QrCode size={18} className="text-indigo-600" aria-hidden="true" />
           <h2 className="font-semibold text-slate-900 dark:text-white">
-            {t("Live attendance QR")}
+            {t("Company attendance QR")}
           </h2>
         </div>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          {t("Display this QR at the attendance point. It rotates automatically.")}
+          {t("Display this stable QR at your company attendance point.")}
         </p>
         <div className="mt-4 grid place-items-center rounded-xl bg-slate-50 p-4 dark:bg-slate-950">
           {isLoading ? (
@@ -291,7 +245,7 @@ export default function AttendanceQrPanel({ t }) {
           ) : qrImage ? (
             <Image
               src={qrImage}
-              alt={t("Rotating attendance QR code")}
+              alt={t("Stable company attendance QR code")}
               width={256}
               height={256}
               unoptimized
@@ -299,17 +253,13 @@ export default function AttendanceQrPanel({ t }) {
             />
           ) : null}
         </div>
-        <div className="mt-3 flex items-center justify-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-300">
-          <Clock3 size={15} aria-hidden="true" />
-          {t("Refreshes in")} {secondsLeft}s
-        </div>
         <p className="mt-3 text-center text-sm font-medium text-slate-700 dark:text-slate-200">
           {companyName}
         </p>
         <button
           type="button"
           onClick={downloadPermanentQr}
-          disabled={isLoading || !permanentPayload || isDownloading}
+          disabled={isLoading || !qrPayload || isDownloading}
           className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-300 dark:hover:bg-indigo-950"
         >
           <Download size={16} aria-hidden="true" />
@@ -421,22 +371,6 @@ export default function AttendanceQrPanel({ t }) {
                 setPolicy((current) => ({
                   ...current,
                   radiusMeters: event.target.value,
-                }))
-              }
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950"
-            />
-          </label>
-          <label className="space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300">
-            {t("QR lifetime (seconds)")}
-            <input
-              type="number"
-              min="10"
-              max="300"
-              value={policy.qrLifetimeSeconds}
-              onChange={(event) =>
-                setPolicy((current) => ({
-                  ...current,
-                  qrLifetimeSeconds: event.target.value,
                 }))
               }
               className="w-full rounded-lg border border-slate-300 px-3 py-2 dark:border-slate-700 dark:bg-slate-950"

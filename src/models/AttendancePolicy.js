@@ -41,12 +41,6 @@ const AttendancePolicySchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
-    qrLifetimeSeconds: {
-      type: Number,
-      min: 10,
-      max: 300,
-      default: 30,
-    },
     timeZone: {
       type: String,
       default: "UTC",

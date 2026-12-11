@@ -84,8 +84,9 @@ function AttendanceCheckInContent() {
           Employee attendance
         </h1>
         <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-          Sign in, allow location access, and confirm your attendance. The QR
-          token is valid for only a short time.
+          Sign in, allow location access, and confirm your attendance. This
+          company QR is stable, but your account and attendance policies are
+          verified on every check-in.
         </p>
         {!token ? (
           <p className="mt-6 rounded-lg bg-rose-50 p-3 text-sm text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">

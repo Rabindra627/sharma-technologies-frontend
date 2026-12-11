@@ -59,16 +59,6 @@ function validatePolicy(body) {
     }
     updates.radiusMeters = body.radiusMeters;
   }
-  if (Object.hasOwn(body, "qrLifetimeSeconds")) {
-    if (
-      !Number.isInteger(body.qrLifetimeSeconds) ||
-      body.qrLifetimeSeconds < 10 ||
-      body.qrLifetimeSeconds > 300
-    ) {
-      return { error: "QR lifetime must be between 10 and 300 seconds." };
-    }
-    updates.qrLifetimeSeconds = body.qrLifetimeSeconds;
-  }
   if (Object.hasOwn(body, "timeZone")) {
     if (!VALID_TIME_ZONES.includes(body.timeZone)) {
       return { error: "Choose a supported attendance time zone." };

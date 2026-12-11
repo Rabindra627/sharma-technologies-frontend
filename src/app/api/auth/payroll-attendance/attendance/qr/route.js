@@ -4,7 +4,6 @@ import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 import {
   createPermanentAttendanceQr,
   getAttendancePolicy,
-  issueAttendanceQr,
 } from "@/lib/attendance";
 import { getUserOrganization } from "@/lib/organizations";
 
@@ -17,16 +16,9 @@ export async function GET(request) {
 
     await connectDB();
     const organization = await getUserOrganization(access.user);
-    const policy = await getAttendancePolicy(organization._id);
-    const { token, expiresAt } = await issueAttendanceQr(
-      access.user._id,
-      organization._id,
-      policy.qrLifetimeSeconds
-    );
+    await getAttendancePolicy(organization._id);
     const url = new URL("/attendance/check-in", request.url);
-    url.searchParams.set("token", token);
-    const permanentUrl = new URL("/attendance/check-in", request.url);
-    permanentUrl.searchParams.set(
+    url.searchParams.set(
       "token",
       createPermanentAttendanceQr(organization._id)
     );
@@ -36,10 +28,7 @@ export async function GET(request) {
         success: true,
         data: {
           payload: url.toString(),
-          permanentPayload: permanentUrl.toString(),
           companyName: organization.name,
-          expiresAt,
-          lifetimeSeconds: policy.qrLifetimeSeconds,
         },
       },
       { headers: { "Cache-Control": "no-store" } }
