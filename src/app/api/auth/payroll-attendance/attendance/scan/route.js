@@ -20,6 +20,55 @@ function denyResponse(error, status = 403) {
   return NextResponse.json({ success: false, error }, { status });
 }
 
+export async function GET(request) {
+  try {
+    const access = await getDashboardAccessFromToken(
+      request.cookies.get("token")?.value
+    );
+    if (access.error) {
+      return denyResponse("Sign in before recording attendance.", 401);
+    }
+
+    await connectDB();
+    const organization = await getUserOrganization(access.user);
+    const employee = await getEmployeeForUser(access.user, organization._id);
+    if (!employee || employee.status !== "active") {
+      return denyResponse("Your account is not linked to an active employee.", 403);
+    }
+
+    const policy = await getAttendancePolicy(organization._id);
+    const { date } = attendanceDateAndTime(policy.timeZone);
+    const attendance = await AttendanceRecord.findOne({
+      organizationId: organization._id,
+      employeeId: employee._id,
+      date,
+    })
+      .select("checkIn checkOut")
+      .lean();
+    const nextAction = !attendance?.checkIn
+      ? "check-in"
+      : attendance.checkOut
+        ? "complete"
+        : "check-out";
+
+    return NextResponse.json({
+      success: true,
+      data: {
+        employeeCode: employee.employeeCode,
+        fullName: employee.fullName,
+        date,
+        nextAction,
+      },
+    });
+  } catch (error) {
+    console.error("Failed to load employee attendance status:", error);
+    return NextResponse.json(
+      { success: false, error: "Failed to load attendance status." },
+      { status: 500 }
+    );
+  }
+}
+
 async function logDenied({
   organizationId,
   employeeId,
@@ -299,6 +348,8 @@ export async function POST(request) {
         type: attendanceType,
         date,
         time,
+        employeeCode: employee.employeeCode,
+        fullName: employee.fullName,
         attendanceRecordId: recordId,
       },
       message:
