@@ -19,6 +19,7 @@ import {
   useDashboardTranslation,
 } from "@/app/dashboard/DashboardSettingsContext";
 import UserAssignmentPicker from "@/app/dashboard/UserAssignmentPicker";
+import DashboardTableExport from "@/app/dashboard/DashboardTableExport";
 import useDashboardUsers from "@/app/dashboard/useDashboardUsers";
 
 function mapProjectRecord(project) {
@@ -644,6 +645,39 @@ export default function ProjectsPage() {
         </div>
 
         {/* --- DESKTOP INTERACTIVE TABLE VIEW --- */}
+        <DashboardTableExport
+          rows={filteredAndSortedProjects}
+          fileName={t("Projects")}
+          title={t("Projects")}
+          columns={[
+            { header: t("Project ID"), value: (project) => project.projectId },
+            { header: t("Project Details"), value: (project) => project.name },
+            { header: t("Category"), value: (project) => t(project.category) },
+            {
+              header: t("Project Type"),
+              value: (project) =>
+                t(project.projectType === "internal" ? "Internal" : "Client-facing"),
+            },
+            {
+              header: t("Client Partner"),
+              value: (project) =>
+                project.client || (project.projectType === "internal" ? t("Internal project") : ""),
+            },
+            { header: t("Team"), value: (project) => project.teamName },
+            {
+              header: t("Team members"),
+              value: (project) => project.assignedUserIds.length.toLocaleString(locale),
+            },
+            {
+              header: t("Budget Allocation"),
+              value: (project) => formatMoney(project.budgetAmount),
+            },
+            {
+              header: t("Status"),
+              value: (project) => t(project.status === "IN PROGRESS" ? "In Progress" : project.status),
+            },
+          ]}
+        />
         <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900 md:block">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">

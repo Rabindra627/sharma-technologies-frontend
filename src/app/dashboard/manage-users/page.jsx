@@ -7,6 +7,7 @@ import {
   useDashboardAccess,
   useDashboardTranslation,
 } from "@/app/dashboard/DashboardSettingsContext";
+import DashboardTableExport from "@/app/dashboard/DashboardTableExport";
 import { SYSTEM_ROLES } from "@/lib/systemRoles";
 
 const EMPTY_USER_ANALYTICS = {
@@ -649,6 +650,17 @@ export default function ManageUsersPage() {
         </div>
 
         {/* --- DESKTOP TABLE VIEW --- */}
+        <DashboardTableExport
+          rows={filteredAndSortedUsers}
+          fileName={t("Users")}
+          title={t("Users")}
+          columns={[
+            { header: t("User Profile"), value: (user) => `${user.name} (${user.email})` },
+            { header: t("Role"), value: (user) => t(user.role) },
+            { header: t("Status"), value: (user) => t(user.active ? "Active" : "Inactive") },
+            { header: t("Joined Date"), value: (user) => user.createdAt ? new Date(user.createdAt).toLocaleDateString(locale) : "" },
+          ]}
+        />
         <div className="hidden md:block bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">

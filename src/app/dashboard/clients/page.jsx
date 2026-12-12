@@ -16,6 +16,7 @@ import {
 } from "@/app/dashboard/DashboardSettingsContext";
 import { translateDashboardText } from "@/lib/dashboardTranslations";
 import UserAssignmentPicker from "@/app/dashboard/UserAssignmentPicker";
+import DashboardTableExport from "@/app/dashboard/DashboardTableExport";
 import useDashboardUsers from "@/app/dashboard/useDashboardUsers";
 
 const gradients = [
@@ -631,6 +632,23 @@ export default function ClientsPage() {
         </div>
 
         {/* --- DESKTOP STRUCTURED TABLE --- */}
+        <DashboardTableExport
+          rows={filteredAndSortedClients}
+          fileName={t(showArchived ? "Archived clients" : "Clients")}
+          title={t(showArchived ? "Archived clients" : "Clients")}
+          columns={[
+            { header: t("Company / Brand"), value: (client) => client.name },
+            { header: t("Account Director"), value: (client) => client.liaison },
+            { header: t("Email"), value: (client) => client.email },
+            { header: t("Industry Cluster"), value: (client) => t(client.industry) },
+            {
+              header: t("LTV Revenue"),
+              value: (client) => formatMoney(client.revenue),
+            },
+            { header: t("Account Health"), value: (client) => t(client.health) },
+            { header: t("Archived"), value: (client) => t(client.archived ? "Yes" : "No") },
+          ]}
+        />
         <div className="hidden md:block bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">

@@ -26,6 +26,7 @@ import toast from "react-hot-toast";
 import { useDashboardTranslation } from "@/app/dashboard/DashboardSettingsContext";
 import RichTextDisplay from "@/app/dashboard/RichTextDisplay";
 import RichTextEditor from "@/app/dashboard/RichTextEditor";
+import DashboardTableExport from "@/app/dashboard/DashboardTableExport";
 import { getRichTextText } from "@/lib/richText";
 import { translateDashboardText } from "@/lib/dashboardTranslations";
 
@@ -748,6 +749,19 @@ export default function DepartmentsPage() {
             </div>
           </div>
 
+          <DashboardTableExport
+            rows={visibleDepartments}
+            fileName={t("Departments")}
+            title={t("Departments")}
+            columns={[
+              { header: t("Department"), value: (department) => department.name },
+              { header: t("Department code"), value: (department) => department.code },
+              { header: t("Department lead"), value: (department) => department.managerName || t("Not assigned") },
+              { header: t("Employees"), value: (department) => (department.employeeCount || 0).toLocaleString(locale) },
+              { header: t("Status"), value: (department) => t(department.status === "active" ? "Active" : "Inactive") },
+              { header: t("Description"), value: (department) => getRichTextText(department.description) },
+            ]}
+          />
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-sm">
               <thead className="bg-slate-50/80 text-[11px] uppercase tracking-wider text-slate-500 dark:bg-slate-950 dark:text-slate-400">

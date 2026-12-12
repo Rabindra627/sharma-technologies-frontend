@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import RichTextEditor from "@/app/dashboard/RichTextEditor";
+import DashboardTableExport from "@/app/dashboard/DashboardTableExport";
 import {
   useDashboardAccess,
   useDashboardTranslation,
@@ -670,6 +671,22 @@ export default function CompaniesPage() {
             </div>
           ) : (
             <>
+              <DashboardTableExport
+                rows={visibleCompanies}
+                fileName={t("Companies")}
+                title={t("Companies")}
+                columns={[
+                  { header: t("Company"), value: (company) => company.name },
+                  { header: t("Registration number"), value: (company) => company.registrationNumber },
+                  { header: t("Tax ID"), value: (company) => company.taxId },
+                  { header: t("Country"), value: (company) => company.country },
+                  { header: t("Industry"), value: (company) => company.industry },
+                  { header: t("Owner"), value: (company) => company.ownerUserId?.name },
+                  { header: t("Email"), value: (company) => company.email },
+                  { header: t("Phone"), value: (company) => company.phone },
+                  { header: t("Status"), value: (company) => t(company.active === false ? "Inactive" : "Active") },
+                ]}
+              />
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[900px] text-left text-sm">
                   <thead className="bg-slate-50/80 text-[11px] uppercase tracking-wider text-slate-500 dark:bg-slate-950/50 dark:text-slate-400">

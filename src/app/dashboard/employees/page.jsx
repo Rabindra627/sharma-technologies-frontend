@@ -17,6 +17,7 @@ import {
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import toast from "react-hot-toast";
 import { useDashboardTranslation } from "@/app/dashboard/DashboardSettingsContext";
+import DashboardTableExport from "@/app/dashboard/DashboardTableExport";
 import { translateDashboardText } from "@/lib/dashboardTranslations";
 
 const EMPTY_FORM = {
@@ -490,6 +491,20 @@ export default function EmployeesPage() {
             />
           </label>
         </div>
+        <DashboardTableExport
+          rows={visibleEmployees}
+          fileName={t("Employees")}
+          title={t("Employees")}
+          columns={[
+            { header: t("Employee code"), value: (employee) => employee.employeeCode },
+            { header: t("Employee"), value: (employee) => employee.fullName },
+            { header: t("Email"), value: (employee) => employee.email },
+            { header: t("Department"), value: (employee) => employee.department },
+            { header: t("Job title"), value: (employee) => employee.jobTitle },
+            { header: t("Hire date"), value: (employee) => formatEmployeeDate(employee.hireDate, locale) },
+            { header: t("Status"), value: (employee) => t(STATUS_LABELS[employee.status] || employee.status) },
+          ]}
+        />
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-sm">
             <thead className="bg-slate-50/80 text-[11px] uppercase tracking-wider text-slate-500 dark:bg-slate-950 dark:text-slate-400">

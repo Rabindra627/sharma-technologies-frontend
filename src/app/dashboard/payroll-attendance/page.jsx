@@ -23,6 +23,7 @@ import {
 } from "@/app/dashboard/DashboardSettingsContext";
 import { translateDashboardText } from "@/lib/dashboardTranslations";
 import AttendanceQrPanel from "@/app/dashboard/payroll-attendance/AttendanceQrPanel";
+import DashboardTableExport from "@/app/dashboard/DashboardTableExport";
 
 const ATTENDANCE_STATUSES = [
   ["present", "Present"],
@@ -732,6 +733,19 @@ export default function PayrollAttendancePage() {
               </div>
               <input aria-label={t("Filter attendance by date")} type="date" value={attendanceDate} onChange={(event) => { setAttendanceDate(event.target.value); setAttendanceFilter("all"); }} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white" />
             </div>
+            <DashboardTableExport
+              rows={visibleAttendance}
+              fileName={t("Attendance records")}
+              title={t("Attendance records")}
+              columns={[
+                { header: t("Employee"), value: (record) => record.employeeId?.fullName || t("Employee") },
+                { header: t("Employee code"), value: (record) => record.employeeId?.employeeCode },
+                { header: t("Status"), value: (record) => translateAttendanceStatus(record.status, t) },
+                { header: t("Check in"), value: (record) => formatLocaleTime(record.checkIn, locale) },
+                { header: t("Check out"), value: (record) => formatLocaleTime(record.checkOut, locale) },
+                { header: t("Notes"), value: (record) => record.notes || "" },
+              ]}
+            />
             <div className="overflow-x-auto">
               <motion.table
                 key={attendanceFilter}
@@ -885,6 +899,20 @@ export default function PayrollAttendancePage() {
                 </label>
               </div>
             </div>
+            <DashboardTableExport
+              rows={visiblePayroll}
+              fileName={t("Payroll records")}
+              title={t("Payroll records")}
+              columns={[
+                { header: t("Employee"), value: (record) => record.employeeId?.fullName || t("Employee") },
+                { header: t("Employee code"), value: (record) => record.employeeId?.employeeCode },
+                { header: t("Period"), value: (record) => formatLocalePeriod(record.payPeriod, locale) },
+                { header: `${t("Gross")} (${currency})`, value: (record) => amountFormatter.format(Number(record.grossAmount || 0)) },
+                { header: `${t("Deductions")} (${currency})`, value: (record) => amountFormatter.format(Number(record.deductions || 0)) },
+                { header: `${t("Net pay")} (${currency})`, value: (record) => amountFormatter.format(Number(record.netAmount || 0)) },
+                { header: t("Status"), value: (record) => t(record.status === "paid" ? "Paid" : "Draft") },
+              ]}
+            />
             <div className="overflow-x-auto">
               <motion.table
                 key={payrollFilter}

@@ -16,6 +16,7 @@ import {
   useDashboardAccess,
   useDashboardTranslation,
 } from "@/app/dashboard/DashboardSettingsContext";
+import DashboardTableExport from "@/app/dashboard/DashboardTableExport";
 import UserAssignmentPicker from "@/app/dashboard/UserAssignmentPicker";
 import useDashboardUsers from "@/app/dashboard/useDashboardUsers";
 
@@ -879,6 +880,20 @@ export default function BlogsManager() {
         </div> */}
 
         {/* TABLE: tablet + desktop (md and up) */}
+        <DashboardTableExport
+          rows={sortedBlogs}
+          fileName={t("Blogs")}
+          title={t("Blogs")}
+          columns={[
+            { header: t("Title"), value: (blog) => blog.title },
+            { header: t("Description"), value: (blog) => getRichTextText(blog.description) },
+            { header: t("Author"), value: (blog) => blog.author },
+            { header: t("Category"), value: (blog) => blog.category },
+            { header: t("Status"), value: (blog) => t(blog.suspended ? "Suspended" : "Published") },
+            { header: t("Content"), value: (blog) => getRichTextText(blog.content) },
+            { header: t("Date"), value: (blog) => blog.createdAt ? new Date(blog.createdAt).toLocaleDateString(locale) : t("Just now") },
+          ]}
+        />
         <div className="hidden md:block">
           <table className="w-full table-fixed text-left border-collapse">
             <thead>

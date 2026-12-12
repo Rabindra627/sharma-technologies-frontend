@@ -35,6 +35,7 @@ import {
   YAxis,
 } from "recharts";
 import { useDashboardTranslation } from "@/app/dashboard/DashboardSettingsContext";
+import DashboardTableExport from "@/app/dashboard/DashboardTableExport";
 
 const TABS = [
   { id: "overview", label: "Overview", icon: Activity },
@@ -1583,6 +1584,19 @@ function BudgetsTab({ data, draft, setDraft, busy, country, period, formatPeriod
       <Panel title={t("Budget performance")} description={`${t("Period")} ${formatPeriod(period)}`}>
         {data.budgetVariance.length ? (
           <div className="overflow-x-auto">
+            <DashboardTableExport
+              rows={data.budgetVariance}
+              fileName={t("Budget performance")}
+              title={t("Budget performance")}
+              columns={[
+                { header: t("Department"), value: (item) => `${item.department}${item.project ? ` · ${item.project}` : ""}` },
+                { header: t("Type"), value: (item) => t(item.costType) },
+                { header: t("Budget"), value: (item) => formatMoney(item.amount) },
+                { header: t("Actual"), value: (item) => formatMoney(item.actual) },
+                { header: t("Variance"), value: (item) => formatMoney(item.variance) },
+                { header: t("Status"), value: (item) => item.actual > item.amount ? t("Over budget") : item.actual / item.amount > 0.8 ? t("Watch") : t("On track") },
+              ]}
+            />
             <table className="w-full min-w-[620px] text-left text-xs">
               <thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500 dark:bg-slate-950 dark:text-slate-400">
                 <tr><th className="px-4 py-3">{t("Department")}</th><th className="px-4 py-3">{t("Type")}</th><th className="px-4 py-3 text-right">{t("Budget")}</th><th className="px-4 py-3 text-right">{t("Actual")}</th><th className="px-4 py-3 text-right">{t("Variance")}</th><th className="px-4 py-3">{t("Status")}</th></tr>
@@ -1686,6 +1700,18 @@ function ReportsTab({ data, summary, t, formatMoney, formatDate, formatPeriod })
       <Panel title={t("Trial balance")} description={`${t("Cumulative posted journal balances through period end")} · ${formatPeriod(data.period)}`}>
         {data.trialBalance.length ? (
           <div className="overflow-x-auto">
+            <DashboardTableExport
+              rows={data.trialBalance}
+              fileName={t("Trial balance")}
+              title={t("Trial balance")}
+              columns={[
+                { header: t("Account"), value: (row) => `${row.accountCode} · ${row.accountName}` },
+                { header: t("Category"), value: (row) => t(row.category) },
+                { header: t("Debits"), value: (row) => formatMoney(row.debits) },
+                { header: t("Credits"), value: (row) => formatMoney(row.credits) },
+                { header: t("Balance"), value: (row) => formatMoney(row.balance) },
+              ]}
+            />
             <table className="w-full min-w-[650px] text-left text-xs">
               <thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500 dark:bg-slate-950 dark:text-slate-400"><tr><th className="px-4 py-3">{t("Account")}</th><th className="px-4 py-3">{t("Category")}</th><th className="px-4 py-3 text-right">{t("Debits")}</th><th className="px-4 py-3 text-right">{t("Credits")}</th><th className="px-4 py-3 text-right">{t("Balance")}</th></tr></thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">

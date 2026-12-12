@@ -19,6 +19,7 @@ import {
 import { translateDashboardText } from "@/lib/dashboardTranslations";
 import { getRichTextText, sanitizeRichText } from "@/lib/richText";
 import RecordAssignmentEditor from "@/app/dashboard/RecordAssignmentEditor";
+import DashboardTableExport from "@/app/dashboard/DashboardTableExport";
 import RichTextEditor from "@/app/dashboard/RichTextEditor";
 import useDashboardUsers from "@/app/dashboard/useDashboardUsers";
 
@@ -615,6 +616,20 @@ export default function EnquiriesPage() {
         </div>
 
         {/* --- DESKTOP FLUID ROW TABLE (lg: screen visibility breakpoint) --- */}
+        <DashboardTableExport
+          rows={filteredAndSortedEnquiries}
+          fileName={t(showArchived ? "Archived inquiries" : "Inquiries")}
+          title={t(showArchived ? "Archived inquiries" : "Inquiries")}
+          columns={[
+            { header: t("Sender Information"), value: (enquiry) => enquiry.sender },
+            { header: t("Company"), value: (enquiry) => enquiry.company },
+            { header: t("Subject & Intent Header"), value: (enquiry) => enquiry.subject },
+            { header: t("Message"), value: (enquiry) => getRichTextText(enquiry.message) },
+            { header: t("Priority"), value: (enquiry) => t(enquiry.priority) },
+            { header: t("Status"), value: (enquiry) => t(enquiry.stage) },
+            { header: t("Received"), value: (enquiry) => enquiry.date },
+          ]}
+        />
         <div className="hidden lg:block bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden transition-all">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
