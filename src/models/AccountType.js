@@ -36,5 +36,4 @@ const AccountTypeSchema = new mongoose.Schema(
   { timestamps: true, versionKey: false, collection: "account_types" }
 );
 
-export default mongoose.models.AccountType ||
-  mongoose.model("AccountType", AccountTypeSchema);
+export default mongoose.models.AccountType || mongoose.model("AccountType", AccountTypeSchema);

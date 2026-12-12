@@ -7,6 +7,7 @@ import ChatSupportAvatar from "@/components/ChatSupportAvatar";
 import RichTextDisplay from "@/app/dashboard/RichTextDisplay";
 import RichTextEditor from "@/app/dashboard/RichTextEditor";
 import { getRichTextText } from "@/lib/richText";
+import { usePublicTranslation } from "@/app/PublicLanguageContext";
 import {
   FaMicrophone,
   FaPaperPlane,
@@ -15,14 +16,15 @@ import {
   FaTimes,
 } from "react-icons/fa";
 
-function formatTime(value) {
+function formatTime(value, locale) {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? ""
-    : date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    : date.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" });
 }
 
 export default function SharmaChatWidget() {
+  const { language, locale, t } = usePublicTranslation();
   const reduceMotion = useReducedMotion();
   const [isOpen, setIsOpen] = useState(false);
   const [conversation, setConversation] = useState(null);
@@ -41,6 +43,19 @@ export default function SharmaChatWidget() {
   const latestChatDetailsRef = useRef({ conversation, name, email });
   const [isListening, setIsListening] = useState(false);
   const [voiceError, setVoiceError] = useState("");
+
+  function translateChatError(message) {
+    const lengthError = message.match(
+      /^Your message must be between 1 and (\d+) characters\.$/
+    );
+    if (lengthError) {
+      return t("Your message must be between 1 and {max} characters.", {
+        max: lengthError[1],
+      });
+    }
+
+    return t(message);
+  }
 
   useEffect(() => {
     latestChatDetailsRef.current = { conversation, name, email };
@@ -229,7 +244,8 @@ export default function SharmaChatWidget() {
     }
 
     const recognition = new SpeechRecognition();
-    recognition.lang = navigator.language || "en-US";
+    recognition.lang =
+      ({ en: "en-US", ne: "ne-NP", hi: "hi-IN" })[language] || "en-US";
     recognition.continuous = false;
     recognition.interimResults = true;
     recognition.maxAlternatives = 1;
@@ -308,7 +324,7 @@ export default function SharmaChatWidget() {
         {isOpen && (
           <motion.section
             key="sharma-chat-panel"
-            aria-label="Sharma Technologies assistant"
+            aria-label={t("Sharma Technologies assistant")}
             initial={reduceMotion ? false : { opacity: 0, y: 18, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.98 }}
@@ -332,18 +348,18 @@ export default function SharmaChatWidget() {
                   Sharma Technologies
                 </p>
                 <p className="mt-0.5 text-[11px] font-medium text-blue-100">
-                  Sales & support assistant
+                  {t("Sales & support assistant")}
                 </p>
                 <p className="mt-1 flex items-center gap-1.5 text-[10px] text-white/75">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
-                  Verified answers · Human support
+                  {t("Verified answers · Human support")}
                 </p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => setIsOpen(false)}
-              aria-label="Close chat"
+              aria-label={t("Close chat")}
               className="rounded-full p-2 text-white/80 transition hover:bg-white/10 hover:text-white"
             >
               <FaTimes aria-hidden="true" />
@@ -356,10 +372,11 @@ export default function SharmaChatWidget() {
           >
             <div className="max-w-[92%] rounded-2xl rounded-tl-sm border border-slate-100 bg-white p-3.5 text-[13px] leading-5 text-slate-700 shadow-sm">
               <p className="mb-1 font-semibold text-slate-900">
-                Welcome to Sharma Technologies
+                {t("Welcome to Sharma Technologies")}
               </p>
-              Ask about our services or tell us about your project. If I can’t
-              find a verified answer, our team can follow up here.
+              {t(
+                "Ask about our services or tell us about your project. If I can’t find a verified answer, our team can follow up here."
+              )}
             </div>
             {!conversation?.messages?.length && (
               <div className="flex flex-wrap gap-2 pl-1">
@@ -374,7 +391,7 @@ export default function SharmaChatWidget() {
                     onClick={() => updateMessage(suggestion)}
                     className="rounded-full border border-blue-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-blue-800 transition hover:border-blue-400 hover:bg-blue-50"
                   >
-                    {suggestion}
+                    {t(suggestion)}
                   </button>
                 ))}
               </div>
@@ -402,7 +419,7 @@ export default function SharmaChatWidget() {
                 >
                   {chatMessage.role === "support" && chatMessage.senderName && (
                     <p className="mb-1 text-[11px] font-bold text-cyan-700">
-                      {chatMessage.senderName} · Support
+                      {chatMessage.senderName} · {t("Support")}
                     </p>
                   )}
                   <RichTextDisplay
@@ -410,7 +427,7 @@ export default function SharmaChatWidget() {
                     className="[&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-5"
                   />
                   <time className="mt-1 block text-right text-[10px] opacity-60">
-                    {formatTime(chatMessage.createdAt)}
+                    {formatTime(chatMessage.createdAt, locale)}
                   </time>
                 </div>
               </div>
@@ -422,7 +439,7 @@ export default function SharmaChatWidget() {
                   <ChatSupportAvatar name="Support" className="h-8 w-8" />
                   <div
                     role="status"
-                    aria-label="Support is typing"
+                    aria-label={t("Support is typing")}
                     className="flex items-center gap-1 rounded-2xl rounded-bl-sm border border-slate-100 bg-white px-3.5 py-3 shadow-sm"
                   >
                     {[0, 1, 2].map((dot) => (
@@ -445,7 +462,7 @@ export default function SharmaChatWidget() {
             {!conversation && (
               <div className="grid grid-cols-2 gap-2">
                 <label className="sr-only" htmlFor="assistant-name">
-                  Your name
+                  {t("Your name")}
                 </label>
                 <input
                   id="assistant-name"
@@ -455,11 +472,11 @@ export default function SharmaChatWidget() {
                   maxLength={100}
                   minLength={2}
                   required
-                  placeholder="Your name"
+                  placeholder={t("Your name")}
                   className="min-w-0 rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500"
                 />
                 <label className="sr-only" htmlFor="assistant-email">
-                  Your email
+                  {t("Your email")}
                 </label>
                 <input
                   id="assistant-email"
@@ -469,29 +486,29 @@ export default function SharmaChatWidget() {
                   autoComplete="email"
                   maxLength={254}
                   required
-                  placeholder="Your email"
+                  placeholder={t("Your email")}
                   className="min-w-0 rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-800 outline-none focus:border-blue-500"
                 />
               </div>
             )}
             {error && (
               <p role="alert" className="text-xs text-rose-600">
-                {error}
+                {translateChatError(error)}
               </p>
             )}
             {isListening && (
               <p aria-live="polite" className="text-xs font-medium text-blue-700">
-                Listening… your question will send when recording finishes.
+                {t("Listening… your question will send when recording finishes.")}
               </p>
             )}
             {voiceError && (
               <p role="alert" className="text-xs text-rose-600">
-                {voiceError}
+                {translateChatError(voiceError)}
               </p>
             )}
             <div className="flex items-end gap-2">
               <label id="assistant-message-label" className="sr-only" htmlFor="assistant-message">
-                Your question
+                {t("Your question")}
               </label>
               <RichTextEditor
                 id="assistant-message"
@@ -502,7 +519,11 @@ export default function SharmaChatWidget() {
                 maxLength={2000}
                 required
                 compact
-                placeholder={isListening ? "Listening..." : "Ask us anything..."}
+                placeholder={
+                  isListening
+                    ? t("Listening...")
+                    : t("Ask us anything...")
+                }
                 className="min-w-0 flex-1"
               />
               <button
@@ -511,14 +532,14 @@ export default function SharmaChatWidget() {
                 disabled={isSending}
                 aria-label={
                   isListening
-                    ? "Stop recording and send voice question"
-                    : "Start voice input"
+                    ? t("Stop recording and send voice question")
+                    : t("Start voice input")
                 }
                 aria-pressed={isListening}
                 title={
                   isListening
-                    ? "Stop recording and send recognized question"
-                    : "Ask by voice"
+                    ? t("Stop recording and send recognized question")
+                    : t("Ask by voice")
                 }
                 className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50 ${
                   isListening
@@ -535,14 +556,16 @@ export default function SharmaChatWidget() {
               <button
                 type="submit"
                 disabled={isSending || !getRichTextText(message).trim()}
-                aria-label="Send message"
+                aria-label={t("Send message")}
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-700 text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <FaPaperPlane aria-hidden="true" />
               </button>
             </div>
             <p className="text-[10px] leading-4 text-slate-400">
-              Your chat is stored for up to 90 days so our support team can follow up.
+              {t(
+                "Your chat is stored for up to 90 days so our support team can follow up."
+              )}
             </p>
           </form>
           </motion.section>
@@ -553,7 +576,11 @@ export default function SharmaChatWidget() {
         type="button"
         onClick={() => setIsOpen((open) => !open)}
         aria-expanded={isOpen}
-        aria-label={isOpen ? "Close Sharma Technologies chat" : "Chat with Sharma Technologies"}
+        aria-label={
+          isOpen
+            ? t("Close Sharma Technologies chat")
+            : t("Chat with Sharma Technologies")
+        }
         animate={
           reduceMotion
             ? undefined
@@ -582,7 +609,9 @@ export default function SharmaChatWidget() {
             <FaRobot aria-hidden="true" />
           )}
         </span>
-        <span className="pr-1">{isOpen ? "Close chat" : "Chat with us"}</span>
+        <span className="pr-1">
+          {isOpen ? t("Close chat") : t("Chat with us")}
+        </span>
       </motion.button>
     </div>
   );
