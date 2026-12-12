@@ -545,7 +545,7 @@ function handleNotificationTabKeyDown(event, currentIndex) {
                               </span>
                               <span className="min-w-0 flex-1">
                                 <span className="block truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
-                                  {notification.title}
+                                  {t(notification.title)}
                                 </span>
                                 <span className="mt-0.5 block truncate text-xs text-slate-500 dark:text-slate-400">
                                   {notification.description}

@@ -373,7 +373,7 @@ export default function AnalyticsPage({ data, period, loading, error }) {
                   </span>
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-slate-800 dark:text-slate-200">
-                      {activity.title}
+                      {t(activity.title)}
                     </p>
                     <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                       {activity.description}
