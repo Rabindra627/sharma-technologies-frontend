@@ -2,12 +2,18 @@ import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { connectDB } from "@/lib/mongodb";
 import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
+import {
+  canManagePayrollHR,
+  canViewPayroll,
+  payrollRoleResponse,
+} from "@/lib/payrollAuth";
 import Employee from "@/models/Employee";
 import PayrollRecord from "@/models/PayrollRecord";
 import { getUserOrganization } from "@/lib/organizations";
 
 const PAY_PERIOD_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const CURRENCIES = ["USD", "EUR", "GBP", "NPR"];
 
 function parseDateFilter(value, fieldName) {
   if (!value) return null;
@@ -38,12 +44,14 @@ export async function GET(request) {
   try {
     const access = await requireDashboardModule(request, "payroll-attendance");
     if (access.response) return access.response;
+    if (!canViewPayroll(access)) return payrollRoleResponse();
 
     const { searchParams } = new URL(request.url);
     const payPeriod = searchParams.get("period");
     const employeeId = searchParams.get("employeeId");
     const dateFrom = searchParams.get("dateFrom");
     const dateTo = searchParams.get("dateTo");
+    const payrollCurrency = searchParams.get("currency");
     const includeAnalytics = searchParams.get("includeAnalytics") === "true";
     if (payPeriod && !PAY_PERIOD_PATTERN.test(payPeriod)) {
       return NextResponse.json(
@@ -54,6 +62,12 @@ export async function GET(request) {
     if (employeeId && !mongoose.Types.ObjectId.isValid(employeeId)) {
       return NextResponse.json(
         { success: false, error: "Choose a valid employee." },
+        { status: 400 }
+      );
+    }
+    if (payrollCurrency && !CURRENCIES.includes(payrollCurrency)) {
+      return NextResponse.json(
+        { success: false, error: "Choose a supported payroll currency." },
         { status: 400 }
       );
     }
@@ -108,8 +122,30 @@ export async function GET(request) {
             _id: null,
             total: { $sum: 1 },
             draft: { $sum: { $cond: [{ $eq: ["$status", "draft"] }, 1, 0] } },
+            pendingReview: {
+              $sum: { $cond: [{ $eq: ["$status", "pending-review"] }, 1, 0] },
+            },
+            needsCorrection: {
+              $sum: { $cond: [{ $eq: ["$status", "needs-correction"] }, 1, 0] },
+            },
+            approved: {
+              $sum: { $cond: [{ $eq: ["$status", "approved"] }, 1, 0] },
+            },
             paid: { $sum: { $cond: [{ $eq: ["$status", "paid"] }, 1, 0] } },
-            netAmount: { $sum: "$netAmount" },
+            netAmount: {
+              $sum: {
+                $cond: [
+                  {
+                    $or: [
+                      { $eq: ["$currency", payrollCurrency || "USD"] },
+                      { $eq: [{ $type: "$currency" }, "missing"] },
+                    ],
+                  },
+                  "$netAmount",
+                  0,
+                ],
+              },
+            },
           },
         },
       ]),
@@ -117,6 +153,9 @@ export async function GET(request) {
     const analytics = {
       total: summary[0]?.total || 0,
       draft: summary[0]?.draft || 0,
+      pendingReview: summary[0]?.pendingReview || 0,
+      needsCorrection: summary[0]?.needsCorrection || 0,
+      approved: summary[0]?.approved || 0,
       paid: summary[0]?.paid || 0,
       netAmount: summary[0]?.netAmount || 0,
     };
@@ -134,6 +173,7 @@ export async function POST(request) {
   try {
     const access = await requireDashboardModule(request, "payroll-attendance");
     if (access.response) return access.response;
+    if (!canManagePayrollHR(access)) return payrollRoleResponse();
 
     let body;
     try {
@@ -165,6 +205,12 @@ export async function POST(request) {
         { status: 400 }
       );
     }
+    if (body.currency !== undefined && !CURRENCIES.includes(body.currency)) {
+      return NextResponse.json(
+        { success: false, error: "Choose a supported payroll currency." },
+        { status: 400 }
+      );
+    }
     const netAmount = Math.round((grossAmount - deductions) * 100) / 100;
     if (netAmount < 0) {
       return NextResponse.json(
@@ -192,6 +238,7 @@ export async function POST(request) {
       grossAmount,
       deductions,
       netAmount,
+      currency: body.currency || "USD",
     });
     await payroll.populate("employeeId", "employeeCode fullName department");
     return NextResponse.json(

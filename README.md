@@ -34,6 +34,27 @@ npm run migrate:attendance
 The attendance scan endpoint requires MongoDB transactions, so use a replica set
 or managed MongoDB deployment that supports transactions.
 
+## Monthly Payroll
+
+HR assigns monthly salary amounts with an effective month. Starting on the 21st
+of each month, the daily Vercel Cron job generates or refreshes current-month
+drafts using attendance through the current date and the organization's
+attendance-policy time zone (UTC if none is set). Configure a long random
+`CRON_SECRET` in the deployment environment; the job calls
+`/api/cron/payroll` at 12:00 UTC. HR can also run the calculation from the
+Payroll dashboard after the 21st.
+
+Payroll is prorated as monthly base salary divided by the calendar month's
+Monday-Friday workdays, multiplied by payable days to date. Present, remote, and
+leave count as one payable day; half-day counts as 0.5; absent and unrecorded
+weekdays count as zero. Weekends are excluded. There is no holiday calendar or
+tax/benefit deduction calculation in this workflow.
+
+HR reviews drafts and submits them to Finance. Finance can approve or return a
+draft for correction, then mark approved payroll as paid. Approved and paid
+records have a printable payslip that can be saved as PDF from the browser; slips
+are available only to HR, Finance, and administrators.
+
 ## Finance Management
 
 Finance Management is available to administrators and users assigned the Finance

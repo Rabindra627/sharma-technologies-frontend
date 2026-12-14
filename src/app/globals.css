@@ -190,3 +190,28 @@ body {
     animation-duration: 1ms;
   }
 }
+
+@media print {
+  body.payroll-slip-preview * {
+    visibility: hidden !important;
+  }
+
+  body.payroll-slip-preview .payroll-slip-print,
+  body.payroll-slip-preview .payroll-slip-print * {
+    visibility: visible !important;
+  }
+
+  body.payroll-slip-preview .payroll-slip-print {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  body.payroll-slip-preview .payroll-slip-actions {
+    display: none !important;
+  }
+}

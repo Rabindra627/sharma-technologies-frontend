@@ -33,11 +33,57 @@ const PayrollRecordSchema = new mongoose.Schema(
       required: true,
       min: 0,
     },
+    currency: {
+      type: String,
+      enum: ["USD", "EUR", "GBP", "NPR"],
+      default: "USD",
+      required: true,
+    },
+    source: {
+      type: String,
+      enum: ["manual", "attendance"],
+      default: "manual",
+      required: true,
+    },
+    attendanceSummary: {
+      monthlyBaseSalary: { type: Number, min: 0, default: null },
+      scheduledDays: { type: Number, min: 0, default: null },
+      payableDays: { type: Number, min: 0, default: null },
+      calculatedThrough: {
+        type: String,
+        match: /^\d{4}-\d{2}-\d{2}$/,
+        default: null,
+      },
+    },
     status: {
       type: String,
-      enum: ["draft", "paid"],
+      enum: ["draft", "pending-review", "needs-correction", "approved", "paid"],
       default: "draft",
       required: true,
+    },
+    submittedAt: {
+      type: Date,
+      default: null,
+    },
+    submittedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+    approvedAt: {
+      type: Date,
+      default: null,
+    },
+    approvedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+    reviewNote: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: "",
     },
     paidAt: {
       type: Date,

@@ -11,6 +11,7 @@ import {
   Clock3,
   MapPin,
   Pencil,
+  Printer,
   RefreshCw,
   UserCheck,
   UserX,
@@ -18,6 +19,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import {
+  useDashboardAccess,
   useDashboardSettings,
   useDashboardTranslation,
 } from "@/app/dashboard/DashboardSettingsContext";
@@ -70,8 +72,12 @@ async function loadReportData(url) {
   return { data: result.data, analytics: result.analytics };
 }
 
-function payrollRequestUrl(period, dateFrom, dateTo) {
-  const params = new URLSearchParams({ period, includeAnalytics: "true" });
+function payrollRequestUrl(period, dateFrom, dateTo, currency) {
+  const params = new URLSearchParams({
+    period,
+    includeAnalytics: "true",
+    currency,
+  });
   if (dateFrom) params.set("dateFrom", dateFrom);
   if (dateTo) params.set("dateTo", dateTo);
   return `/api/auth/payroll-attendance/payroll?${params.toString()}`;
@@ -94,6 +100,18 @@ function formatLocalePeriod(value, locale) {
   }).format(new Date(`${value}-01T00:00:00.000Z`));
 }
 
+function formatCurrencyAmount(value, currencyCode, locale, fallbackCurrency) {
+  const currency = ["USD", "EUR", "GBP", "NPR"].includes(currencyCode)
+    ? currencyCode
+    : fallbackCurrency;
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Number(value || 0));
+}
+
 function formatLocaleTime(value, locale) {
   if (!value) return "—";
   const [hours, minutes] = value.split(":").map(Number);
@@ -107,6 +125,108 @@ function formatLocaleTime(value, locale) {
 function translateAttendanceStatus(status, t) {
   const label = ATTENDANCE_STATUSES.find(([value]) => value === status)?.[1] || status;
   return t(label);
+}
+
+function payrollStatusLabel(status) {
+  return (
+    {
+      draft: "Draft",
+      "pending-review": "Pending Finance review",
+      "needs-correction": "Needs correction",
+      approved: "Approved",
+      paid: "Paid",
+    }[status] || "Draft"
+  );
+}
+
+function PayrollSlip({ record, companyName, fallbackCurrency, locale, t }) {
+  const employee = record.employeeId || {};
+  const summary = record.attendanceSummary || {};
+
+  return (
+    <article className="payroll-slip-print w-full max-w-2xl rounded-2xl bg-white p-8 text-slate-900 shadow-xl">
+      <header className="flex flex-col gap-3 border-b border-slate-200 pb-5 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-indigo-700">{companyName}</p>
+          <h2 className="mt-1 text-2xl font-bold">{t("Monthly payslip")}</h2>
+        </div>
+        <div className="text-sm sm:text-right">
+          <p className="font-semibold">{formatLocalePeriod(record.payPeriod, locale)}</p>
+          <p className="mt-1 text-slate-500">{t(payrollStatusLabel(record.status))}</p>
+        </div>
+      </header>
+
+      <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
+        <div>
+          <dt className="text-slate-500">{t("Employee")}</dt>
+          <dd className="mt-1 font-semibold">{employee.fullName || "—"}</dd>
+        </div>
+        <div>
+          <dt className="text-slate-500">{t("Employee code")}</dt>
+          <dd className="mt-1 font-semibold">{employee.employeeCode || "—"}</dd>
+        </div>
+        <div>
+          <dt className="text-slate-500">{t("Department")}</dt>
+          <dd className="mt-1 font-semibold">{employee.department || "—"}</dd>
+        </div>
+        <div>
+          <dt className="text-slate-500">{t("Pay period")}</dt>
+          <dd className="mt-1 font-semibold">{formatLocalePeriod(record.payPeriod, locale)}</dd>
+        </div>
+      </dl>
+
+      {summary.monthlyBaseSalary != null && (
+        <section className="mt-6 rounded-xl border border-slate-200 p-4">
+          <h3 className="font-semibold">{t("Attendance calculation")}</h3>
+          <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-slate-500">{t("Monthly base salary")}</dt>
+              <dd className="mt-1 font-medium">
+                {formatCurrencyAmount(
+                  summary.monthlyBaseSalary,
+                  record.currency,
+                  locale,
+                  fallbackCurrency
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">{t("Scheduled workdays")}</dt>
+              <dd className="mt-1 font-medium">{summary.scheduledDays}</dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">{t("Payable days")}</dt>
+              <dd className="mt-1 font-medium">{summary.payableDays}</dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">{t("Calculated through")}</dt>
+              <dd className="mt-1 font-medium">
+                {formatLocaleDate(summary.calculatedThrough, locale)}
+              </dd>
+            </div>
+          </dl>
+          <p className="mt-3 text-xs leading-5 text-slate-500">
+            {t("Paid leave, present, and remote days count as full days; half-days count as half.")}
+          </p>
+        </section>
+      )}
+
+      <dl className="mt-6 space-y-3 border-t border-slate-200 pt-5 text-sm">
+        <div className="flex justify-between gap-4">
+          <dt>{t("Gross pay")}</dt>
+          <dd>{formatCurrencyAmount(record.grossAmount, record.currency, locale, fallbackCurrency)}</dd>
+        </div>
+        <div className="flex justify-between gap-4">
+          <dt>{t("Deductions")}</dt>
+          <dd>{formatCurrencyAmount(record.deductions, record.currency, locale, fallbackCurrency)}</dd>
+        </div>
+        <div className="flex justify-between gap-4 border-t border-slate-200 pt-3 text-base font-bold">
+          <dt>{t("Net pay")}</dt>
+          <dd>{formatCurrencyAmount(record.netAmount, record.currency, locale, fallbackCurrency)}</dd>
+        </div>
+      </dl>
+    </article>
+  );
 }
 
 function AnalyticsCard({
@@ -168,6 +288,10 @@ function AnalyticsCard({
 export default function PayrollAttendancePage() {
   const settings = useDashboardSettings();
   const { language, locale, t } = useDashboardTranslation();
+  const { isAdmin, role } = useDashboardAccess();
+  const canManagePayrollHR = isAdmin || role === "HR";
+  const canManagePayrollFinance = isAdmin || role === "FINANCE";
+  const canViewPayroll = canManagePayrollHR || canManagePayrollFinance;
   const currency = ["USD", "EUR", "GBP", "NPR"].includes(settings.currency)
     ? settings.currency
     : "USD";
@@ -186,6 +310,7 @@ export default function PayrollAttendancePage() {
     currency;
   const [activeTab, setActiveTab] = useState("attendance");
   const [employees, setEmployees] = useState([]);
+  const [compensations, setCompensations] = useState([]);
   const [payroll, setPayroll] = useState([]);
   const [attendance, setAttendance] = useState([]);
   const [attendanceAnalytics, setAttendanceAnalytics] = useState({
@@ -199,6 +324,9 @@ export default function PayrollAttendancePage() {
   const [payrollAnalytics, setPayrollAnalytics] = useState({
     total: 0,
     draft: 0,
+    pendingReview: 0,
+    needsCorrection: 0,
+    approved: 0,
     paid: 0,
     netAmount: 0,
   });
@@ -209,9 +337,13 @@ export default function PayrollAttendancePage() {
   const [payrollDateTo, setPayrollDateTo] = useState("");
   const [attendanceDate, setAttendanceDate] = useState(localDateValue);
   const [isLoadingEmployees, setIsLoadingEmployees] = useState(true);
+  const [isLoadingCompensations, setIsLoadingCompensations] = useState(true);
   const [isLoadingPayroll, setIsLoadingPayroll] = useState(true);
   const [isLoadingAttendance, setIsLoadingAttendance] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isSavingCompensation, setIsSavingCompensation] = useState(false);
+  const [isGeneratingPayroll, setIsGeneratingPayroll] = useState(false);
+  const [viewingPayroll, setViewingPayroll] = useState(null);
   const [editingPayrollId, setEditingPayrollId] = useState(null);
   const [editingAttendanceId, setEditingAttendanceId] = useState(null);
   const [payrollForm, setPayrollForm] = useState({
@@ -219,6 +351,11 @@ export default function PayrollAttendancePage() {
     payPeriod: localPeriodValue(),
     grossAmount: "",
     deductions: "0",
+  });
+  const [compensationForm, setCompensationForm] = useState({
+    employeeId: "",
+    effectiveFrom: localPeriodValue(),
+    monthlySalary: "",
   });
   const [attendanceForm, setAttendanceForm] = useState({
     employeeId: "",
@@ -247,7 +384,7 @@ export default function PayrollAttendancePage() {
   ) => {
     try {
       const report = await loadReportData(
-        payrollRequestUrl(period, dateFrom, dateTo)
+        payrollRequestUrl(period, dateFrom, dateTo, currency)
       );
       setPayroll(report.data);
       setPayrollAnalytics(report.analytics);
@@ -259,7 +396,25 @@ export default function PayrollAttendancePage() {
     } finally {
       setIsLoadingPayroll(false);
     }
-  }, [language, payPeriod, payrollDateFrom, payrollDateTo]);
+  }, [currency, language, payPeriod, payrollDateFrom, payrollDateTo]);
+
+  const refreshCompensations = useCallback(async () => {
+    try {
+      setCompensations(
+        await loadData("/api/auth/payroll-attendance/compensation")
+      );
+    } catch (error) {
+      console.error("Failed to load employee salaries:", error);
+      toast.error(
+        translateDashboardText(
+          language,
+          error.message || "Failed to load employee salaries."
+        )
+      );
+    } finally {
+      setIsLoadingCompensations(false);
+    }
+  }, [language]);
 
   const refreshAttendance = useCallback(async (date = attendanceDate) => {
     try {
@@ -301,8 +456,12 @@ export default function PayrollAttendancePage() {
   }, [language]);
 
   useEffect(() => {
+    if (!canViewPayroll) return undefined;
+
     let active = true;
-    loadReportData(payrollRequestUrl(payPeriod, payrollDateFrom, payrollDateTo))
+    loadReportData(
+      payrollRequestUrl(payPeriod, payrollDateFrom, payrollDateTo, currency)
+    )
       .then((report) => {
         if (active) {
           setPayroll(report.data);
@@ -326,7 +485,33 @@ export default function PayrollAttendancePage() {
     return () => {
       active = false;
     };
-  }, [language, payPeriod, payrollDateFrom, payrollDateTo]);
+  }, [canViewPayroll, currency, language, payPeriod, payrollDateFrom, payrollDateTo]);
+
+  useEffect(() => {
+    if (!canViewPayroll) return undefined;
+    let active = true;
+    loadData("/api/auth/payroll-attendance/compensation")
+      .then((records) => {
+        if (active) setCompensations(records);
+      })
+      .catch((error) => {
+        console.error("Failed to load employee salaries:", error);
+        if (active) {
+          toast.error(
+            translateDashboardText(
+              language,
+              error.message || "Failed to load employee salaries."
+            )
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoadingCompensations(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [canViewPayroll, language]);
 
   useEffect(() => {
     let active = true;
@@ -355,6 +540,12 @@ export default function PayrollAttendancePage() {
       active = false;
     };
   }, [attendanceDate, language]);
+
+  useEffect(() => {
+    if (!viewingPayroll) return undefined;
+    document.body.classList.add("payroll-slip-preview");
+    return () => document.body.classList.remove("payroll-slip-preview");
+  }, [viewingPayroll]);
 
   const resetPayrollForm = () => {
     setEditingPayrollId(null);
@@ -395,6 +586,7 @@ export default function PayrollAttendancePage() {
             payPeriod: payrollForm.payPeriod,
             grossAmount: payrollForm.grossAmount,
             deductions: payrollForm.deductions,
+            currency,
           }),
         }
       );
@@ -412,20 +604,85 @@ export default function PayrollAttendancePage() {
     }
   };
 
-  const markPayrollPaid = async (record) => {
+  const submitCompensation = async (event) => {
+    event.preventDefault();
+    setIsSavingCompensation(true);
+    try {
+      const response = await fetch(
+        "/api/auth/payroll-attendance/compensation",
+        {
+          method: "POST",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...compensationForm,
+            employeeId: compensationForm.employeeId || employees[0]?._id || "",
+            currency,
+          }),
+        }
+      );
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "Failed to save employee salary.");
+      }
+      toast.success(t(result.message || "Employee salary saved."));
+      setCompensationForm((form) => ({ ...form, monthlySalary: "" }));
+      await refreshCompensations();
+    } catch (error) {
+      toast.error(t(error.message || "Failed to save employee salary."));
+    } finally {
+      setIsSavingCompensation(false);
+    }
+  };
+
+  const generatePayroll = async () => {
+    setIsGeneratingPayroll(true);
+    try {
+      const response = await fetch(
+        "/api/auth/payroll-attendance/payroll/generate",
+        { method: "POST", credentials: "include" }
+      );
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.error || "Failed to generate payroll drafts.");
+      }
+      toast.success(
+        t(
+          "Payroll drafts generated: {created} created, {updated} refreshed, {skipped} unchanged, {missingCompensation} without salary.",
+          result.data
+        )
+      );
+      setPayPeriod(result.data.period);
+      setPayrollFilter("all");
+      await refreshPayroll(result.data.period);
+    } catch (error) {
+      toast.error(t(error.message || "Failed to generate payroll drafts."));
+    } finally {
+      setIsGeneratingPayroll(false);
+    }
+  };
+
+  const updatePayrollStatus = async (record, status, note) => {
     try {
       const response = await fetch(`/api/auth/payroll-attendance/payroll/${encodeURIComponent(record._id)}`, {
         method: "PATCH",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "paid" }),
+        body: JSON.stringify({ status, ...(note ? { note } : {}) }),
       });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.error || "Unable to update payroll.");
-      toast.success(t(result.message || "Payroll marked as paid."));
-      await refreshPayroll();
+      toast.success(t(result.message || "Payroll updated."));
+      await refreshPayroll(record.payPeriod);
     } catch (error) {
       toast.error(t(error.message || "Unable to update payroll."));
+    }
+  };
+
+  const requestPayrollCorrection = (record) => {
+    const note = window.prompt(t("Enter correction note"));
+    if (note?.trim()) {
+      updatePayrollStatus(record, "needs-correction", note.trim());
     }
   };
 
@@ -556,10 +813,37 @@ export default function PayrollAttendancePage() {
       id: "draft",
       label: "Draft",
       value: payrollAnalytics.draft,
-      detail: "Awaiting payment",
+      detail: "Payroll drafts for HR review",
       icon: Clock3,
       iconStyle: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
       glow: "bg-amber-400/15 group-hover:bg-amber-400/25",
+    },
+    {
+      id: "pending-review",
+      label: "Pending Finance review",
+      value: payrollAnalytics.pendingReview,
+      detail: "Submitted by HR",
+      icon: Clock3,
+      iconStyle: "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300",
+      glow: "bg-violet-400/15 group-hover:bg-violet-400/25",
+    },
+    {
+      id: "needs-correction",
+      label: "Needs correction",
+      value: payrollAnalytics.needsCorrection,
+      detail: "Returned to HR",
+      icon: CircleX,
+      iconStyle: "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300",
+      glow: "bg-rose-400/15 group-hover:bg-rose-400/25",
+    },
+    {
+      id: "approved",
+      label: "Approved",
+      value: payrollAnalytics.approved,
+      detail: "Ready to mark paid",
+      icon: CircleCheck,
+      iconStyle: "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300",
+      glow: "bg-sky-400/15 group-hover:bg-sky-400/25",
     },
     {
       id: "paid",
@@ -575,7 +859,7 @@ export default function PayrollAttendancePage() {
       label: "Net payroll",
       value: payrollAnalytics.netAmount,
       format: "amount",
-      detail: "Total net pay for selected month",
+      detail: "Total net pay in selected currency for selected month",
       icon: CircleDollarSign,
       iconStyle: "bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300",
       glow: "bg-sky-400/15 group-hover:bg-sky-400/25",
@@ -586,9 +870,9 @@ export default function PayrollAttendancePage() {
       ? attendance
       : attendance.filter((record) => record.status === attendanceFilter);
   const visiblePayroll =
-    payrollFilter === "draft" || payrollFilter === "paid"
-      ? payroll.filter((record) => record.status === payrollFilter)
-      : payroll;
+    payrollFilter === "all" || payrollFilter === "net"
+      ? payroll
+      : payroll.filter((record) => record.status === payrollFilter);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -613,7 +897,8 @@ export default function PayrollAttendancePage() {
             setIsLoadingPayroll(true);
             setIsLoadingAttendance(true);
             refreshEmployees();
-            refreshPayroll();
+            if (canViewPayroll) refreshPayroll();
+            if (canViewPayroll) refreshCompensations();
             refreshAttendance();
           }}
           className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
@@ -626,7 +911,7 @@ export default function PayrollAttendancePage() {
       <div className="flex gap-2 border-b border-slate-200 dark:border-slate-800" role="tablist" aria-label={t("HR records")}>
         {[
           ["attendance", "Attendance", CalendarCheck2],
-          ["payroll", "Payroll", WalletCards],
+          ...(canViewPayroll ? [["payroll", "Payroll", WalletCards]] : []),
         ].map(([tab, label, Icon]) => (
           <button
             key={tab}
@@ -799,6 +1084,169 @@ export default function PayrollAttendancePage() {
               />
             ))}
           </motion.section>
+          <div className="flex flex-col gap-3 rounded-xl border border-indigo-100 bg-indigo-50/60 p-4 dark:border-indigo-950 dark:bg-indigo-950/20 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="font-semibold text-slate-900 dark:text-white">
+                {t("Attendance-based monthly payroll")}
+              </h2>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                {t("Starting on the 21st, drafts use this month’s attendance to date.")}
+              </p>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                {t("Monday-Friday are workdays; missing weekdays are unpaid, leave is paid, and taxes are not calculated.")}
+              </p>
+            </div>
+            {canManagePayrollHR && (
+              <button
+                type="button"
+                disabled={isGeneratingPayroll}
+                onClick={generatePayroll}
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+              >
+                <RefreshCw size={16} aria-hidden="true" />
+                {t(isGeneratingPayroll ? "Calculating..." : "Run calculation now")}
+              </button>
+            )}
+          </div>
+
+          {canManagePayrollHR && (
+            <form
+              onSubmit={submitCompensation}
+              className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:p-6"
+            >
+              <div className="mb-4">
+                <h2 className="font-semibold text-slate-900 dark:text-white">
+                  {t("HR salary assignment")}
+                </h2>
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                  {t("Set an employee’s monthly base salary and its effective month.")}
+                </p>
+              </div>
+              {!employeesReady ? (
+                <p className="text-sm text-slate-500">
+                  {t(isLoadingEmployees ? "Loading employees..." : "Add an employee before creating payroll.")}
+                </p>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <label className="space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300">
+                    {t("Employee")}
+                    <select
+                      required
+                      value={compensationForm.employeeId || employees[0]?._id || ""}
+                      onChange={(event) =>
+                        setCompensationForm((form) => ({
+                          ...form,
+                          employeeId: event.target.value,
+                        }))
+                      }
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                    >
+                      {employees.map((employee) => (
+                        <option key={employee._id} value={employee._id}>
+                          {employee.employeeCode} · {employee.fullName}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300">
+                    {t("Effective from")}
+                    <input
+                      required
+                      type="month"
+                      value={compensationForm.effectiveFrom}
+                      onChange={(event) =>
+                        setCompensationForm((form) => ({
+                          ...form,
+                          effectiveFrom: event.target.value,
+                        }))
+                      }
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                    />
+                  </label>
+                  <label className="space-y-1 text-sm font-medium text-slate-700 dark:text-slate-300">
+                    {t("Monthly base salary")} ({currencySymbol} {currency})
+                    <input
+                      required
+                      min="0"
+                      step="0.01"
+                      type="number"
+                      value={compensationForm.monthlySalary}
+                      onChange={(event) =>
+                        setCompensationForm((form) => ({
+                          ...form,
+                          monthlySalary: event.target.value,
+                        }))
+                      }
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                    />
+                  </label>
+                  <div className="flex items-end">
+                    <button
+                      disabled={isSavingCompensation}
+                      type="submit"
+                      className="w-full rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                    >
+                      {t(isSavingCompensation ? "Saving..." : "Save salary")}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </form>
+          )}
+
+          <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+            <div className="border-b border-slate-200 p-4 dark:border-slate-800">
+              <h2 className="font-semibold text-slate-900 dark:text-white">
+                {t("Salary history")}
+              </h2>
+            </div>
+            {isLoadingCompensations ? (
+              <p className="px-4 py-6 text-sm text-slate-500">{t("Loading salaries...")}</p>
+            ) : compensations.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[560px] text-left text-sm">
+                  <thead className="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-950 dark:text-slate-400">
+                    <tr>
+                      <th className="px-4 py-3">{t("Employee")}</th>
+                      <th className="px-4 py-3">{t("Effective from")}</th>
+                      <th className="px-4 py-3">{t("Monthly base salary")}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {compensations.map((compensation) => (
+                      <tr key={compensation._id}>
+                        <td className="px-4 py-3">
+                          <p className="font-medium text-slate-900 dark:text-white">
+                            {compensation.employeeId?.fullName || t("Employee")}
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            {compensation.employeeId?.employeeCode}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3">
+                          {formatLocalePeriod(compensation.effectiveFrom, locale)}
+                        </td>
+                        <td className="px-4 py-3 font-medium">
+                          {formatCurrencyAmount(
+                            compensation.monthlySalary,
+                            compensation.currency,
+                            locale,
+                            currency
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="px-4 py-6 text-sm text-slate-500">
+                {t("No salary profiles have been assigned yet.")}
+              </p>
+            )}
+          </section>
+
+          {canManagePayrollHR && (
           <form
             onSubmit={submitPayroll}
             className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:p-6"
@@ -844,6 +1292,7 @@ export default function PayrollAttendancePage() {
               </>
             )}
           </form>
+          )}
 
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
             <div className="flex flex-col gap-3 border-b border-slate-200 p-4 dark:border-slate-800 sm:flex-row sm:items-center sm:justify-between">
@@ -907,10 +1356,10 @@ export default function PayrollAttendancePage() {
                 { header: t("Employee"), value: (record) => record.employeeId?.fullName || t("Employee") },
                 { header: t("Employee code"), value: (record) => record.employeeId?.employeeCode },
                 { header: t("Period"), value: (record) => formatLocalePeriod(record.payPeriod, locale) },
-                { header: `${t("Gross")} (${currency})`, value: (record) => amountFormatter.format(Number(record.grossAmount || 0)) },
-                { header: `${t("Deductions")} (${currency})`, value: (record) => amountFormatter.format(Number(record.deductions || 0)) },
-                { header: `${t("Net pay")} (${currency})`, value: (record) => amountFormatter.format(Number(record.netAmount || 0)) },
-                { header: t("Status"), value: (record) => t(record.status === "paid" ? "Paid" : "Draft") },
+                { header: t("Gross"), value: (record) => formatCurrencyAmount(record.grossAmount, record.currency, locale, currency) },
+                { header: t("Deductions"), value: (record) => formatCurrencyAmount(record.deductions, record.currency, locale, currency) },
+                { header: t("Net pay"), value: (record) => formatCurrencyAmount(record.netAmount, record.currency, locale, currency) },
+                { header: t("Status"), value: (record) => t(payrollStatusLabel(record.status)) },
               ]}
             />
             <div className="overflow-x-auto">
@@ -931,17 +1380,94 @@ export default function PayrollAttendancePage() {
                     <tr key={record._id} className="text-slate-700 dark:text-slate-300">
                       <td className="px-4 py-3"><p className="font-medium text-slate-900 dark:text-white">{record.employeeId?.fullName || t("Employee")}</p><p className="text-xs text-slate-500">{record.employeeId?.employeeCode}</p></td>
                       <td className="px-4 py-3">{formatLocalePeriod(record.payPeriod, locale)}</td>
-                      <td className="px-4 py-3">{amountFormatter.format(Number(record.grossAmount || 0))}</td>
-                      <td className="px-4 py-3">{amountFormatter.format(Number(record.deductions || 0))}</td>
-                      <td className="px-4 py-3 font-semibold">{amountFormatter.format(Number(record.netAmount || 0))}</td>
-                      <td className="px-4 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-medium ${record.status === "paid" ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" : "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300"}`}>{t(record.status === "paid" ? "Paid" : "Draft")}</span></td>
+                      <td className="px-4 py-3">{formatCurrencyAmount(record.grossAmount, record.currency, locale, currency)}</td>
+                      <td className="px-4 py-3">{formatCurrencyAmount(record.deductions, record.currency, locale, currency)}</td>
+                      <td className="px-4 py-3 font-semibold">{formatCurrencyAmount(record.netAmount, record.currency, locale, currency)}</td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                            record.status === "paid" || record.status === "approved"
+                              ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
+                              : record.status === "pending-review"
+                                ? "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300"
+                                : record.status === "needs-correction"
+                                  ? "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300"
+                                  : "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300"
+                          }`}
+                        >
+                          {t(payrollStatusLabel(record.status))}
+                        </span>
+                        {record.reviewNote && (
+                          <p className="mt-1 max-w-48 text-xs text-rose-600 dark:text-rose-300">
+                            {record.reviewNote}
+                          </p>
+                        )}
+                      </td>
                       <td className="px-4 py-3 text-right">
-                        {record.status === "draft" ? (
-                          <div className="inline-flex gap-1">
-                            <button type="button" onClick={() => editPayroll(record)} className="rounded-md px-2 py-1 font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950">{t("Edit")}</button>
-                            <button type="button" onClick={() => markPayrollPaid(record)} className="rounded-md px-2 py-1 font-medium text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950">{t("Mark paid")}</button>
-                          </div>
-                        ) : <span className="text-xs text-slate-500">{t("Completed")}</span>}
+                        <div className="inline-flex flex-wrap justify-end gap-1">
+                          {canManagePayrollHR &&
+                            ["draft", "needs-correction"].includes(record.status) && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => editPayroll(record)}
+                                  className="rounded-md px-2 py-1 font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950"
+                                >
+                                  {t("Edit")}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    updatePayrollStatus(record, "pending-review")
+                                  }
+                                  className="rounded-md px-2 py-1 font-medium text-violet-700 hover:bg-violet-50 dark:text-violet-300 dark:hover:bg-violet-950"
+                                >
+                                  {t("Submit to Finance")}
+                                </button>
+                              </>
+                            )}
+                          {canManagePayrollFinance &&
+                            record.status === "pending-review" && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    updatePayrollStatus(record, "approved")
+                                  }
+                                  className="rounded-md px-2 py-1 font-medium text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950"
+                                >
+                                  {t("Approve")}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => requestPayrollCorrection(record)}
+                                  className="rounded-md px-2 py-1 font-medium text-rose-700 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950"
+                                >
+                                  {t("Request correction")}
+                                </button>
+                              </>
+                            )}
+                          {canManagePayrollFinance &&
+                            record.status === "approved" && (
+                              <button
+                                type="button"
+                                onClick={() => updatePayrollStatus(record, "paid")}
+                                className="rounded-md px-2 py-1 font-medium text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950"
+                              >
+                                {t("Mark paid")}
+                              </button>
+                            )}
+                          {["approved", "paid"].includes(record.status) && (
+                            <button
+                              type="button"
+                              onClick={() => setViewingPayroll(record)}
+                              className="inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950"
+                            >
+                              <Printer size={14} aria-hidden="true" />
+                              {t("View payslip")}
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   )) : (
@@ -956,6 +1482,41 @@ export default function PayrollAttendancePage() {
         </section>
       )}
     </main>
+    {viewingPayroll && (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("Monthly payslip")}
+        className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4"
+      >
+        <div className="flex max-h-full w-full max-w-3xl flex-col items-center gap-4 overflow-y-auto">
+          <div className="payroll-slip-actions flex w-full max-w-2xl justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white"
+            >
+              <Printer size={16} aria-hidden="true" />
+              {t("Print / Save as PDF")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewingPayroll(null)}
+              className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700"
+            >
+              {t("Close")}
+            </button>
+          </div>
+          <PayrollSlip
+            record={viewingPayroll}
+            companyName={settings.siteName || "Sharma Technologies"}
+            fallbackCurrency={currency}
+            locale={locale}
+            t={t}
+          />
+        </div>
+      </div>
+    )}
     </MotionConfig>
   );
 }

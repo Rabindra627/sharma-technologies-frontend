@@ -2,6 +2,12 @@ import { NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { connectDB } from "@/lib/mongodb";
 import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
+import {
+  canManagePayrollFinance,
+  canManagePayrollHR,
+  canViewPayroll,
+  payrollRoleResponse,
+} from "@/lib/payrollAuth";
 import PayrollRecord from "@/models/PayrollRecord";
 import { getUserOrganization } from "@/lib/organizations";
 
@@ -19,6 +25,7 @@ export async function PATCH(request, { params }) {
   try {
     const access = await requireDashboardModule(request, "payroll-attendance");
     if (access.response) return access.response;
+    if (!canViewPayroll(access)) return payrollRoleResponse();
 
     const { id } = await params;
     if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -55,19 +62,71 @@ export async function PATCH(request, { params }) {
         { status: 404 }
       );
     }
-    if (body.status === "paid") {
-      if (payroll.status === "paid") {
+    const expectedStatus = payroll.status;
+    const updates = {};
+    if (typeof body.status === "string") {
+      if (body.status === "pending-review") {
+        if (!canManagePayrollHR(access)) return payrollRoleResponse();
+        if (!["draft", "needs-correction"].includes(payroll.status)) {
+          return NextResponse.json(
+            { success: false, error: "Only draft payroll can be submitted for finance review." },
+            { status: 409 }
+          );
+        }
+        updates.status = "pending-review";
+        updates.submittedAt = new Date();
+        updates.submittedBy = access.user._id;
+        updates.reviewNote = "";
+      } else if (body.status === "needs-correction") {
+        if (!canManagePayrollFinance(access)) return payrollRoleResponse();
+        if (payroll.status !== "pending-review") {
+          return NextResponse.json(
+            { success: false, error: "Only payroll awaiting review can be returned for correction." },
+            { status: 409 }
+          );
+        }
+        const note = typeof body.note === "string" ? body.note.trim() : "";
+        if (!note || note.length > 500) {
+          return NextResponse.json(
+            { success: false, error: "Enter a correction note of up to 500 characters." },
+            { status: 400 }
+          );
+        }
+        updates.status = "needs-correction";
+        updates.reviewNote = note;
+      } else if (body.status === "approved") {
+        if (!canManagePayrollFinance(access)) return payrollRoleResponse();
+        if (payroll.status !== "pending-review") {
+          return NextResponse.json(
+            { success: false, error: "Only payroll awaiting review can be approved." },
+            { status: 409 }
+          );
+        }
+        updates.status = "approved";
+        updates.approvedAt = new Date();
+        updates.approvedBy = access.user._id;
+        updates.reviewNote = "";
+      } else if (body.status === "paid") {
+        if (!canManagePayrollFinance(access)) return payrollRoleResponse();
+        if (payroll.status !== "approved") {
+          return NextResponse.json(
+            { success: false, error: "Only approved payroll can be marked as paid." },
+            { status: 409 }
+          );
+        }
+        updates.status = "paid";
+        updates.paidAt = new Date();
+      } else {
         return NextResponse.json(
-          { success: false, error: "This payroll record is already paid." },
-          { status: 409 }
+          { success: false, error: "Choose a valid payroll workflow action." },
+          { status: 400 }
         );
       }
-      payroll.status = "paid";
-      payroll.paidAt = new Date();
     } else {
-      if (payroll.status === "paid") {
+      if (!canManagePayrollHR(access)) return payrollRoleResponse();
+      if (!["draft", "needs-correction"].includes(payroll.status)) {
         return NextResponse.json(
-          { success: false, error: "Paid payroll records cannot be edited." },
+          { success: false, error: "Only draft payroll can be edited." },
           { status: 409 }
         );
       }
@@ -94,16 +153,43 @@ export async function PATCH(request, { params }) {
           { status: 400 }
         );
       }
-      payroll.grossAmount = grossAmount;
-      payroll.deductions = deductions;
-      payroll.netAmount = netAmount;
+      updates.grossAmount = grossAmount;
+      updates.deductions = deductions;
+      updates.netAmount = netAmount;
+      updates.source = "manual";
     }
-    await payroll.save();
-    await payroll.populate("employeeId", "employeeCode fullName department");
+    const updatedPayroll = await PayrollRecord.findOneAndUpdate(
+      {
+        _id: payroll._id,
+        organizationId: organization._id,
+        status: expectedStatus,
+      },
+      { $set: updates },
+      { returnDocument: "after", runValidators: true }
+    );
+    if (!updatedPayroll) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Payroll could not be updated because its status changed. Refresh and retry.",
+        },
+        { status: 409 }
+      );
+    }
+    await updatedPayroll.populate("employeeId", "employeeCode fullName department");
     return NextResponse.json({
       success: true,
-      data: payroll,
-      message: payroll.status === "paid" ? "Payroll marked as paid." : "Payroll updated.",
+      data: updatedPayroll,
+      message:
+        updatedPayroll.status === "pending-review"
+          ? "Payroll submitted for Finance review."
+          : updatedPayroll.status === "needs-correction"
+            ? "Payroll returned to HR for correction."
+            : updatedPayroll.status === "approved"
+              ? "Payroll approved."
+              : updatedPayroll.status === "paid"
+                ? "Payroll marked as paid."
+                : "Payroll updated.",
     });
   } catch (error) {
     console.error("Failed to update payroll record:", error);
