@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
   useDashboardSettings,
@@ -211,6 +211,63 @@ function formatBudgetBucketLabel(key, granularity, locale) {
   });
 }
 
+function ActivityLoadingIndicator({ label }) {
+  const [loadingProgress, setLoadingProgress] = useState(4);
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      setLoadingProgress((progress) => Math.min(progress + 2, 95));
+    }, 100);
+
+    return () => window.clearInterval(intervalId);
+  }, []);
+
+  return (
+    <div className="flex h-32 flex-col items-center justify-center gap-2">
+      <div
+        role="progressbar"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={loadingProgress}
+        aria-valuetext={`${loadingProgress}%`}
+        className="relative flex h-12 w-12 items-center justify-center"
+      >
+        <svg
+          viewBox="0 0 36 36"
+          className="h-full w-full -rotate-90"
+          aria-hidden="true"
+        >
+          <circle
+            cx="18"
+            cy="18"
+            r="16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            className="text-slate-200 dark:text-slate-700"
+          />
+          <circle
+            cx="18"
+            cy="18"
+            r="16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeDasharray="100.53"
+            strokeDashoffset={100.53 * (1 - loadingProgress / 100)}
+            className="text-violet-600 transition-all duration-200 dark:text-violet-400"
+          />
+        </svg>
+        <span className="absolute text-xs font-semibold text-slate-700 dark:text-slate-200">
+          {loadingProgress}%
+        </span>
+      </div>
+      <p className="text-sm text-slate-500 dark:text-slate-400">{label}</p>
+    </div>
+  );
+}
+
 export default function AnalyticsPage({ data, period, loading, error }) {
   const settings = useDashboardSettings();
   const { locale, t } = useDashboardTranslation();
@@ -348,9 +405,7 @@ export default function AnalyticsPage({ data, period, loading, error }) {
 
         <div className="mt-3 max-h-64 space-y-2 overflow-y-auto pr-1">
           {loading ? (
-            <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">
-              {t("Loading activity…")}
-            </p>
+            <ActivityLoadingIndicator label={t("Loading activity…")} />
           ) : error ? (
             <p className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">
               {t("Activity is unavailable.")}
