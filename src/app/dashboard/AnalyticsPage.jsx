@@ -222,7 +222,7 @@ function ActivityLoadingIndicator({ label }) {
   }, []);
 
   return (
-    <div className="flex h-32 flex-col items-center justify-center gap-2">
+    <div className="flex h-full min-h-40 flex-col items-center justify-center gap-2">
       <div
         role="progressbar"
         aria-label={label}
@@ -390,7 +390,7 @@ export default function AnalyticsPage({ data, period, loading, error }) {
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2, delay: 0.04 }}
-        className="min-w-0 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+        className="flex min-h-60 min-w-0 flex-col rounded-2xl border border-slate-100 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
       >
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
@@ -403,7 +403,7 @@ export default function AnalyticsPage({ data, period, loading, error }) {
           )}
         </div>
 
-        <div className="mt-3 max-h-64 space-y-2 overflow-y-auto pr-1">
+        <div className="mt-3 max-h-64 flex-1 space-y-2 overflow-y-auto pr-1">
           {loading ? (
             <ActivityLoadingIndicator label={t("Loading activity…")} />
           ) : error ? (
