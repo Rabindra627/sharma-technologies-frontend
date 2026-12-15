@@ -17,6 +17,8 @@ salary bank account details. It does not connect to MongoDB directly.
 The Android platform files are included. Camera and location permissions are
 declared in the main manifest. Cleartext traffic is enabled only in the debug
 manifest for local HTTP testing; release builds must use HTTPS.
+The launcher uses the Sharma Technologies employee-app logo with adaptive icon
+support and density-specific images for Android phones.
 
 Fetch dependencies and run the app. It defaults to the deployed Sharma
 Technologies backend:

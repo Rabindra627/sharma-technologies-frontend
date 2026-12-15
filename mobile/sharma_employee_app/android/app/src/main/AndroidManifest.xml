@@ -7,8 +7,8 @@
     <application
         android:label="PeoplePulse"
         android:name="${applicationName}"
-        android:icon="@drawable/ic_peoplepulse"
-        android:roundIcon="@drawable/ic_peoplepulse">
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"
             android:exported="true"
