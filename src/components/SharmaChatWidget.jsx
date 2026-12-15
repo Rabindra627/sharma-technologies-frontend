@@ -290,9 +290,23 @@ export default function SharmaChatWidget() {
         .replace(/\s+/g, " ")
         .trim();
       voiceTranscriptRef.current = transcript;
-      updateMessage(
-        [voiceBaseMessageRef.current, transcript].filter(Boolean).join(" ")
-      );
+      const completeMessage = [
+        voiceBaseMessageRef.current,
+        transcript,
+      ]
+        .filter(Boolean)
+        .join(" ");
+      updateMessage(completeMessage);
+      if (
+        sendVoiceOnEndRef.current &&
+        Array.from(event.results).some((result) => result.isFinal) &&
+        completeMessage
+      ) {
+        sendVoiceOnEndRef.current = false;
+        recognitionRef.current = null;
+        setIsListening(false);
+        void sendMessage(completeMessage);
+      }
     };
     recognition.onerror = (event) => {
       if (recognitionRef.current !== recognition) return;
@@ -302,12 +316,24 @@ export default function SharmaChatWidget() {
         "no-speech": "No speech was detected. Try speaking again.",
         "audio-capture": "No microphone was found. Check your audio device.",
       };
-      setVoiceError(
-        messages[event.error] || "Voice input could not be completed. Try again."
-      );
+      const shouldSend = sendVoiceOnEndRef.current;
+      const completeMessage = [
+        voiceBaseMessageRef.current,
+        voiceTranscriptRef.current.trim(),
+      ]
+        .filter(Boolean)
+        .join(" ");
       sendVoiceOnEndRef.current = false;
       recognitionRef.current = null;
       setIsListening(false);
+      if (shouldSend && completeMessage) {
+        updateMessage(completeMessage);
+        void sendMessage(completeMessage);
+        return;
+      }
+      setVoiceError(
+        messages[event.error] || "Voice input could not be completed. Try again."
+      );
     };
     recognition.onend = () => {
       if (recognitionRef.current !== recognition) return;
