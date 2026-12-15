@@ -2,7 +2,10 @@ import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 import { JOB_POST_STATUSES, JOB_POST_TYPES } from "@/lib/jobPostOptions";
-import { normalizeJobPostPayload } from "@/lib/jobPostValidation";
+import {
+  normalizeJobPostPayload,
+  validateJobPostTranslations,
+} from "@/lib/jobPostValidation";
 import JobPost from "@/models/JobPost";
 
 const PAGE_SIZE = 20;
@@ -154,6 +157,13 @@ export async function POST(request) {
     const { data, error } = normalizeJobPostPayload(payload);
     if (error) {
       return NextResponse.json({ success: false, error }, { status: 422 });
+    }
+    const translationError = validateJobPostTranslations(data);
+    if (translationError) {
+      return NextResponse.json(
+        { success: false, error: translationError },
+        { status: 422 }
+      );
     }
 
     await connectDB();

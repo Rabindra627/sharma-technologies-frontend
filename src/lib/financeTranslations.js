@@ -1,5 +1,6 @@
 const financeTranslations = {
   ne: {
+    "Team members": "टोलीका सदस्यहरू",
     "Unable to save finance data.": "वित्तीय डेटा सुरक्षित गर्न सकिएन।",
     "Unable to start eSewa collection.": "eSewa भुक्तानी सुरु गर्न सकिएन।",
     "The eSewa payment destination is invalid.": "eSewa भुक्तानी गन्तव्य अमान्य छ।",
@@ -311,6 +312,7 @@ const financeTranslations = {
     "other": "अन्य",
   },
   hi: {
+    "Team members": "टीम के सदस्य",
     "Unable to save finance data.": "वित्तीय डेटा सहेजा नहीं जा सका।",
     "Unable to start eSewa collection.": "eSewa भुगतान शुरू नहीं किया जा सका।",
     "The eSewa payment destination is invalid.": "eSewa भुगतान गंतव्य अमान्य है।",

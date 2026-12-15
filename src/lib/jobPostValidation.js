@@ -30,12 +30,101 @@ const RICH_TEXT_FIELDS = new Set([
   "responsibilities",
 ]);
 
+function normalizeTranslations(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return { data: null, error: "Job post translations are invalid." };
+  }
+
+  const unknownLanguage = Object.keys(value).find(
+    (language) => !["ne", "hi"].includes(language)
+  );
+  if (unknownLanguage) {
+    return { data: null, error: "Choose a supported translation language." };
+  }
+
+  const translations = {};
+  for (const language of ["ne", "hi"]) {
+    const translatedFields =
+      value[language] === undefined ? {} : value[language];
+    if (
+      !translatedFields ||
+      typeof translatedFields !== "object" ||
+      Array.isArray(translatedFields)
+    ) {
+      return { data: null, error: "Job post translations are invalid." };
+    }
+
+    const unknownField = Object.keys(translatedFields).find(
+      (field) => !Object.hasOwn(TEXT_LIMITS, field)
+    );
+    if (unknownField) {
+      return { data: null, error: "The job post contains an unsupported translated field." };
+    }
+
+    translations[language] = {};
+    for (const [field, value] of Object.entries(translatedFields)) {
+      if (typeof value !== "string") {
+        return { data: null, error: "Job post translations must contain text values." };
+      }
+
+      const rawValue = value.trim();
+      if (RICH_TEXT_FIELDS.has(field) && rawValue.length > 50_000) {
+        return {
+          data: null,
+          error: "A translated rich-text field is too large.",
+        };
+      }
+      const plainValue = RICH_TEXT_FIELDS.has(field)
+        ? getRichTextText(rawValue).trim()
+        : rawValue;
+      if (plainValue.length > TEXT_LIMITS[field]) {
+        return {
+          data: null,
+          error: "A translated field exceeds the character limit.",
+        };
+      }
+
+      translations[language][field] = RICH_TEXT_FIELDS.has(field)
+        ? sanitizeRichText(rawValue)
+        : rawValue;
+    }
+  }
+
+  return { data: translations, error: null };
+}
+
+export function validateJobPostTranslations(job) {
+  if (job.status !== "active") return null;
+
+  for (const language of ["ne", "hi"]) {
+    for (const field of Object.keys(TEXT_LIMITS)) {
+      const sourceValue = job[field];
+      const translatedValue = job.translations?.[language]?.[field];
+      const sourceText = RICH_TEXT_FIELDS.has(field)
+        ? getRichTextText(sourceValue || "").trim()
+        : String(sourceValue || "").trim();
+      const translatedText = RICH_TEXT_FIELDS.has(field)
+        ? getRichTextText(translatedValue || "").trim()
+        : String(translatedValue || "").trim();
+      if (sourceText && !translatedText) {
+        return "Add complete Nepali and Hindi translations before activating a job post.";
+      }
+    }
+  }
+
+  return null;
+}
+
 export function normalizeJobPostPayload(payload, partial = false) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     return { data: null, error: "Submit valid job post details." };
   }
 
-  const allowedFields = [...Object.keys(TEXT_LIMITS), ...Object.keys(SELECT_FIELDS)];
+  const allowedFields = [
+    ...Object.keys(TEXT_LIMITS),
+    ...Object.keys(SELECT_FIELDS),
+    "translations",
+  ];
   const unknownField = Object.keys(payload).find(
     (field) => !allowedFields.includes(field)
   );
@@ -88,6 +177,14 @@ export function normalizeJobPostPayload(payload, partial = false) {
       return { data: null, error: `Choose a valid ${field}.` };
     }
     data[field] = payload[field];
+  }
+
+  if (Object.hasOwn(payload, "translations")) {
+    const normalizedTranslations = normalizeTranslations(payload.translations);
+    if (normalizedTranslations.error) {
+      return { data: null, error: normalizedTranslations.error };
+    }
+    data.translations = normalizedTranslations.data;
   }
 
   if (!partial) {

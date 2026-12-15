@@ -2,7 +2,10 @@ import mongoose from "mongoose";
 import { NextResponse } from "next/server";
 import { connectDB } from "@/lib/mongodb";
 import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
-import { normalizeJobPostPayload } from "@/lib/jobPostValidation";
+import {
+  normalizeJobPostPayload,
+  validateJobPostTranslations,
+} from "@/lib/jobPostValidation";
 import JobPost from "@/models/JobPost";
 
 export async function PATCH(request, { params }) {
@@ -39,6 +42,15 @@ export async function PATCH(request, { params }) {
       return NextResponse.json(
         { success: false, error: "Job post not found." },
         { status: 404 }
+      );
+    }
+
+    const nextJob = { ...job.toObject(), ...data };
+    const translationError = validateJobPostTranslations(nextJob);
+    if (translationError) {
+      return NextResponse.json(
+        { success: false, error: translationError },
+        { status: 422 }
       );
     }
 

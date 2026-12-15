@@ -22,11 +22,13 @@ import toast from "react-hot-toast";
 import { useDashboardTranslation } from "@/app/dashboard/DashboardSettingsContext";
 import RichTextDisplay from "@/app/dashboard/RichTextDisplay";
 import RichTextEditor from "@/app/dashboard/RichTextEditor";
+import LocalizedContentFields from "@/app/dashboard/LocalizedContentFields";
 import {
   JOB_POST_STATUSES,
   JOB_POST_TYPES,
   JOB_POST_WORK_MODES,
 } from "@/lib/jobPostOptions";
+import { localizeContent } from "@/lib/localizedContent";
 
 const EMPTY_JOB = {
   title: "",
@@ -42,6 +44,19 @@ const EMPTY_JOB = {
   responsibilities: "",
   status: "draft",
 };
+
+const EMPTY_TRANSLATIONS = { ne: {}, hi: {} };
+const JOB_TRANSLATION_FIELDS = [
+  { name: "title", label: "Job title" },
+  { name: "department", label: "Department" },
+  { name: "location", label: "Location" },
+  { name: "experienceLevel", label: "Experience level" },
+  { name: "salaryRange", label: "Salary range" },
+  { name: "summary", label: "Short summary", richText: true },
+  { name: "description", label: "Job description", richText: true },
+  { name: "responsibilities", label: "Responsibilities", richText: true },
+  { name: "requirements", label: "Requirements", richText: true },
+];
 
 const PAGE_SIZE = 20;
 const TYPE_LABELS = {
@@ -103,7 +118,7 @@ function getEmptyStats() {
 }
 
 export default function JobPostsDashboard() {
-  const { locale, t } = useDashboardTranslation();
+  const { locale, language, t } = useDashboardTranslation();
   const [jobs, setJobs] = useState([]);
   const [stats, setStats] = useState(getEmptyStats);
   const [pagination, setPagination] = useState({ total: 0, totalPages: 0 });
@@ -119,6 +134,7 @@ export default function JobPostsDashboard() {
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editingJob, setEditingJob] = useState(null);
   const [form, setForm] = useState(EMPTY_JOB);
+  const [translations, setTranslations] = useState(EMPTY_TRANSLATIONS);
   const [isSaving, setIsSaving] = useState(false);
   const [updatingId, setUpdatingId] = useState("");
 
@@ -180,6 +196,7 @@ export default function JobPostsDashboard() {
   function openCreateForm() {
     setEditingJob(null);
     setForm(EMPTY_JOB);
+    setTranslations(EMPTY_TRANSLATIONS);
     setIsEditorOpen(true);
   }
 
@@ -190,6 +207,7 @@ export default function JobPostsDashboard() {
         Object.keys(EMPTY_JOB).map((field) => [field, job[field] ?? EMPTY_JOB[field]])
       )
     );
+    setTranslations(job.translations || EMPTY_TRANSLATIONS);
     setIsEditorOpen(true);
   }
 
@@ -197,6 +215,7 @@ export default function JobPostsDashboard() {
     if (isSaving) return;
     setIsEditorOpen(false);
     setEditingJob(null);
+    setTranslations(EMPTY_TRANSLATIONS);
   }
 
   async function saveJob(event) {
@@ -211,7 +230,7 @@ export default function JobPostsDashboard() {
           method: editingJob ? "PATCH" : "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
-          body: JSON.stringify(form),
+          body: JSON.stringify({ ...form, translations }),
         }
       );
       const result = await response.json();
@@ -224,6 +243,7 @@ export default function JobPostsDashboard() {
       );
       setIsEditorOpen(false);
       setEditingJob(null);
+      setTranslations(EMPTY_TRANSLATIONS);
       setRefreshKey((current) => current + 1);
     } catch (error) {
       console.error("Job post save failed:", error);
@@ -531,7 +551,9 @@ export default function JobPostsDashboard() {
         ) : (
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
             <AnimatePresence initial={false}>
-            {jobs.map((job, index) => (
+            {jobs.map((sourceJob, index) => {
+              const job = localizeContent(sourceJob, language);
+              return (
               <motion.article
                 key={job._id}
                 layout
@@ -590,7 +612,7 @@ export default function JobPostsDashboard() {
                 <div className="flex shrink-0 items-center gap-2 lg:justify-end">
                   <button
                     type="button"
-                    onClick={() => openEditForm(job)}
+                    onClick={() => openEditForm(sourceJob)}
                     className="group/edit inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 hover:shadow-sm active:translate-y-0 active:scale-[0.97] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-blue-900 dark:hover:bg-blue-950/40 dark:hover:text-blue-300"
                   >
                     <Pencil size={14} aria-hidden="true" className="transition-transform duration-200 group-hover/edit:-rotate-12" />
@@ -599,7 +621,7 @@ export default function JobPostsDashboard() {
                   <button
                     type="button"
                     disabled={updatingId === job._id}
-                    onClick={() => updateStatus(job)}
+                    onClick={() => updateStatus(sourceJob)}
                     className={`inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97] disabled:cursor-wait disabled:opacity-60 ${
                       job.status === "active"
                         ? "border border-amber-200 bg-amber-50 text-amber-800 hover:border-amber-300 hover:bg-amber-100 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/70"
@@ -624,7 +646,8 @@ export default function JobPostsDashboard() {
                   </button>
                 </div>
               </motion.article>
-            ))}
+              );
+            })}
             </AnimatePresence>
           </div>
         )}
@@ -902,6 +925,26 @@ export default function JobPostsDashboard() {
                       }
                     />
                   </div>
+                </div>
+                <div className="sm:col-span-2">
+                  <LocalizedContentFields
+                    fields={JOB_TRANSLATION_FIELDS.map((field) => ({
+                      ...field,
+                      sourceValue: form[field.name],
+                    }))}
+                    translations={translations}
+                    onChange={(language, field, value) =>
+                      setTranslations((current) => ({
+                        ...current,
+                        [language]: {
+                          ...current[language],
+                          [field]: value,
+                        },
+                      }))
+                    }
+                    t={t}
+                    requireComplete={form.status === "active"}
+                  />
                 </div>
                 </div>
               </div>

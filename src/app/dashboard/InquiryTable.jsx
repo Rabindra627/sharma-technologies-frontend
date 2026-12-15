@@ -1,4 +1,9 @@
+"use client";
+
+import { useDashboardTranslation } from "@/app/dashboard/DashboardSettingsContext";
+
 export default function InquiryTable() {
+  const { t } = useDashboardTranslation();
 
   const data = [
     { name: "xyz", email: "xyz@gmail.com", course: "AI" },
@@ -12,9 +17,9 @@ export default function InquiryTable() {
       <thead className="border-b">
 
         <tr>
-          <th className="p-4 text-left">Name</th>
-          <th>Email</th>
-          <th>Course</th>
+          <th className="p-4 text-left">{t("Name")}</th>
+          <th>{t("Email")}</th>
+          <th>{t("Course")}</th>
         </tr>
 
       </thead>

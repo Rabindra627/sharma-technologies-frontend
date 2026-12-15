@@ -18,6 +18,7 @@ import RichTextEditor from "@/app/dashboard/RichTextEditor";
 import { CAREER_AREAS } from "@/lib/career";
 import { getRichTextTextLength } from "@/lib/richText";
 import { usePublicTranslation } from "@/app/PublicLanguageContext";
+import { localizeContent } from "@/lib/localizedContent";
 
 const initialForm = {
   fullName: "",
@@ -70,7 +71,7 @@ const values = [
 ];
 
 export default function CareerPageContent() {
-  const { t } = usePublicTranslation();
+  const { t, language } = usePublicTranslation();
   const [form, setForm] = useState(initialForm);
   const [resumeFile, setResumeFile] = useState(null);
   const [privacyConsent, setPrivacyConsent] = useState(false);
@@ -80,6 +81,9 @@ export default function CareerPageContent() {
   const [jobsError, setJobsError] = useState("");
   const resumeInputRef = useRef(null);
   const shouldReduceMotion = useReducedMotion();
+  const localizedJobPosts = jobPosts.map((job) =>
+    localizeContent(job, language)
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -275,7 +279,7 @@ export default function CareerPageContent() {
           </p>
         ) : (
           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm divide-y divide-slate-200">
-            {jobPosts.map((job) => (
+            {localizedJobPosts.map((job) => (
               <article
                 key={job._id}
                 className="flex flex-col gap-5 p-5 transition-colors hover:bg-blue-50/30 sm:p-6 lg:flex-row lg:items-center lg:justify-between"

@@ -7,6 +7,7 @@ import Footer from "@/components/Footer";
 import RichTextDisplay from "@/app/dashboard/RichTextDisplay";
 import { FaArrowRight, FaCalendarAlt, FaClock, FaUser } from "react-icons/fa";
 import { usePublicTranslation } from "@/app/PublicLanguageContext";
+import { localizeContent } from "@/lib/localizedContent";
 
 const PAGE_SIZE = 12;
 
@@ -21,7 +22,7 @@ function formatDate(value, locale, t) {
 }
 
 export default function BlogsIndexPage() {
-  const { t, locale } = usePublicTranslation();
+  const { t, locale, language } = usePublicTranslation();
   const [blogs, setBlogs] = useState([]);
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState({ totalPages: 0 });
@@ -61,6 +62,9 @@ export default function BlogsIndexPage() {
   }, [page]);
 
   const totalPages = pagination.totalPages || 0;
+  const localizedBlogs = blogs.map((blog) =>
+    localizeContent(blog, language)
+  );
 
   return (
     <div className="public-site">
@@ -100,7 +104,7 @@ export default function BlogsIndexPage() {
           ) : (
             <>
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {blogs.map((blog) => (
+                {localizedBlogs.map((blog) => (
                   <article
                     key={blog._id || blog.slug}
                     className="group overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl"

@@ -11,7 +11,7 @@ import {
 import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 import Blog from "@/models/Blog";
 
-const MAX_REQUEST_BYTES = MAX_BLOG_IMAGE_BYTES + 512 * 1024;
+const MAX_REQUEST_BYTES = MAX_BLOG_IMAGE_BYTES + 2 * 1024 * 1024;
 
 function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -43,7 +43,7 @@ export async function GET(request) {
 
     const [blogs, totalBlogs] = await Promise.all([
       Blog.find(filter)
-        .select("title description image author category readTime slug createdAt updatedAt")
+        .select("title description image author category readTime slug translations createdAt updatedAt")
         .sort({ createdAt: -1 })
         .skip((page - 1) * pageSize)
         .limit(pageSize)
@@ -81,7 +81,7 @@ export async function POST(request) {
     const contentLength = Number(request.headers.get("content-length") || 0);
     if (contentLength > MAX_REQUEST_BYTES) {
       return NextResponse.json(
-        { success: false, message: "The image and post content must be under 5.5 MB." },
+        { success: false, message: "The image and post content must be under 7 MB." },
         { status: 413 }
       );
     }

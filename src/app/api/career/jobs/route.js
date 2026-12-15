@@ -7,7 +7,7 @@ export async function GET() {
     await connectDB();
     const jobs = await JobPost.find({ status: "active" })
       .select(
-        "title department employmentType workMode location experienceLevel salaryRange summary description requirements responsibilities publishedAt"
+        "title department employmentType workMode location experienceLevel salaryRange summary description requirements responsibilities translations publishedAt"
       )
       .sort({ publishedAt: -1, createdAt: -1 })
       .lean();

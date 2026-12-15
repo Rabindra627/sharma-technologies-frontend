@@ -560,7 +560,8 @@ export default function ProfilePage() {
                     <div className="text-xs text-slate-600 dark:text-slate-300">
                       <p className="font-semibold">{t("Current device coordinates")}</p>
                       <p className="mt-1 font-mono">
-                        Lat {profileData.latitude.toFixed(6)}, Lng {profileData.longitude.toFixed(6)}
+                        {t("Latitude")} {profileData.latitude.toFixed(6)},{" "}
+                        {t("Longitude")} {profileData.longitude.toFixed(6)}
                       </p>
                       {Number.isFinite(profileData.locationAccuracy) && (
                         <p className="mt-1 text-slate-500 dark:text-slate-400">

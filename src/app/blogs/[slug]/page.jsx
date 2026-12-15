@@ -8,9 +8,10 @@ import RichTextDisplay from "@/app/dashboard/RichTextDisplay";
 import { FaUser, FaCalendarAlt, FaClock, FaArrowLeft } from "react-icons/fa";
 import { useState, useEffect, use } from "react";
 import { usePublicTranslation } from "@/app/PublicLanguageContext";
+import { localizeContent } from "@/lib/localizedContent";
 
 export default function BlogDetails({ params }) {
-  const { t, locale } = usePublicTranslation();
+  const { t, locale, language } = usePublicTranslation();
   const [blog, setBlog] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -77,6 +78,8 @@ export default function BlogDetails({ params }) {
       if (activeController) activeController.abort();
     };
   }, [slug]);
+
+  const localizedBlog = localizeContent(blog, language);
 
   if (loading) {
     return (
@@ -190,22 +193,22 @@ export default function BlogDetails({ params }) {
             </Link>
             
             <span className="bg-cyan-500 text-white px-4 py-1.5 rounded-full text-xs md:text-sm font-bold tracking-wider uppercase shadow-md mb-6">
-              {blog.category}
+              {localizedBlog.category}
             </span>
 
             <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black text-white leading-tight tracking-tight drop-shadow-md">
-              {blog.title}
+              {localizedBlog.title}
             </h1>
 
             <RichTextDisplay
-              value={blog.description}
+              value={localizedBlog.description}
               className="mt-4 max-w-2xl text-base font-medium text-slate-200 opacity-100 drop-shadow-sm sm:text-lg md:text-xl [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5"
             />
 
             <div className="flex flex-wrap gap-4 mt-8 text-xs md:text-sm text-slate-200 font-medium">
               <span className="flex items-center gap-2 bg-white/10 backdrop-blur-md px-4 py-2 rounded-xl border border-white/10 shadow-sm">
                 <FaUser className="text-cyan-400" />
-                {blog.author}
+                {localizedBlog.author}
               </span>
 
               <span className="flex items-center gap-2 bg-white/10 backdrop-blur-md px-4 py-2 rounded-xl border border-white/10 shadow-sm">
@@ -214,10 +217,10 @@ export default function BlogDetails({ params }) {
                 {formatBlogDate(blog.createdAt)}
               </span>
 
-              {blog.readTime && (
+              {localizedBlog.readTime && (
                 <span className="flex items-center gap-2 bg-white/10 backdrop-blur-md px-4 py-2 rounded-xl border border-white/10 shadow-sm">
                   <FaClock className="text-cyan-400" />
-                  {blog.readTime}
+                  {localizedBlog.readTime}
                 </span>
               )}
             </div>
@@ -250,7 +253,7 @@ export default function BlogDetails({ params }) {
                 </h2>
 
                 <RichTextDisplay
-                  value={blog.content}
+                  value={localizedBlog.content}
                   className="public-prose space-y-6 whitespace-pre-line text-base font-normal leading-relaxed text-slate-700 dark:text-slate-300 md:text-lg [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-4 [&_ul]:list-disc [&_ul]:pl-5"
                 />
               </div>
@@ -261,11 +264,11 @@ export default function BlogDetails({ params }) {
             <aside className="space-y-6">
               <div className="bg-white dark:bg-slate-800 rounded-3xl p-8 shadow-lg text-center border border-slate-100 dark:border-slate-700/50">
                 <div className="w-20 h-20 rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 text-white flex items-center justify-center text-3xl font-black mx-auto shadow-md">
-                  {blog.author?.charAt(0)}
+                  {localizedBlog.author?.charAt(0)}
                 </div>
 
                 <h3 className="mt-4 text-xl font-bold dark:text-white">
-                  {blog.author}
+                  {localizedBlog.author}
                 </h3>
 
                 <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">

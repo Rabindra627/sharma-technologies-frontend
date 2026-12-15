@@ -7,6 +7,7 @@ import { FaCalendarAlt, FaUser, FaArrowRight, FaClock } from "react-icons/fa";
 import { useState, useEffect } from "react";
 import { usePublicTranslation } from "@/app/PublicLanguageContext";
 import RichTextDisplay from "@/app/dashboard/RichTextDisplay";
+import { localizeContent } from "@/lib/localizedContent";
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -29,7 +30,7 @@ const cardVariants = {
 };
 
 export default function BlogsSection() {
-  const { t, locale } = usePublicTranslation();
+  const { t, locale, language } = usePublicTranslation();
   const [blogData, setBlogData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -99,6 +100,10 @@ export default function BlogsSection() {
     );
 
   const featuredBlog = blogData[0];
+  const localizedBlogData = blogData.map((blog) =>
+    localizeContent(blog, language)
+  );
+  const localizedFeaturedBlog = localizedBlogData[0];
 
   return (
     <section id="blog" className="py-24 bg-gradient-to-b from-slate-50 via-white to-blue-50/30 text-slate-900 relative overflow-hidden">
@@ -141,7 +146,7 @@ export default function BlogsSection() {
 
         {/* Featured Banner Card */}
         {
-          !featuredBlog.suspended && ( 
+          !localizedFeaturedBlog.suspended && (
             <motion.div
           initial={{ opacity: 0, y: 40 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -157,7 +162,7 @@ export default function BlogsSection() {
                 <div className="relative w-full h-full">
                   <Image
                     src={featuredBlog.image}
-                    alt={featuredBlog.title}
+                    alt={localizedFeaturedBlog.title}
                     fill
                     sizes="(min-width: 1024px) 60vw, 100vw"
                     priority
@@ -174,21 +179,21 @@ export default function BlogsSection() {
                 <div>
                   <div className="flex items-center gap-3 text-xs font-semibold text-cyan-600 mb-3">
                     <span className="bg-cyan-50 px-3 py-1 rounded-full border border-cyan-100">
-                      {featuredBlog.category || t("Tech")}
+                      {localizedFeaturedBlog.category || t("Tech")}
                     </span>
-                    {featuredBlog.readTime && (
+                    {localizedFeaturedBlog.readTime && (
                       <span className="flex items-center gap-1 text-slate-400 font-medium">
-                        <FaClock size={11} /> {featuredBlog.readTime}
+                        <FaClock size={11} /> {localizedFeaturedBlog.readTime}
                       </span>
                     )}
                   </div>
 
                   <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 group-hover:text-cyan-600 transition-colors leading-snug">
-                    {featuredBlog.title}
+                    {localizedFeaturedBlog.title}
                   </h3>
 
                   <p className="mt-4 text-slate-500 text-sm leading-relaxed">
-                    {featuredBlog.description}
+                    {localizedFeaturedBlog.description}
                   </p>
                 </div>
 
@@ -196,7 +201,7 @@ export default function BlogsSection() {
                   <div className="flex items-center gap-4 text-xs font-medium text-slate-500">
                     <span className="flex items-center gap-1.5">
                       <FaUser className="text-cyan-600" />
-                      {featuredBlog.author}
+                      {localizedFeaturedBlog.author}
                     </span>
                     <span className="flex items-center gap-1.5">
                       <FaCalendarAlt className="text-cyan-600" />
@@ -224,7 +229,7 @@ export default function BlogsSection() {
           viewport={{ once: true, margin: "-50px" }}
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
         >
-          {blogData.slice(1).map((blog) => (
+          {localizedBlogData.slice(1).map((blog) => (
             !blog.suspended && (
             <motion.div
               key={blog.slug}

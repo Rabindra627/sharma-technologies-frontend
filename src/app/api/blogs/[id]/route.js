@@ -5,6 +5,7 @@ import { connectDB } from "@/lib/mongodb";
 import { normalizeBlogPayload } from "@/lib/blogPayload";
 import {
   BlogImageValidationError,
+  MAX_BLOG_IMAGE_BYTES,
   uploadBlogImage,
 } from "@/lib/blogImageUpload";
 import { findPublishedBlog } from "@/lib/blogLookup";
@@ -55,9 +56,9 @@ export async function PUT(request, { params }) {
     }
 
     const contentLength = Number(request.headers.get("content-length") || 0);
-    if (contentLength > 5.5 * 1024 * 1024) {
+    if (contentLength > MAX_BLOG_IMAGE_BYTES + 2 * 1024 * 1024) {
       return NextResponse.json(
-        { success: false, message: "The image and post content must be under 5.5 MB." },
+        { success: false, message: "The image and post content must be under 7 MB." },
         { status: 413 }
       );
     }

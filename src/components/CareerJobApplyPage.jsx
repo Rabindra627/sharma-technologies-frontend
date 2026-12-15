@@ -14,6 +14,7 @@ import RichTextDisplay from "@/app/dashboard/RichTextDisplay";
 import RichTextEditor from "@/app/dashboard/RichTextEditor";
 import { usePublicTranslation } from "@/app/PublicLanguageContext";
 import { getRichTextTextLength } from "@/lib/richText";
+import { localizeContent } from "@/lib/localizedContent";
 
 const MAX_RESUME_SIZE = 4 * 1024 * 1024;
 const MAX_RESUME_SIZE_LABEL = "4 MB";
@@ -34,7 +35,7 @@ const inputClassName =
   "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10";
 
 export default function CareerJobApplyPage({ jobId }) {
-  const { t } = usePublicTranslation();
+  const { t, language } = usePublicTranslation();
   const [job, setJob] = useState(null);
   const [candidate, setCandidate] = useState(null);
   const [phone, setPhone] = useState("");
@@ -49,6 +50,7 @@ export default function CareerJobApplyPage({ jobId }) {
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const resumeInputRef = useRef(null);
+  const localizedJob = localizeContent(job, language);
 
   useEffect(() => {
     let active = true;
@@ -243,22 +245,24 @@ export default function CareerJobApplyPage({ jobId }) {
                 {t("Job application")}
               </p>
               <h1 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">
-                {job.title}
+                {localizedJob.title}
               </h1>
               <div className="mt-5 flex flex-wrap gap-x-5 gap-y-3 text-sm text-blue-100">
                 <span className="inline-flex items-center gap-2">
                   <FaMapMarkerAlt aria-hidden="true" />
-                  {job.location}
+                  {localizedJob.location}
                 </span>
                 <span>{t(WORK_MODE_LABELS[job.workMode] || job.workMode)}</span>
                 <span>
                   {t(EMPLOYMENT_TYPE_LABELS[job.employmentType] || job.employmentType)}
                 </span>
-                {job.experienceLevel && <span>{job.experienceLevel}</span>}
+                {localizedJob.experienceLevel && (
+                  <span>{localizedJob.experienceLevel}</span>
+                )}
               </div>
-              {job.summary && (
+              {localizedJob.summary && (
                 <RichTextDisplay
-                  value={job.summary}
+                  value={localizedJob.summary}
                   className="mt-5 max-w-3xl text-sm leading-7 text-blue-50 sm:text-base [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5"
                 />
               )}
@@ -280,35 +284,35 @@ export default function CareerJobApplyPage({ jobId }) {
             ) : (
               <div className="mt-8 grid gap-7 lg:grid-cols-[0.9fr_1.1fr]">
                 <aside className="space-y-5">
-                  {job.description && (
+                  {localizedJob.description && (
                     <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                       <h2 className="text-lg font-bold text-slate-950">
                         {t("Job description")}
                       </h2>
                       <RichTextDisplay
-                        value={job.description}
+                        value={localizedJob.description}
                         className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-5"
                       />
                     </section>
                   )}
-                  {job.responsibilities && (
+                  {localizedJob.responsibilities && (
                     <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                       <h2 className="text-lg font-bold text-slate-950">
                         {t("Responsibilities")}
                       </h2>
                       <RichTextDisplay
-                        value={job.responsibilities}
+                        value={localizedJob.responsibilities}
                         className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-5"
                       />
                     </section>
                   )}
-                  {job.requirements && (
+                  {localizedJob.requirements && (
                     <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                       <h2 className="text-lg font-bold text-slate-950">
                         {t("Requirements")}
                       </h2>
                       <RichTextDisplay
-                        value={job.requirements}
+                        value={localizedJob.requirements}
                         className="mt-3 whitespace-pre-line text-sm leading-6 text-slate-600 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-2 [&_ul]:list-disc [&_ul]:pl-5"
                       />
                     </section>

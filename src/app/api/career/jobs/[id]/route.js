@@ -16,7 +16,7 @@ export async function GET(_request, { params }) {
     await connectDB();
     const job = await JobPost.findOne({ _id: id, status: "active" })
       .select(
-        "title department employmentType workMode location experienceLevel salaryRange summary description requirements responsibilities publishedAt"
+        "title department employmentType workMode location experienceLevel salaryRange summary description requirements responsibilities translations publishedAt"
       )
       .lean();
 

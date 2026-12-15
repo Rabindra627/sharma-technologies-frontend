@@ -11,6 +11,8 @@ import {
 import toast from "react-hot-toast";
 import RichTextDisplay from "@/app/dashboard/RichTextDisplay";
 import RichTextEditor from "@/app/dashboard/RichTextEditor";
+import LocalizedContentFields from "@/app/dashboard/LocalizedContentFields";
+import { localizeContent } from "@/lib/localizedContent";
 import { getRichTextText } from "@/lib/richText";
 import {
   useDashboardAccess,
@@ -41,6 +43,27 @@ const emptyForm = {
   content: "",
   assignedUserIds: [],
 };
+
+const emptyTranslations = { ne: {}, hi: {} };
+const BLOG_TRANSLATION_FIELDS = [
+  { name: "title", label: "Title", maxLength: 200, required: true },
+  {
+    name: "description",
+    label: "Description",
+    maxLength: 1000,
+    required: true,
+    richText: true,
+  },
+  { name: "category", label: "Category", maxLength: 80, required: true },
+  { name: "readTime", label: "Read Time", maxLength: 50, required: true },
+  {
+    name: "content",
+    label: "Content",
+    maxLength: 100000,
+    required: true,
+    richText: true,
+  },
+];
 
 const SORT_OPTIONS = [
   { key: "createdAt", label: "Date" },
@@ -109,7 +132,7 @@ function SortIcon({ active, dir }) {
 
 export default function BlogsManager() {
   const { isAdmin } = useDashboardAccess();
-  const { locale, t } = useDashboardTranslation();
+  const { language, locale, t } = useDashboardTranslation();
   const { users: dashboardUsers, error: usersError } = useDashboardUsers();
   const [blogs, setBlogs] = useState([]);
   const [analytics, setAnalytics] = useState(EMPTY_BLOG_ANALYTICS);
@@ -142,6 +165,10 @@ export default function BlogsManager() {
 
   const imageInputRef = React.useRef(null);
   const [formData, setFormData] = useState(emptyForm);
+  const [translations, setTranslations] = useState(emptyTranslations);
+  const localizedSelectedBlog = selectedBlog
+    ? localizeContent(selectedBlog, language)
+    : null;
 
   const getKey = (blog) => blog._id || blog.slug;
 
@@ -219,6 +246,7 @@ export default function BlogsManager() {
           key === "assignedUserIds" ? JSON.stringify(value) : value
         );
       });
+      frmData.append("translations", JSON.stringify(translations));
 
       if (imageInputRef.current?.files[0]) {
         frmData.append("image", imageInputRef.current.files[0]);
@@ -267,6 +295,7 @@ export default function BlogsManager() {
       setIsModalOpen(false);
       setEditingBlog(null);
       setFormData(emptyForm);
+      setTranslations(emptyTranslations);
       if (imageInputRef.current) imageInputRef.current.value = "";
     } catch (error) {
       console.error("Failed to save blog:", error);
@@ -288,6 +317,7 @@ export default function BlogsManager() {
       content: blog.content || "",
       assignedUserIds: (blog.assignedUserIds || []).map(String),
     });
+    setTranslations(blog.translations || emptyTranslations);
     if (imageInputRef.current) imageInputRef.current.value = "";
     setActionMenu(null);
     setIsModalOpen(true);
@@ -296,6 +326,7 @@ export default function BlogsManager() {
   const handleNewBlog = () => {
     setEditingBlog(null);
     setFormData(emptyForm);
+    setTranslations(emptyTranslations);
     if (imageInputRef.current) imageInputRef.current.value = "";
     setActionMenu(null);
     setIsModalOpen(true);
@@ -306,6 +337,7 @@ export default function BlogsManager() {
     setIsModalOpen(false);
     setEditingBlog(null);
     setFormData(emptyForm);
+    setTranslations(emptyTranslations);
     if (imageInputRef.current) imageInputRef.current.value = "";
   };
 
@@ -924,30 +956,32 @@ export default function BlogsManager() {
                   </td>
                 </tr>
               ) : pagedBlogs.length > 0 ? (
-                pagedBlogs.map((blog) => (
+                pagedBlogs.map((blog) => {
+                  const localizedBlog = localizeContent(blog, language);
+                  return (
                   <tr
                     key={getKey(blog)}
                     onClick={() => handleOpenBlogDetails(blog)}
                     onKeyDown={(event) => handleBlogRowKeyDown(event, blog)}
                     tabIndex={0}
-                    aria-label={`${t("View details for")} ${blog.title}`}
+                    aria-label={`${t("View details for")} ${localizedBlog.title}`}
                     title={t("Click to view full blog details")}
                     className="cursor-pointer hover:bg-slate-50/60 focus-visible:outline-2 focus-visible:outline-blue-500 dark:hover:bg-slate-800/30 transition-colors"
                   >
                     <td className="py-3.5 px-4 lg:px-5">
-                      <div className="font-semibold truncate" title={blog.title}>
-                        {blog.title}
+                      <div className="font-semibold truncate" title={localizedBlog.title}>
+                        {localizedBlog.title}
                       </div>
                       <div className="mt-1 truncate text-[11px] text-slate-400">
                         {(blog.likeCount || 0).toLocaleString(locale)} {t("likes")} · {(blog.commentCount || 0).toLocaleString(locale)} {t("comments")}
                       </div>
-                      {blog.category && (
-                        <div className="lg:hidden mt-1 text-xs text-slate-500 truncate">{blog.category}</div>
+                      {localizedBlog.category && (
+                        <div className="lg:hidden mt-1 text-xs text-slate-500 truncate">{localizedBlog.category}</div>
                       )}
                     </td>
-                    <td className="py-3.5 px-4 lg:px-5 text-slate-500 dark:text-slate-400 hidden xl:table-cell" title={getRichTextText(blog.description)}>
+                    <td className="py-3.5 px-4 lg:px-5 text-slate-500 dark:text-slate-400 hidden xl:table-cell" title={getRichTextText(localizedBlog.description)}>
                       <RichTextDisplay
-                        value={blog.description}
+                        value={localizedBlog.description}
                         className="truncate"
                       />
                     </td>
@@ -956,14 +990,14 @@ export default function BlogsManager() {
                     </td>
                     <td className="py-3.5 px-4 lg:px-5 hidden lg:table-cell">
                       <span className="inline-block max-w-full truncate align-middle px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-200">
-                        {blog.category}
+                        {localizedBlog.category}
                       </span>
                     </td>
                     <td className="py-3.5 px-4 lg:px-5">
                       <StatusBadge suspended={blog.suspended} t={t} />
                     </td>
                     <td className="py-3.5 px-4 lg:px-5 text-slate-500 truncate hidden 2xl:table-cell">
-                      {getRichTextText(blog.content)}
+                      {getRichTextText(localizedBlog.content)}
                     </td>
                     <td className="py-3.5 px-4 lg:px-5 text-xs text-slate-500 whitespace-nowrap">
                       {blog.createdAt ? new Date(blog.createdAt).toLocaleDateString(locale) : t("Just now")}
@@ -972,7 +1006,8 @@ export default function BlogsManager() {
                       <DotsButton blog={blog} />
                     </td>
                   </tr>
-                ))
+                  );
+                })
               ) : (
                 <tr>
                   <td colSpan={8} className="text-center py-12 text-slate-400 text-sm">
@@ -1000,27 +1035,29 @@ export default function BlogsManager() {
               {t(loadError)}
             </div>
           ) : pagedBlogs.length > 0 ? (
-            pagedBlogs.map((blog) => (
+            pagedBlogs.map((blog) => {
+              const localizedBlog = localizeContent(blog, language);
+              return (
               <div
                 key={getKey(blog)}
                 onClick={() => handleOpenBlogDetails(blog)}
                 onKeyDown={(event) => handleBlogRowKeyDown(event, blog)}
                 tabIndex={0}
-                aria-label={`${t("View details for")} ${blog.title}`}
+                aria-label={`${t("View details for")} ${localizedBlog.title}`}
                 title={t("Click to view full blog details")}
                 className="cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-500 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 space-y-3 shadow-sm min-w-0"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white font-black text-xs uppercase shrink-0 shadow-sm shadow-blue-500/20">
-                      {(blog.title || "").substring(0, 2)}
+                      {(localizedBlog.title || "").substring(0, 2)}
                     </div>
                     <div className="min-w-0">
                       <span className="font-bold text-slate-900 dark:text-slate-100 block text-sm truncate">
-                        {blog.title}
+                        {localizedBlog.title}
                       </span>
                       <span className="text-xs text-slate-400 block truncate">
-                        {[blog.category, blog.readTime].filter(Boolean).join(" • ")}
+                        {[localizedBlog.category, localizedBlog.readTime].filter(Boolean).join(" • ")}
                       </span>
                     </div>
                   </div>
@@ -1030,7 +1067,7 @@ export default function BlogsManager() {
                 </div>
 
                 <RichTextDisplay
-                  value={blog.description}
+                  value={localizedBlog.description}
                   className="line-clamp-2 text-xs text-slate-600 dark:text-slate-400 sm:text-sm"
                 />
 
@@ -1045,7 +1082,8 @@ export default function BlogsManager() {
                   </span>
                 </div>
               </div>
-            ))
+              );
+            })
           ) : (
             <div className="col-span-full text-center py-12 text-slate-400 text-sm bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800">
               {t("No publications match your filters.")}
@@ -1294,7 +1332,7 @@ export default function BlogsManager() {
                   {t("Blog details")}
                 </p>
                 <h2 id="blog-details-title" className="mt-1 text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100 break-words">
-                  {selectedBlog.title}
+                  {localizedSelectedBlog.title}
                 </h2>
               </div>
               <button
@@ -1313,7 +1351,7 @@ export default function BlogsManager() {
               {selectedBlog.image && (
                 <img
                   src={selectedBlog.image}
-                  alt={selectedBlog.title}
+                  alt={localizedSelectedBlog.title}
                   className="w-full max-h-64 rounded-xl object-cover bg-slate-100 dark:bg-slate-800"
                 />
               )}
@@ -1323,15 +1361,15 @@ export default function BlogsManager() {
                   {t("Description")}
                 </h3>
                 <p className="mt-2 text-sm leading-6 text-slate-700 dark:text-slate-300 whitespace-pre-wrap break-words">
-                  {selectedBlog.description || t("No description provided.")}
+                  {localizedSelectedBlog.description || t("No description provided.")}
                 </p>
               </section>
 
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {[
                   ["Author", selectedBlog.author],
-                  ["Category", selectedBlog.category],
-                  ["Reading time", selectedBlog.readTime],
+                  ["Category", localizedSelectedBlog.category],
+                  ["Reading time", localizedSelectedBlog.readTime],
                   ["Slug", selectedBlog.slug],
                   ["Status", selectedBlog.suspended ? "Suspended" : "Active"],
                   ["Published", selectedBlog.createdAt ? new Date(selectedBlog.createdAt).toLocaleString(locale) : t("Not available")],
@@ -1353,7 +1391,7 @@ export default function BlogsManager() {
                   {t("Full content")}
                 </h3>
                 <p className="mt-2 rounded-xl bg-slate-50 dark:bg-slate-950/50 p-4 text-sm leading-6 text-slate-700 dark:text-slate-300 whitespace-pre-wrap break-words">
-                  {selectedBlog.content || t("No content provided.")}
+                  {localizedSelectedBlog.content || t("No content provided.")}
                 </p>
               </section>
             </div>
@@ -1469,6 +1507,25 @@ export default function BlogsManager() {
                     />
                   </div>
                 </div>
+
+                <LocalizedContentFields
+                  fields={BLOG_TRANSLATION_FIELDS.map((field) => ({
+                    ...field,
+                    sourceValue: formData[field.name],
+                  }))}
+                  translations={translations}
+                  onChange={(language, field, value) =>
+                    setTranslations((current) => ({
+                      ...current,
+                      [language]: {
+                        ...current[language],
+                        [field]: value,
+                      },
+                    }))
+                  }
+                  t={t}
+                  requireComplete
+                />
 
                 {isAdmin && (
                   <UserAssignmentPicker
