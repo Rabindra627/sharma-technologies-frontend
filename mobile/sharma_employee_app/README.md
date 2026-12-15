@@ -16,16 +16,21 @@ The Android platform files are included. Camera and location permissions are
 declared in the main manifest. Cleartext traffic is enabled only in the debug
 manifest for local HTTP testing; release builds must use HTTPS.
 
-Fetch dependencies and run the app with the backend origin:
+Fetch dependencies and run the app. It defaults to the deployed Sharma
+Technologies backend:
 
 ```powershell
 flutter pub get
-flutter run --dart-define=API_BASE_URL=https://your-backend.example.com
+flutter run
 ```
 
-Set `API_BASE_URL` to the origin of the running Next.js backend (scheme, host,
-and optional port only). For an Android emulator and a backend running on the
-development computer, use `http://10.0.2.2:3000`.
+To use a different backend, override `API_BASE_URL` with its origin (scheme,
+host, and optional port only). For an Android emulator and a backend running on
+the development computer, use:
+
+```powershell
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000
+```
 
 For a physical Android phone, `localhost` and `10.0.2.2` do not point to the
 development computer. Either use the backend's deployed HTTPS origin, or put
@@ -34,11 +39,14 @@ example `http://192.168.1.20:3000`. The development server must accept LAN
 connections and the computer firewall must allow its port. Local HTTP is only
 enabled in debug builds; release builds must use HTTPS.
 
-Pass the same define when building an installable release APK:
+Build an installable release APK using the production backend default:
 
 ```powershell
-flutter build apk --release --dart-define=API_BASE_URL=https://your-backend.example.com
+flutter build apk --release
 ```
+
+Rebuild and reinstall the APK after changing its backend URL; the URL is
+compiled into the app.
 
 The backend—not the phone—connects to MongoDB. Configure `MONGODB_URI` and
 `JWT_SECRET` in the backend deployment environment, and ensure the database is

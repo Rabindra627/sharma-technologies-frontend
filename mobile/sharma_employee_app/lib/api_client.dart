@@ -10,7 +10,10 @@ import 'models.dart';
 
 const _sessionTokenKey = 'employee-session-token';
 const _attendanceDeviceKey = 'attendance-device-id';
-const _configuredApiBaseUrl = String.fromEnvironment('API_BASE_URL');
+const _configuredApiBaseUrl = String.fromEnvironment(
+  'API_BASE_URL',
+  defaultValue: 'https://www.sharmatechnologies.com',
+);
 
 class ApiException implements Exception {
   const ApiException(this.message, {this.statusCode});
