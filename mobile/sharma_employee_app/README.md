@@ -1,9 +1,10 @@
 # Sharma Technologies Employee App
 
 Flutter Android employee self-service client for the existing Sharma Technologies
-API. It supports employee sign-in, an employee profile, QR attendance check-in
-and check-out, and monthly attendance history. It does not connect to MongoDB
-directly.
+API. It supports employee sign-in, QR attendance check-in and check-out, monthly
+attendance history, approved salary slips, leave requests, employee profile and
+photo updates, private document uploads, company-awarded certificates, and
+salary bank account details. It does not connect to MongoDB directly.
 
 ## Requirements
 
@@ -72,6 +73,16 @@ or employee enrollment. Sign-out removes the session token from this device.
 - `POST /api/auth/login` — existing account authentication
 - `GET /api/auth/employee` — signed-in employee's own profile
 - `GET /api/auth/employee/attendance?month=YYYY-MM` — own attendance history
+- `PATCH /api/auth/employee/profile` — update the employee's name and phone
+- `GET /api/auth/employee/payroll` — own approved and paid salary slips
+- `GET|POST /api/auth/employee/leave` — view and request leave
+- `GET|POST /api/auth/employee/documents` — list and upload employee documents
+- `DELETE /api/auth/employee/documents/:id` — remove an uploaded document
+- `GET /api/auth/employee/certificates` — view company-awarded certificates
+- `GET|PUT /api/auth/employee/bank-account` — view or update salary account
+  details; account numbers are only returned as their last four digits
+- `POST /api/auth/employees/:id/certificates` — award an employee certificate
+  (requires employee-management access)
 - `GET|POST /api/auth/payroll-attendance/attendance/scan` — existing QR status
   and attendance submission endpoints
 - `POST /api/auth/logout` — existing logout endpoint
@@ -81,3 +92,8 @@ Android encrypted storage. The new self-service endpoints only return data for
 the employee linked to the authenticated user. Run
 `npm run migrate:attendance` after deploying schema changes and ensure MongoDB
 supports transactions for QR attendance.
+
+Employee documents are uploaded to Cloudinary as authenticated assets. Configure
+the Cloudinary credentials in the backend deployment for profile photos and
+document uploads. Only approved or paid payroll records are available in the
+employee app; draft and review-only records are not exposed.

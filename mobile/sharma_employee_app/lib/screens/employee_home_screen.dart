@@ -6,6 +6,7 @@ import '../api_client.dart';
 import '../employee_session.dart';
 import '../models.dart';
 import 'attendance_scanner_screen.dart';
+import 'employee_services_screen.dart';
 
 class EmployeeHomeScreen extends StatefulWidget {
   const EmployeeHomeScreen({required this.session, super.key});
@@ -129,10 +130,11 @@ class _EmployeeHomeScreenState extends State<EmployeeHomeScreen> {
   @override
   Widget build(BuildContext context) {
     final session = widget.session;
-    const titles = ['Overview', 'Attendance', 'Profile'];
+    const titles = ['Overview', 'Attendance', 'Self service', 'Profile'];
     final pages = [
       OverviewTab(session: session, onScan: _scanAttendance),
       AttendanceTab(session: session, onScan: _scanAttendance),
+      EmployeeServicesScreen(session: session),
       ProfileTab(session: session),
     ];
 
@@ -182,6 +184,11 @@ class _EmployeeHomeScreenState extends State<EmployeeHomeScreen> {
             icon: Icon(Icons.event_note_outlined),
             selectedIcon: Icon(Icons.event_available_rounded),
             label: 'Attendance',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.support_agent_outlined),
+            selectedIcon: Icon(Icons.support_agent_rounded),
+            label: 'Self service',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline_rounded),

@@ -137,16 +137,17 @@ export async function getAttendancePolicy(organizationId) {
   ).lean();
 }
 
-export async function getEmployeeForUser(user, organizationId) {
+export async function getEmployeeForUser(user, organizationId, select = "") {
+  const fields = ["+attendanceDevices", select].filter(Boolean).join(" ");
   let employee = await Employee.findOne({
     userId: user._id,
     organizationId,
-  }).select("+attendanceDevices");
+  }).select(fields);
   if (!employee) {
     employee = await Employee.findOne({
       email: user.email,
       organizationId,
-    }).select("+attendanceDevices");
+    }).select(fields);
     if (employee) {
       employee.userId = user._id;
       await employee.save();

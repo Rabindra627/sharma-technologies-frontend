@@ -9,12 +9,15 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  file_picker: ^10.3.3
   flutter_secure_storage: ^9.2.4
   geolocator: ^13.0.2
   http: ^1.2.2
+  image_picker: ^1.2.0
   intl: ^0.20.3
   material_ui: ^1.1.0
   mobile_scanner: ^7.5.1
+  url_launcher: ^6.3.2
 
 dev_dependencies:
   flutter_test:

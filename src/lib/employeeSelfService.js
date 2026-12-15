@@ -2,7 +2,7 @@ import { getDashboardAccessFromToken } from "@/lib/dashboardModuleAuth";
 import { getEmployeeForUser } from "@/lib/attendance";
 import { getUserOrganization } from "@/lib/organizations";
 
-export async function getEmployeeSelfServiceContext(request) {
+export async function getEmployeeSelfServiceContext(request, select = "") {
   const access = await getDashboardAccessFromToken(
     request.cookies.get("token")?.value
   );
@@ -16,7 +16,11 @@ export async function getEmployeeSelfServiceContext(request) {
   }
 
   const organization = await getUserOrganization(access.user);
-  const employee = await getEmployeeForUser(access.user, organization._id);
+  const employee = await getEmployeeForUser(
+    access.user,
+    organization._id,
+    select
+  );
   if (!employee) {
     return {
       response: Response.json(

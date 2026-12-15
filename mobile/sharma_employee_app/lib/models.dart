@@ -10,6 +10,7 @@ class EmployeeProfile {
     required this.organization,
     required this.hireDate,
     required this.attendanceLocationRequired,
+    required this.avatarUrl,
   });
 
   final String employeeCode;
@@ -22,6 +23,7 @@ class EmployeeProfile {
   final String organization;
   final DateTime? hireDate;
   final bool attendanceLocationRequired;
+  final String avatarUrl;
 
   factory EmployeeProfile.fromJson(Map<String, dynamic> json) {
     return EmployeeProfile(
@@ -35,6 +37,7 @@ class EmployeeProfile {
       organization: _text(json['organization']),
       hireDate: DateTime.tryParse(_text(json['hireDate'])),
       attendanceLocationRequired: json['attendanceLocationRequired'] == true,
+      avatarUrl: _text(json['avatarUrl']),
     );
   }
 }

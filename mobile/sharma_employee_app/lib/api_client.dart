@@ -132,6 +132,127 @@ class EmployeeApiClient {
         .toList(growable: false);
   }
 
+  Future<List<Map<String, dynamic>>> loadPayslips() =>
+      _loadList('api/auth/employee/payroll');
+
+  Future<List<Map<String, dynamic>>> loadLeaveRequests() =>
+      _loadList('api/auth/employee/leave');
+
+  Future<List<Map<String, dynamic>>> loadDocuments() =>
+      _loadList('api/auth/employee/documents');
+
+  Future<List<Map<String, dynamic>>> loadCertificates() =>
+      _loadList('api/auth/employee/certificates');
+
+  Future<Map<String, dynamic>> loadBankAccount() async {
+    final result = await _request('GET', 'api/auth/employee/bank-account');
+    final data = result['data'];
+    if (data is! Map<String, dynamic>) {
+      throw const ApiException('The server returned invalid bank details.');
+    }
+    return data;
+  }
+
+  Future<void> updateEmployeeProfile({
+    required String fullName,
+    required String phone,
+  }) async {
+    await _request(
+      'PATCH',
+      'api/auth/employee/profile',
+      body: {'fullName': fullName, 'phone': phone},
+    );
+  }
+
+  Future<void> updateBankAccount(Map<String, Object> details) async {
+    await _request(
+      'PUT',
+      'api/auth/employee/bank-account',
+      body: details,
+    );
+  }
+
+  Future<void> submitLeaveRequest({
+    required String startDate,
+    required String endDate,
+    required String reason,
+  }) async {
+    await _request(
+      'POST',
+      'api/auth/employee/leave',
+      body: {'startDate': startDate, 'endDate': endDate, 'reason': reason},
+    );
+  }
+
+  Future<void> uploadEmployeeFile({
+    required String path,
+    required String fieldName,
+    required String endpoint,
+  }) async {
+    await _upload(path: path, fieldName: fieldName, endpoint: endpoint);
+  }
+
+  Future<void> deleteEmployeeDocument(String id) async {
+    await _request('DELETE', 'api/auth/employee/documents/$id');
+  }
+
+  Future<List<Map<String, dynamic>>> _loadList(String path) async {
+    final result = await _request('GET', path);
+    final data = result['data'];
+    if (data is! List) {
+      throw const ApiException('The server returned an invalid list.');
+    }
+    return data.whereType<Map<String, dynamic>>().toList(growable: false);
+  }
+
+  Future<Map<String, dynamic>> _upload({
+    required String path,
+    required String fieldName,
+    required String endpoint,
+  }) async {
+    final token = await storedToken();
+    final request = http.MultipartRequest('POST', _endpoint(endpoint))
+      ..headers['Accept'] = 'application/json';
+    if (token != null && token.isNotEmpty) {
+      request.headers['Cookie'] = 'token=$token';
+    }
+    request.files.add(await http.MultipartFile.fromPath(fieldName, path));
+
+    try {
+      final streamed = await _client.send(request).timeout(
+            const Duration(seconds: 45),
+          );
+      final response = await http.Response.fromStream(streamed);
+      final Object? decoded;
+      try {
+        decoded = jsonDecode(response.body);
+      } on FormatException {
+        throw const ApiException('The server returned an invalid response.');
+      }
+      if (decoded is! Map<String, dynamic>) {
+        throw const ApiException('The server returned an invalid response.');
+      }
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        final message = decoded['error'] ?? decoded['message'];
+        throw ApiException(
+          message is String ? message : 'The upload could not be completed.',
+          statusCode: response.statusCode,
+        );
+      }
+      return decoded;
+    } on SocketException {
+      throw const ApiException(
+        'Unable to reach the server. Check your connection and try again.',
+      );
+    } on http.ClientException {
+      throw const ApiException(
+        'Unable to reach the server. Check your connection and try again.',
+      );
+    } on TimeoutException {
+      throw const ApiException('The upload took too long to complete.');
+    }
+  }
+
   Future<String> attendanceDeviceId() async {
     final existing = await _storage.read(key: _attendanceDeviceKey);
     if (existing != null && existing.length >= 16) return existing;

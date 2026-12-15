@@ -65,6 +65,57 @@ const EmployeeSchema = new mongoose.Schema(
       default: [],
       select: false,
     },
+    documents: {
+      type: [
+        {
+          name: { type: String, trim: true, maxlength: 180, required: true },
+          mimeType: {
+            type: String,
+            enum: ["application/pdf", "image/jpeg", "image/png", "image/webp"],
+            required: true,
+          },
+          size: { type: Number, min: 1, required: true },
+          publicId: { type: String, required: true },
+          uploadedAt: { type: Date, default: Date.now },
+        },
+      ],
+      default: [],
+      select: false,
+    },
+    certificates: {
+      type: [
+        {
+          title: { type: String, trim: true, maxlength: 160, required: true },
+          issuer: { type: String, trim: true, maxlength: 120, required: true },
+          description: { type: String, trim: true, maxlength: 500, default: "" },
+          issuedAt: { type: Date, required: true },
+          fileUrl: { type: String, trim: true, maxlength: 2048, default: "" },
+          awardedBy: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "User",
+            required: true,
+          },
+        },
+      ],
+      default: [],
+      select: false,
+    },
+    bankAccount: {
+      type: {
+        accountHolder: { type: String, trim: true, maxlength: 120, default: "" },
+        bankName: { type: String, trim: true, maxlength: 120, default: "" },
+        accountNumber: { type: String, trim: true, maxlength: 34, default: "" },
+        accountType: {
+          type: String,
+          enum: ["checking", "savings", "current", "other", ""],
+          default: "",
+        },
+        routingNumber: { type: String, trim: true, maxlength: 40, default: "" },
+        branch: { type: String, trim: true, maxlength: 120, default: "" },
+      },
+      default: () => ({}),
+      select: false,
+    },
   },
   { timestamps: true, versionKey: false, collection: "employees" }
 );
