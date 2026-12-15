@@ -1,4 +1,4 @@
-import 'package:file_picker/file_picker.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -205,17 +205,21 @@ class _EmployeeServicesScreenState extends State<EmployeeServicesScreen> {
   }
 
   Future<void> _uploadDocument() async {
-    FilePickerResult? result;
+    XFile? file;
     try {
-      result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: const ['pdf', 'jpg', 'jpeg', 'png', 'webp'],
+      file = await openFile(
+        acceptedTypeGroups: const [
+          XTypeGroup(
+            label: 'Employee documents',
+            extensions: ['pdf', 'jpg', 'jpeg', 'png', 'webp'],
+          ),
+        ],
       );
     } on Exception catch (error) {
       if (mounted) _showMessage(error.toString(), isError: true);
       return;
     }
-    final path = result?.files.single.path;
+    final path = file?.path;
     if (path == null) return;
     setState(() => _isUploading = true);
     try {
@@ -615,7 +619,7 @@ class _EmployeeServicesScreenState extends State<EmployeeServicesScreen> {
             obscureText: true,
           ),
           DropdownButtonFormField<String>(
-            value: _accountType.isEmpty ? null : _accountType,
+            initialValue: _accountType.isEmpty ? null : _accountType,
             decoration: const InputDecoration(labelText: 'Account type'),
             items: const [
               DropdownMenuItem(value: 'checking', child: Text('Checking')),
@@ -956,7 +960,7 @@ class _StatusBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-        color: Color.fromARGB(26, color.red, color.green, color.blue),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
