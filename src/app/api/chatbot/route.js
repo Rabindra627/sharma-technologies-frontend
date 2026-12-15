@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { connectDB } from "@/lib/mongodb";
 import ChatConversation from "@/models/ChatConversation";
 import { getAssistantReply, serializeConversation } from "@/lib/chatbotResponses";
+import { getDashboardAccessFromToken } from "@/lib/dashboardModuleAuth";
 import { getRichTextText, sanitizeRichText } from "@/lib/richText";
 
 const SESSION_COOKIE = "sharma_chat_session";
@@ -90,6 +91,10 @@ export async function POST(request) {
 
   try {
     await connectDB();
+    const access = await getDashboardAccessFromToken(
+      request.cookies.get("token")?.value
+    );
+    const authenticatedUser = access.error ? null : access.user;
     const now = new Date();
     let conversation = await ChatConversation.findOne({
       sessionHash,
@@ -102,10 +107,16 @@ export async function POST(request) {
         sessionHash,
         expiresAt: { $lte: now },
       });
-      const visitorName =
-        typeof body?.name === "string" ? body.name.trim() : "";
-      const visitorEmail =
-        typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+      const visitorName = authenticatedUser
+        ? authenticatedUser.name.trim()
+        : typeof body?.name === "string"
+          ? body.name.trim()
+          : "";
+      const visitorEmail = authenticatedUser
+        ? authenticatedUser.email.trim().toLowerCase()
+        : typeof body?.email === "string"
+          ? body.email.trim().toLowerCase()
+          : "";
       if (
         visitorName.length < 2 ||
         visitorName.length > 100 ||

@@ -28,6 +28,7 @@ export default function SharmaChatWidget() {
   const reduceMotion = useReducedMotion();
   const [isOpen, setIsOpen] = useState(false);
   const [conversation, setConversation] = useState(null);
+  const [authStatus, setAuthStatus] = useState("loading");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
@@ -85,6 +86,30 @@ export default function SharmaChatWidget() {
       setIsListening(false);
     }
   }, [isOpen]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/me", { cache: "no-store", credentials: "include" })
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.error || "Unable to check your sign-in status.");
+        }
+        if (active) {
+          setAuthStatus(result.user ? "authenticated" : "anonymous");
+        }
+      })
+      .catch((authError) => {
+        if (active) {
+          console.error("Chatbot sign-in lookup failed:", authError);
+          setAuthStatus("anonymous");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -459,7 +484,7 @@ export default function SharmaChatWidget() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-3 border-t border-slate-200 bg-white p-4">
-            {!conversation && (
+            {!conversation && authStatus === "anonymous" && (
               <div className="grid grid-cols-2 gap-2">
                 <label className="sr-only" htmlFor="assistant-name">
                   {t("Your name")}
