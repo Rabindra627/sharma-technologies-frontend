@@ -5,6 +5,7 @@ import { MotionConfig, motion } from "framer-motion";
 import {
   CalendarCheck2,
   CalendarDays,
+  ClipboardList,
   CircleCheck,
   CircleDollarSign,
   CircleX,
@@ -25,6 +26,7 @@ import {
 } from "@/app/dashboard/DashboardSettingsContext";
 import { translateDashboardText } from "@/lib/dashboardTranslations";
 import AttendanceQrPanel from "@/app/dashboard/payroll-attendance/AttendanceQrPanel";
+import AttendanceLogsTab from "@/app/dashboard/payroll-attendance/AttendanceLogsTab";
 import DashboardTableExport from "@/app/dashboard/DashboardTableExport";
 
 const ATTENDANCE_STATUSES = [
@@ -911,6 +913,7 @@ export default function PayrollAttendancePage() {
       <div className="flex gap-2 border-b border-slate-200 dark:border-slate-800" role="tablist" aria-label={t("HR records")}>
         {[
           ["attendance", "Attendance", CalendarCheck2],
+          ["attendance-logs", "Attendance Logs", ClipboardList],
           ...(canViewPayroll ? [["payroll", "Payroll", WalletCards]] : []),
         ].map(([tab, label, Icon]) => (
           <button
@@ -1064,6 +1067,8 @@ export default function PayrollAttendancePage() {
             </div>
           </div>
         </section>
+      ) : activeTab === "attendance-logs" ? (
+        <AttendanceLogsTab employees={employees} />
       ) : (
         <section className="space-y-5">
           <motion.section

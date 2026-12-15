@@ -56,6 +56,7 @@ AttendanceRecordSchema.index(
   { organizationId: 1, employeeId: 1, date: 1 },
   { unique: true }
 );
+AttendanceRecordSchema.index({ organizationId: 1, date: -1, createdAt: -1 });
 
 export default mongoose.models.AttendanceRecord ||
   mongoose.model("AttendanceRecord", AttendanceRecordSchema);
