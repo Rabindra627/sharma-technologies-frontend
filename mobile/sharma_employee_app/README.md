@@ -12,31 +12,9 @@ directly.
 - An active employee record linked to the employee's user account by `userId`
   or matching email
 
-If this folder was created without the Flutter SDK, generate its Android platform
-files once from this directory:
-
-```powershell
-flutter create --org com.sharmatechnologies --project-name sharma_employee_app --platforms android .
-```
-
-Then add these permissions inside the generated
-`android/app/src/main/AndroidManifest.xml`, before the `<application>` element:
-
-```xml
-<uses-permission android:name="android.permission.CAMERA" />
-<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-```
-
-For local HTTP testing only, add the following
-`android/app/src/debug/AndroidManifest.xml`. Do not enable cleartext traffic in
-the release manifest:
-
-```xml
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:usesCleartextTraffic="true" />
-</manifest>
-```
+The Android platform files are included. Camera and location permissions are
+declared in the main manifest. Cleartext traffic is enabled only in the debug
+manifest for local HTTP testing; release builds must use HTTPS.
 
 Fetch dependencies and run the app with the backend origin:
 
