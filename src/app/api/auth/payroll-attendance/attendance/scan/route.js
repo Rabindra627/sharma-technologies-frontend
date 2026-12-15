@@ -276,7 +276,6 @@ export async function POST(request) {
         const update = attendanceType === "check-in"
           ? {
               $set: {
-                organizationId: organization._id,
                 status: "present",
                 checkIn: time,
                 source: "qr",
