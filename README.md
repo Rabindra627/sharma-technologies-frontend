@@ -34,6 +34,14 @@ npm run migrate:attendance
 The attendance scan endpoint requires MongoDB transactions, so use a replica set
 or managed MongoDB deployment that supports transactions.
 
+## Android Employee App
+
+The Flutter employee self-service app is in
+[`mobile/sharma_employee_app`](./mobile/sharma_employee_app/README.md). It uses
+the existing API for sign-in and QR attendance and the employee-scoped API for
+profile and attendance history. The Android app never connects directly to
+MongoDB.
+
 ## Monthly Payroll
 
 HR assigns monthly salary amounts with an effective month. Starting on the 21st
