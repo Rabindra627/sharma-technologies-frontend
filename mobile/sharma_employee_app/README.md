@@ -23,9 +23,27 @@ flutter pub get
 flutter run --dart-define=API_BASE_URL=https://your-backend.example.com
 ```
 
-For the Android emulator and a backend running on the development computer, use
-`http://10.0.2.2:3000` as `API_BASE_URL`. Physical devices need a reachable
-development host; production deployments must use HTTPS.
+Set `API_BASE_URL` to the origin of the running Next.js backend (scheme, host,
+and optional port only). For an Android emulator and a backend running on the
+development computer, use `http://10.0.2.2:3000`.
+
+For a physical Android phone, `localhost` and `10.0.2.2` do not point to the
+development computer. Either use the backend's deployed HTTPS origin, or put
+the phone and computer on the same Wi-Fi and use the computer's LAN IP, for
+example `http://192.168.1.20:3000`. The development server must accept LAN
+connections and the computer firewall must allow its port. Local HTTP is only
+enabled in debug builds; release builds must use HTTPS.
+
+Pass the same define when building an installable release APK:
+
+```powershell
+flutter build apk --release --dart-define=API_BASE_URL=https://your-backend.example.com
+```
+
+The backend—not the phone—connects to MongoDB. Configure `MONGODB_URI` and
+`JWT_SECRET` in the backend deployment environment, and ensure the database is
+reachable from that backend. The signed-in user must also have an employee
+profile linked to their account.
 
 ## Attendance behavior
 
