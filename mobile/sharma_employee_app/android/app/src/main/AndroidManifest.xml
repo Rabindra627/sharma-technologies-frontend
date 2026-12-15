@@ -5,9 +5,10 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
     <application
-        android:label="sharma_employee_app"
+        android:label="PeoplePulse"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@drawable/ic_peoplepulse"
+        android:roundIcon="@drawable/ic_peoplepulse">
         <activity
             android:name=".MainActivity"
             android:exported="true"

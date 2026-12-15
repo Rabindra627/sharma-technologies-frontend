@@ -43,7 +43,7 @@ class _SharmaEmployeeAppState extends State<SharmaEmployeeApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Sharma Technologies Employee',
+      title: 'PeoplePulse',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(

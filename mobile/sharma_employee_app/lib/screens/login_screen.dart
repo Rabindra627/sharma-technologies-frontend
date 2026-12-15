@@ -58,19 +58,53 @@ class _LoginScreenState extends State<LoginScreen> {
                       width: 68,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF3159D9),
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF123A5A), Color(0xFF247B86)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
                         borderRadius: BorderRadius.circular(22),
                       ),
-                      child: const Text(
-                        'ST',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 24,
-                          fontWeight: FontWeight.w800,
-                        ),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          const Icon(
+                            Icons.groups_rounded,
+                            color: Colors.white,
+                            size: 40,
+                          ),
+                          Positioned(
+                            right: 4,
+                            bottom: 3,
+                            child: Container(
+                              height: 23,
+                              width: 23,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF123A5A),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(
+                                Icons.monitor_heart_rounded,
+                                color: Color(0xFF4FE2C1),
+                                size: 19,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'PeoplePulse',
+                      style: TextStyle(
+                        color: Color(0xFF123A5A),
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.1,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
                     const Text(
                       'Welcome back',
                       style: TextStyle(
@@ -82,7 +116,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'Sign in to your Sharma Technologies employee account.',
+                      'Sign in to your employee workspace.',
                       style: TextStyle(
                         color: Color(0xFF68728A),
                         fontSize: 15,
@@ -184,6 +218,26 @@ class _LoginScreenState extends State<LoginScreen> {
                         color: Color(0xFF7C8599),
                         fontSize: 12,
                       ),
+                    ),
+                    const SizedBox(height: 18),
+                    const Text.rich(
+                      TextSpan(
+                        style: TextStyle(
+                          color: Color(0xFF7C8599),
+                          fontSize: 12,
+                        ),
+                        children: [
+                          TextSpan(text: 'Powered by '),
+                          TextSpan(
+                            text: 'Sharma Technologies',
+                            style: TextStyle(
+                              color: Color(0xFF123A5A),
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                      textAlign: TextAlign.center,
                     ),
                   ],
                 ),

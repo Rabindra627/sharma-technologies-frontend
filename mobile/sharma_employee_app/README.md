@@ -1,7 +1,8 @@
-# Sharma Technologies Employee App
+# PeoplePulse
 
-Flutter Android employee self-service client for the existing Sharma Technologies
-API. It supports employee sign-in, QR attendance check-in and check-out, monthly
+Flutter Android employee self-service app, powered by Sharma Technologies, for
+the existing Sharma Technologies API. It supports employee sign-in, QR
+attendance check-in and check-out, monthly
 attendance history, approved salary slips, leave requests, employee profile and
 photo updates, private document uploads, company-awarded certificates, and
 salary bank account details. It does not connect to MongoDB directly.
