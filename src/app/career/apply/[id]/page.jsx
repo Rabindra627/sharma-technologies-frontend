@@ -3,7 +3,7 @@ import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 
 export const metadata = {
-  title: "Apply for a Job | Sharma Technologies",
+  title: "Sharma Technologies | Apply for Job",
   description:
     "Review the job requirements and submit your application to Sharma Technologies.",
 };

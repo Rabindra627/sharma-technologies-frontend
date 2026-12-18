@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../api_client.dart';
 import '../employee_session.dart';
 import '../models.dart';
+import '../app_title.dart';
 import 'attendance_scanner_screen.dart';
 import 'employee_services_screen.dart';
 
@@ -20,11 +21,20 @@ class EmployeeHomeScreen extends StatefulWidget {
 class _EmployeeHomeScreenState extends State<EmployeeHomeScreen> {
   int _selectedIndex = 0;
 
+  @override
+  void initState() {
+    super.initState();
+    setSharmaPageTitle('Overview');
+  }
+
   Future<void> _scanAttendance() async {
     final token = await Navigator.of(context).push<String>(
       MaterialPageRoute(builder: (_) => const AttendanceScannerScreen()),
     );
-    if (!mounted || token == null) return;
+    if (!mounted) return;
+    const titles = ['Overview', 'Attendance', 'Self service', 'Profile'];
+    setSharmaPageTitle(titles[_selectedIndex]);
+    if (token == null) return;
 
     final locationRequired =
         widget.session.profile?.attendanceLocationRequired == true;
@@ -172,8 +182,10 @@ class _EmployeeHomeScreenState extends State<EmployeeHomeScreen> {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _selectedIndex,
-        onDestinationSelected: (index) =>
-            setState(() => _selectedIndex = index),
+        onDestinationSelected: (index) {
+          setState(() => _selectedIndex = index);
+          setSharmaPageTitle(titles[index]);
+        },
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.grid_view_outlined),

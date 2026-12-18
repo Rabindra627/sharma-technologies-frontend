@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../app_title.dart';
 import '../employee_session.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -17,6 +18,12 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
   String? _unexpectedError;
+
+  @override
+  void initState() {
+    super.initState();
+    setSharmaPageTitle('Login');
+  }
 
   @override
   void dispose() {

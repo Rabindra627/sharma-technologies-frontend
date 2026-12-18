@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../app_title.dart';
+
 class AttendanceScannerScreen extends StatefulWidget {
   const AttendanceScannerScreen({super.key});
 
@@ -12,6 +14,18 @@ class AttendanceScannerScreen extends StatefulWidget {
 class _AttendanceScannerScreenState extends State<AttendanceScannerScreen> {
   bool _hasScanned = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    setSharmaPageTitle('Attendance Scanner');
+  }
+
+  @override
+  void dispose() {
+    setSharmaPageTitle('Overview');
+    super.dispose();
+  }
 
   void _onDetect(BarcodeCapture capture) {
     if (_hasScanned) return;

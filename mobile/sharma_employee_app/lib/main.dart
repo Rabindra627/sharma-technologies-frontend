@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'api_client.dart';
 import 'employee_session.dart';
+import 'app_title.dart';
 import 'screens/employee_home_screen.dart';
 import 'screens/login_screen.dart';
 
@@ -30,6 +31,7 @@ class _SharmaEmployeeAppState extends State<SharmaEmployeeApp> {
   @override
   void initState() {
     super.initState();
+    setSharmaPageTitle('Employee Portal');
     unawaited(widget.session.initialize());
   }
 
@@ -43,7 +45,7 @@ class _SharmaEmployeeAppState extends State<SharmaEmployeeApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'PeoplePulse',
+      title: 'Sharma Technologies | Employee Portal',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
