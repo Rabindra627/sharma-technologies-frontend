@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
+
 function CountryFlag({ country }) {
   if (country === "us") {
     return (
@@ -95,33 +97,78 @@ export default function LanguageSelector({
   className = "",
   visualClassName = "",
 }) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef(null);
   const selectedOption =
     options.find((option) => option.value === value) || options[0];
 
+  useEffect(() => {
+    const handlePointerDown = (event) => {
+      if (!containerRef.current?.contains(event.target)) setOpen(false);
+    };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
+
+  const selectOption = (optionValue) => {
+    setOpen(false);
+    if (optionValue === value) return;
+    onChange({ target: { value: optionValue } });
+  };
+
   return (
     <span
-      className={`relative inline-flex focus-within:ring-2 focus-within:ring-blue-500/50 ${className}`}
+      ref={containerRef}
+      className={`relative inline-flex ${className}`}
     >
-      <span
-        aria-hidden="true"
-        className={`pointer-events-none flex min-w-0 items-center gap-2 ${visualClassName}`}
+      <button
+        type="button"
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        disabled={disabled}
+        onClick={() => setOpen((current) => !current)}
+        className={`flex min-w-0 items-center gap-2 text-left disabled:cursor-not-allowed ${visualClassName}`}
       >
         <CountryFlag country={selectedOption.country} />
         <span className="truncate">{selectedOption.label}</span>
-      </span>
-      <select
-        aria-label={ariaLabel}
-        value={value}
-        onChange={onChange}
-        disabled={disabled}
-        className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" className="h-3 w-3 shrink-0">
+          <path d="M5.8 7.5 10 11.7l4.2-4.2z" />
+        </svg>
+      </button>
+      {open && (
+        <div
+          role="listbox"
+          aria-label={ariaLabel}
+          className="absolute right-0 top-full z-[70] mt-2 min-w-[190px] overflow-visible rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-slate-950"
+        >
+          {options.map((option) => (
+            <button
+              type="button"
+              role="option"
+              aria-selected={option.value === value}
+              key={option.value}
+              onClick={() => selectOption(option.value)}
+              className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors ${
+                option.value === value
+                  ? "bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300"
+                  : "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+              }`}
+            >
+              <CountryFlag country={option.country} />
+              <span>{option.label}</span>
+            </button>
+          ))}
+        </div>
+      )}
     </span>
   );
 }
