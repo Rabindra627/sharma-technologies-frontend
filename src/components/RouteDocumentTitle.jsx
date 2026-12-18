@@ -62,7 +62,14 @@ export default function RouteDocumentTitle() {
     const targetTitle = `${BRAND} | ${getPageTitle(normalizedPathname)}`;
 
     const applyTitle = () => {
-      if (document.title !== targetTitle) document.title = targetTitle;
+      if (document.title !== targetTitle) {
+        document.title = targetTitle;
+      }
+
+      const titleElement = document.head.querySelector("title");
+      if (titleElement && titleElement.textContent !== targetTitle) {
+        titleElement.textContent = targetTitle;
+      }
     };
 
     applyTitle();
@@ -73,8 +80,12 @@ export default function RouteDocumentTitle() {
       characterData: true,
       subtree: true,
     });
+    const titleCheck = window.setInterval(applyTitle, 250);
 
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      window.clearInterval(titleCheck);
+    };
   }, [pathname]);
 
   return null;
