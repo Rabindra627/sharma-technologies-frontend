@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from "next/link";
 import toast from 'react-hot-toast';
 import { useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   Briefcase,
   Menu,
@@ -29,6 +30,27 @@ const notificationIcons = {
   inquiry: Mail,
   project: FolderKanban,
   user: UserPlus,
+};
+
+const DASHBOARD_PAGE_TITLES = {
+  "/dashboard": "Dashboard",
+  "/dashboard/manage-users": "Manage Users",
+  "/dashboard/manage-users/roles": "Roles & Permissions",
+  "/dashboard/companies": "Companies",
+  "/dashboard/departments": "Departments",
+  "/dashboard/employees": "Employees",
+  "/dashboard/clients": "Clients",
+  "/dashboard/projects": "Projects",
+  "/dashboard/inquiries": "Inquiries",
+  "/dashboard/inquiries/assistant": "Inquiry Assistant",
+  "/dashboard/finance": "Finance",
+  "/dashboard/payroll-attendance": "Payroll & Attendance",
+  "/dashboard/careers": "Careers",
+  "/dashboard/careers/jobs": "Job Posts",
+  "/dashboard/blogs": "Blogs",
+  "/dashboard/blogs/comments": "Blog Comments",
+  "/dashboard/profile": "Profile",
+  "/dashboard/settings": "Settings",
 };
 
 function formatNotificationTime(value, timeZone, locale) {
@@ -61,9 +83,18 @@ export default function Navbar({
   const [updatingNotificationId, setUpdatingNotificationId] = useState(null);
 
   const router = useRouter();
+  const pathname = usePathname();
   const dashboardSettings = useDashboardSettings();
   const access = useDashboardAccess();
   const { language, locale, t } = useDashboardTranslation();
+  const normalizedPathname =
+    pathname?.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  const pageTitle =
+    DASHBOARD_PAGE_TITLES[normalizedPathname] ||
+    (access.moduleNavigation || [])
+      .flatMap((module) => module.items || [])
+      .find((item) => item.href === normalizedPathname)?.label ||
+    "Dashboard";
   const unreadNotificationCount = notifications.filter(
     (notification) => notification.status === "unread"
   ).length;
@@ -351,7 +382,11 @@ function handleNotificationTabKeyDown(event, currentIndex) {
             <Menu size={20} className="text-slate-700 dark:text-slate-200" />
           </button>
 
-          <div />
+          <div className="min-w-0">
+            <p className="truncate text-lg font-bold text-slate-800 dark:text-slate-100">
+              {t(pageTitle)}
+            </p>
+          </div>
         </div>
 
         {/* Center Search Bar */}

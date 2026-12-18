@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata = {
-  title: "Sharma Technologies | Home",
+  title: "Sharma Technologies",
   description:
     "Sharma Technologies builds custom software, web applications, mobile products, and cloud solutions for growing businesses.",
 };

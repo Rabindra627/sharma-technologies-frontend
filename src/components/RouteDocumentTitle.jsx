@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { usePathname } from "next/navigation";
 
 const BRAND = "Sharma Technologies";
@@ -56,9 +56,25 @@ function getPageTitle(pathname) {
 export default function RouteDocumentTitle() {
   const pathname = usePathname();
 
-  useEffect(() => {
-    const normalizedPathname = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-    document.title = `${BRAND} | ${getPageTitle(normalizedPathname)}`;
+  useLayoutEffect(() => {
+    const normalizedPathname =
+      pathname?.length > 1 ? pathname.replace(/\/+$/, "") : pathname || "/";
+    const targetTitle = `${BRAND} | ${getPageTitle(normalizedPathname)}`;
+
+    const applyTitle = () => {
+      if (document.title !== targetTitle) document.title = targetTitle;
+    };
+
+    applyTitle();
+
+    const observer = new MutationObserver(applyTitle);
+    observer.observe(document.head, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+
+    return () => observer.disconnect();
   }, [pathname]);
 
   return null;
