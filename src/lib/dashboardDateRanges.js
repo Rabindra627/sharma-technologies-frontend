@@ -127,6 +127,38 @@ export function getDashboardDateRange(period, timeZone, now = new Date()) {
   };
 }
 
+function parseDateParts(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return null;
+  const [year, month, day] = value.split("-").map(Number);
+  const check = new Date(Date.UTC(year, month - 1, day));
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return { year, month, day };
+}
+
+export function getDashboardCustomDateRange(fromValue, toValue, timeZone) {
+  const fromParts = parseDateParts(fromValue);
+  const toParts = parseDateParts(toValue);
+  if (!fromParts || !toParts) return null;
+
+  const fromWallClock = Date.UTC(fromParts.year, fromParts.month - 1, fromParts.day);
+  const toWallClock = Date.UTC(toParts.year, toParts.month - 1, toParts.day);
+  if (fromWallClock > toWallClock) return null;
+
+  const endDate = addCalendarDays(toParts, 1);
+  return {
+    period: "custom",
+    timeZone,
+    from: getZonedMidnightUtc(fromParts, timeZone),
+    to: getZonedMidnightUtc(endDate, timeZone),
+  };
+}
+
 export function buildDashboardBudgetBuckets(
   period,
   range,

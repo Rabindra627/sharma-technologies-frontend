@@ -22,11 +22,16 @@ export default function DashboardOverview() {
   const [selectedPeriod, setSelectedPeriod] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [customDraft, setCustomDraft] = useState({ from: "", to: "" });
+  const [appliedCustomRange, setAppliedCustomRange] = useState(null);
   const periodTabRefs = useRef({});
   const period = selectedPeriod || (isAdmin ? "all" : "today");
 
   useEffect(() => {
     if (accessLoading || isFinanceUser) return undefined;
+    if (period === "custom" && !appliedCustomRange) {
+      return undefined;
+    }
     let active = true;
     let hasLoaded = false;
     let currentController;
@@ -38,8 +43,12 @@ export default function DashboardOverview() {
       if (!hasLoaded) setLoading(true);
 
       try {
+        const customParams =
+          period === "custom"
+            ? `&from=${encodeURIComponent(appliedCustomRange.from)}&to=${encodeURIComponent(appliedCustomRange.to)}`
+            : "";
         const response = await fetch(
-          `/api/auth/stats?period=${encodeURIComponent(period)}`,
+          `/api/auth/stats?period=${encodeURIComponent(period)}${customParams}`,
           {
             cache: "no-store",
             signal: requestController.signal,
@@ -98,7 +107,7 @@ export default function DashboardOverview() {
       window.removeEventListener("focus", fetchDashboardData);
       document.removeEventListener("visibilitychange", refreshWhenVisible);
     };
-  }, [period, accessLoading, isFinanceUser]);
+  }, [period, appliedCustomRange, accessLoading, isFinanceUser]);
 
   if (isFinanceUser) {
     return <FinanceDashboardOverview />;
@@ -111,7 +120,21 @@ export default function DashboardOverview() {
     { value: "month", label: t("This month") },
     { value: "quarter", label: t("This quarter") },
     { value: "year", label: t("This year") },
+    { value: "custom", label: t("Custom") },
   ];
+
+  function applyCustomRange() {
+    if (!customDraft.from || !customDraft.to) {
+      setError("Choose both a start and end date.");
+      return;
+    }
+    if (customDraft.from > customDraft.to) {
+      setError("The start date must be before or equal to the end date.");
+      return;
+    }
+    setError("");
+    setAppliedCustomRange(customDraft);
+  }
 
   function handlePeriodTabKeyDown(event, currentIndex) {
     let nextIndex;
@@ -131,6 +154,7 @@ export default function DashboardOverview() {
     event.preventDefault();
     const nextPeriod = periodOptions[nextIndex].value;
     setSelectedPeriod(nextPeriod);
+    if (nextPeriod === "custom") setLoading(false);
     periodTabRefs.current[nextPeriod]?.focus();
   }
 
@@ -173,7 +197,13 @@ export default function DashboardOverview() {
                   aria-selected={isSelected}
                   aria-controls="dashboard-period-panel"
                   tabIndex={isSelected ? 0 : -1}
-                  onClick={() => setSelectedPeriod(option.value)}
+                  onClick={() => {
+                    setSelectedPeriod(option.value);
+                    if (option.value === "custom") setLoading(false);
+                    if (option.value === "custom" && appliedCustomRange) {
+                      setCustomDraft(appliedCustomRange);
+                    }
+                  }}
                   onKeyDown={(event) => handlePeriodTabKeyDown(event, index)}
                   className={`shrink-0 rounded-lg px-3 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-slate-800 ${
                     isSelected
@@ -186,6 +216,47 @@ export default function DashboardOverview() {
               );
             })}
           </div>
+          {period === "custom" && (
+            <div className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-900">
+              <label className="flex flex-col gap-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                {t("From")}
+                <input
+                  type="date"
+                  value={customDraft.from}
+                  max={customDraft.to || undefined}
+                  onChange={(event) =>
+                    setCustomDraft((current) => ({
+                      ...current,
+                      from: event.target.value,
+                    }))
+                  }
+                  className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                {t("To")}
+                <input
+                  type="date"
+                  value={customDraft.to}
+                  min={customDraft.from || undefined}
+                  onChange={(event) =>
+                    setCustomDraft((current) => ({
+                      ...current,
+                      to: event.target.value,
+                    }))
+                  }
+                  className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={applyCustomRange}
+                className="rounded-lg bg-violet-600 px-3 py-2 text-sm font-semibold text-white hover:bg-violet-700"
+              >
+                {t("Apply")}
+              </button>
+            </div>
+          )}
         </div>
       </header>
 

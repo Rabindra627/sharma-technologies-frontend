@@ -2,6 +2,7 @@ import { getDashboardActivities } from "@/lib/dashboardActivity";
 import { requireDashboardModule } from "@/lib/dashboardModuleAuth";
 import {
   buildDashboardBudgetBuckets,
+  getDashboardCustomDateRange,
   getDashboardDateRange,
 } from "@/lib/dashboardDateRanges";
 import { getSystemSettings } from "@/lib/systemSettings";
@@ -70,7 +71,15 @@ export async function GET(request) {
       new URL(request.url).searchParams.get("period") ||
       (access.isAdmin ? "all" : "today");
     const settings = await getSystemSettings();
-    const dateRange = getDashboardDateRange(period, settings.timeZone);
+    const requestUrl = new URL(request.url);
+    const dateRange =
+      period === "custom"
+        ? getDashboardCustomDateRange(
+            requestUrl.searchParams.get("from"),
+            requestUrl.searchParams.get("to"),
+            settings.timeZone
+          )
+        : getDashboardDateRange(period, settings.timeZone);
     if (!dateRange) {
       return Response.json(
         { error: "Invalid dashboard date period" },
