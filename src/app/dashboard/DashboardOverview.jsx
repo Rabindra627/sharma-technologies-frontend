@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import AnalyticsPage from "@/app/dashboard/AnalyticsPage";
 import DashboardCards from "@/app/dashboard/DashboardCards";
 import FinanceDashboardOverview from "@/app/dashboard/FinanceDashboardOverview";
@@ -24,7 +24,6 @@ export default function DashboardOverview() {
   const [error, setError] = useState("");
   const [customDraft, setCustomDraft] = useState({ from: "", to: "" });
   const [appliedCustomRange, setAppliedCustomRange] = useState(null);
-  const periodTabRefs = useRef({});
   const period = selectedPeriod || (isAdmin ? "all" : "today");
 
   useEffect(() => {
@@ -136,28 +135,6 @@ export default function DashboardOverview() {
     setAppliedCustomRange(customDraft);
   }
 
-  function handlePeriodTabKeyDown(event, currentIndex) {
-    let nextIndex;
-    if (event.key === "ArrowRight") {
-      nextIndex = (currentIndex + 1) % periodOptions.length;
-    } else if (event.key === "ArrowLeft") {
-      nextIndex =
-        (currentIndex - 1 + periodOptions.length) % periodOptions.length;
-    } else if (event.key === "Home") {
-      nextIndex = 0;
-    } else if (event.key === "End") {
-      nextIndex = periodOptions.length - 1;
-    } else {
-      return;
-    }
-
-    event.preventDefault();
-    const nextPeriod = periodOptions[nextIndex].value;
-    setSelectedPeriod(nextPeriod);
-    if (nextPeriod === "custom") setLoading(false);
-    periodTabRefs.current[nextPeriod]?.focus();
-  }
-
   return (
     <div className="space-y-3">
       <header className="flex flex-wrap items-start justify-between gap-4">
@@ -176,46 +153,29 @@ export default function DashboardOverview() {
           </p>
         </div>
         <div className="flex min-w-0 flex-col gap-2 text-sm font-medium text-slate-600 dark:text-slate-300 sm:flex-row sm:items-center sm:gap-3">
-          <div
-            role="tablist"
-            aria-label={t("Filter dashboard by date")}
-            aria-orientation="horizontal"
-            className="flex max-w-full w-max gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-700 dark:bg-slate-800"
-          >
-            {periodOptions.map((option, index) => {
-              const isSelected = period === option.value;
-
-              return (
-                <button
-                  key={option.value}
-                  ref={(element) => {
-                    periodTabRefs.current[option.value] = element;
-                  }}
-                  id={`dashboard-period-tab-${option.value}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  aria-controls="dashboard-period-panel"
-                  tabIndex={isSelected ? 0 : -1}
-                  onClick={() => {
-                    setSelectedPeriod(option.value);
-                    if (option.value === "custom") setLoading(false);
-                    if (option.value === "custom" && appliedCustomRange) {
-                      setCustomDraft(appliedCustomRange);
-                    }
-                  }}
-                  onKeyDown={(event) => handlePeriodTabKeyDown(event, index)}
-                  className={`shrink-0 rounded-lg px-3 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-slate-800 ${
-                    isSelected
-                      ? "bg-white text-violet-700 shadow-sm dark:bg-slate-900 dark:text-violet-300"
-                      : "text-slate-600 hover:bg-white/70 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-700 dark:hover:text-white"
-                  }`}
-                >
+          <label className="flex items-center gap-2">
+            <span className="sr-only">{t("Filter dashboard by date")}</span>
+            <select
+              value={period}
+              onChange={(event) => {
+                const nextPeriod = event.target.value;
+                setSelectedPeriod(nextPeriod);
+                if (nextPeriod === "custom") {
+                  setLoading(false);
+                  setData(null);
+                  if (appliedCustomRange) setCustomDraft(appliedCustomRange);
+                }
+              }}
+              aria-label={t("Filter dashboard by date")}
+              className="min-w-40 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            >
+              {periodOptions.map((option) => (
+                <option key={option.value} value={option.value}>
                   {option.label}
-                </button>
-              );
-            })}
-          </div>
+                </option>
+              ))}
+            </select>
+          </label>
           {period === "custom" && (
             <div className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-900">
               <label className="flex flex-col gap-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
@@ -272,7 +232,6 @@ export default function DashboardOverview() {
       <div
         id="dashboard-period-panel"
         role="tabpanel"
-        aria-labelledby={`dashboard-period-tab-${period}`}
         tabIndex={0}
         className="space-y-3 outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
       >
