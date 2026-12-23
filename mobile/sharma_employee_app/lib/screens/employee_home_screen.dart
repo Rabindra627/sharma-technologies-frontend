@@ -8,6 +8,7 @@ import '../models.dart';
 import '../app_title.dart';
 import 'attendance_scanner_screen.dart';
 import 'employee_services_screen.dart';
+import 'telehealth_consultancy_screen.dart';
 
 class EmployeeHomeScreen extends StatefulWidget {
   const EmployeeHomeScreen({required this.session, super.key});
@@ -32,7 +33,7 @@ class _EmployeeHomeScreenState extends State<EmployeeHomeScreen> {
       MaterialPageRoute(builder: (_) => const AttendanceScannerScreen()),
     );
     if (!mounted) return;
-    const titles = ['Overview', 'Attendance', 'Self service', 'Profile'];
+    const titles = ['Overview', 'Attendance', 'Consultation', 'Self service', 'Profile'];
     setSharmaPageTitle(titles[_selectedIndex]);
     if (token == null) return;
 
@@ -140,10 +141,11 @@ class _EmployeeHomeScreenState extends State<EmployeeHomeScreen> {
   @override
   Widget build(BuildContext context) {
     final session = widget.session;
-    const titles = ['Overview', 'Attendance', 'Self service', 'Profile'];
+    const titles = ['Overview', 'Attendance', 'Consultation', 'Self service', 'Profile'];
     final pages = [
       OverviewTab(session: session, onScan: _scanAttendance),
       AttendanceTab(session: session, onScan: _scanAttendance),
+      const TelehealthConsultancyScreen(),
       EmployeeServicesScreen(session: session),
       ProfileTab(session: session),
     ];
@@ -196,6 +198,11 @@ class _EmployeeHomeScreenState extends State<EmployeeHomeScreen> {
             icon: Icon(Icons.event_note_outlined),
             selectedIcon: Icon(Icons.event_available_rounded),
             label: 'Attendance',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.medical_services_outlined),
+            selectedIcon: Icon(Icons.medical_services_rounded),
+            label: 'Consultation',
           ),
           NavigationDestination(
             icon: Icon(Icons.support_agent_outlined),
