@@ -23,9 +23,13 @@ function Icon({ name, size = 20 }) {
   );
 }
 
-export default function TelehealthDashboard() {
+export default function TelehealthDashboardPage() {
+  return <TelehealthDashboardApp />;
+}
+
+export function TelehealthDashboardApp({ initialMode = "login" }) {
   const [screen, setScreen] = useState("auth");
-  const [mode, setMode] = useState("login");
+  const [mode, setMode] = useState(initialMode);
   const [role, setRole] = useState("patient");
   const [tenant, setTenant] = useState("default");
   const [accessId, setAccessId] = useState("");
@@ -213,7 +217,19 @@ export default function TelehealthDashboard() {
               {notice && <div className="mt-4 rounded-xl border border-teal-100 bg-teal-50 px-4 py-3 text-sm text-teal-900">{notice}</div>}
               <p className="mt-5 text-center text-sm text-slate-500">
                 {mode === "login" ? "New to Sharma Telehealth?" : "Already have an access ID?"}
-                <button type="button" onClick={() => { setMode(mode === "login" ? "register" : "login"); setNotice(""); }} className="ml-1 font-semibold text-teal-700">{mode === "login" ? "Create account" : "Sign in"}</button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (typeof window !== "undefined") {
+                      window.history.pushState({}, "", mode === "login" ? "/register" : "/");
+                    }
+                    setMode(mode === "login" ? "register" : "login");
+                    setNotice("");
+                  }}
+                  className="ml-1 font-semibold text-teal-700"
+                >
+                  {mode === "login" ? "Create account" : "Sign in"}
+                </button>
               </p>
             </div>
           </section>

@@ -2,14 +2,43 @@ import { NextResponse } from "next/server";
 import { jwtVerify } from "jose";
 
 export async function proxy(request) {
+  const hostname = (request.headers.get("host") || "").split(":")[0].toLowerCase();
+  const isTelehealthDomain =
+    hostname === "stelehealth.sharmatechnologies.com";
+
+  if (isTelehealthDomain) {
+    if (request.nextUrl.pathname === "/") {
+      const destination = request.nextUrl.clone();
+      destination.pathname = "/telehealth-dashboard";
+      destination.search = "";
+      return NextResponse.rewrite(destination);
+    }
+    if (request.nextUrl.pathname === "/register") {
+      return NextResponse.next();
+    }
+    if (
+      request.nextUrl.pathname === "/login" ||
+      request.nextUrl.pathname === "/signup"
+    ) {
+      const destination = request.nextUrl.clone();
+      destination.pathname = "/telehealth-dashboard";
+      destination.search = "";
+      return NextResponse.rewrite(destination);
+    }
+    if (request.nextUrl.pathname === "/telehealth-dashboard") {
+      return NextResponse.redirect(new URL("/", request.url));
+    }
+  }
+
   const token = request.cookies.get("token")?.value;
   const path = request.nextUrl.pathname;
   const isDashboardPath =
     path === "/dashboard" || path.startsWith("/dashboard/");
 
   const isAuthPage =
-    path === "/" || path === "/login" || path === "/signup";
-  const isAuthDestination = path === "/login" || path === "/signup";
+    path === "/" || path === "/login" || path === "/signup" || path === "/register";
+  const isAuthDestination =
+    path === "/login" || path === "/signup" || path === "/register";
   const isBlogIndex = path === "/blogs" || path === "/blogs/";
   const isBlogDetail = path.startsWith("/blogs/") && !isBlogIndex;
   const isPublicPath = isAuthPage || isBlogIndex || isBlogDetail;
@@ -92,7 +121,9 @@ export const config = {
   matcher: [
     "/", 
     "/login", 
-    "/signup", 
+    "/signup",
+    "/register",
+    "/telehealth-dashboard",
     "/dashboard/:path*", 
     "/admin/:path*", 
     "/blogs/:path*", 
