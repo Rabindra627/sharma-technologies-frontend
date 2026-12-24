@@ -229,7 +229,7 @@ class _PortalState extends State<Portal> {
             Visits(role: widget.role, tenant: widget.tenant),
             DoctorPrescriptions(tenant: widget.tenant),
             Messages(role: widget.role, tenant: widget.tenant),
-            const DoctorProfile(),
+            DoctorProfile(tenant: widget.tenant, accessId: widget.accessId),
           ];
 
     return Scaffold(
@@ -245,6 +245,11 @@ class _PortalState extends State<Portal> {
         ),
         actions: [
           IconButton(onPressed: () {}, icon: const Icon(Icons.notifications_none_rounded)),
+          IconButton(
+            tooltip: 'Sign out',
+            onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),
+            icon: const Icon(Icons.logout_rounded),
+          ),
           const SizedBox(width: 4),
         ],
       ),
@@ -714,8 +719,100 @@ class DoctorPrescriptions extends StatelessWidget {
   ]);
 }
 
-class DoctorProfile extends StatelessWidget {
-  const DoctorProfile({super.key});
+class DoctorProfile extends StatefulWidget {
+  const DoctorProfile({required this.tenant, required this.accessId, super.key});
+  final String tenant;
+  final String accessId;
+
   @override
-  Widget build(BuildContext context) => const Center(child: Text('Doctor profile & verification'));
+  State<DoctorProfile> createState() => _DoctorProfileState();
+}
+
+class _DoctorProfileState extends State<DoctorProfile> {
+  final name = TextEditingController();
+  final specialty = TextEditingController();
+  final department = TextEditingController();
+  final clinic = TextEditingController();
+  final bio = TextEditingController();
+  bool loading = true;
+  String notice = '';
+
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load() async {
+    try {
+      final payload = await Api.get('/api/telehealth/registration/doctor?accessId=${Uri.encodeQueryComponent(widget.accessId)}', widget.tenant);
+      final data = payload['data'] as Map<String, dynamic>;
+      name.text = '${data['name'] ?? ''}';
+      specialty.text = '${data['specialty'] ?? ''}';
+      department.text = '${data['department'] ?? ''}';
+      clinic.text = '${data['clinicName'] ?? ''}';
+      bio.text = '${data['bio'] ?? ''}';
+    } catch (error) {
+      notice = '$error';
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> save() async {
+    setState(() { loading = true; notice = ''; });
+    try {
+      final response = await http.patch(
+        Api.endpoint('/api/telehealth/profile/doctor'),
+        headers: {'Content-Type': 'application/json', 'X-Tenant-Id': widget.tenant},
+        body: jsonEncode({
+          'accessId': widget.accessId,
+          'name': name.text.trim(),
+          'specialty': specialty.text.trim(),
+          'department': department.text.trim(),
+          'clinicName': clinic.text.trim(),
+          'bio': bio.text.trim(),
+        }),
+      );
+      final payload = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode >= 400) throw Exception(payload['error'] ?? 'Save failed');
+      setState(() => notice = 'Profile updated successfully.');
+    } catch (error) {
+      setState(() => notice = '$error');
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (loading) return const Center(child: CircularProgressIndicator());
+    return ListView(
+      padding: const EdgeInsets.all(18),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF102A43), Color(0xFF087F5B)]), borderRadius: BorderRadius.circular(22)),
+          child: Row(children: [
+            CircleAvatar(radius: 30, backgroundColor: Colors.white, child: Text(name.text.isEmpty ? 'D' : name.text[0], style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF087F5B), fontSize: 24))),
+            const SizedBox(width: 14),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(name.text, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18)), Text(widget.accessId, style: const TextStyle(color: Color(0xFF99F6E4), fontSize: 12))]))
+          ]),
+        ),
+        const SizedBox(height: 18),
+        TextField(controller: name, decoration: const InputDecoration(labelText: 'Full name')),
+        const SizedBox(height: 12),
+        TextField(controller: specialty, decoration: const InputDecoration(labelText: 'Specialization')),
+        const SizedBox(height: 12),
+        TextField(controller: department, decoration: const InputDecoration(labelText: 'Department')),
+        const SizedBox(height: 12),
+        TextField(controller: clinic, decoration: const InputDecoration(labelText: 'Clinic')),
+        const SizedBox(height: 12),
+        TextField(controller: bio, minLines: 4, maxLines: 7, decoration: const InputDecoration(labelText: 'Professional bio')),
+        const SizedBox(height: 16),
+        FilledButton(onPressed: save, style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 16)), child: const Text('Save profile')),
+        if (notice.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(notice)),
+      ],
+    );
+  }
 }

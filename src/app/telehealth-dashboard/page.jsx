@@ -11,6 +11,8 @@ function Icon({ name, size = 20 }) {
     doctors: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m7-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm10 2v6m3-3h-6",
     chat: "M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z",
     prescription: "M6 3h10l2 2v16H6zM9 8h6m-6 4h6m-6 4h4",
+    settings: "M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm7.4-3.5l1.6-1.2-2-3.4-1.9.8a8 8 0 0 0-2-1.1L15 5h-4l-.2 2.1a8 8 0 0 0-2 1.1l-1.9-.8-2 3.4L6.5 12l-1.6 1.2 2 3.4 1.9-.8a8 8 0 0 0 2 1.1l.2 2.1h4l.2-2.1a8 8 0 0 0 2-1.1l1.9.8z",
+    profile: "M20 21a8 8 0 0 0-16 0m8-9a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
     heart: "M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z",
     logout: "M10 17l5-5-5-5m5 5H3m11-8h5a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-5",
   };
@@ -221,8 +223,8 @@ export default function TelehealthDashboard() {
   }
 
   const nav = role === "patient"
-    ? [{ label: "Overview", icon: "home" }, { label: "Find specialists", icon: "doctors" }, { label: "Appointments", icon: "calendar" }, { label: "Messages", icon: "chat" }]
-    : [{ label: "Overview", icon: "home" }, { label: "Consultation queue", icon: "calendar" }, { label: "Prescriptions", icon: "prescription" }, { label: "Messages", icon: "chat" }];
+    ? [{ label: "Overview", icon: "home" }, { label: "Find specialists", icon: "doctors" }, { label: "Appointments", icon: "calendar" }, { label: "Messages", icon: "chat" }, { label: "Profile & settings", icon: "settings" }]
+    : [{ label: "Overview", icon: "home" }, { label: "Consultation queue", icon: "calendar" }, { label: "Prescriptions", icon: "prescription" }, { label: "Messages", icon: "chat" }, { label: "Profile & settings", icon: "settings" }];
 
   return (
     <main className="min-h-screen bg-[#f4f7fa] text-slate-900">
@@ -244,7 +246,7 @@ export default function TelehealthDashboard() {
           <div><p className="text-xs font-semibold uppercase tracking-wider text-teal-700">{role} workspace</p><h1 className="text-xl font-bold">{activeNav}</h1></div>
           <div className="flex items-center gap-3"><div className="hidden text-right sm:block"><p className="text-sm font-semibold">{profile?.name}</p><p className="text-xs text-slate-500">{profile?.accessId}</p></div><div className="grid h-10 w-10 place-items-center rounded-full bg-teal-100 font-bold text-teal-800">{profile?.name?.[0] || "U"}</div></div>
         </header>
-        <DashboardContent activeNav={activeNav} role={role} profile={profile} tenant={tenant} accessId={accessId} data={data} setActiveNav={setActiveNav} />
+        <DashboardContent activeNav={activeNav} role={role} profile={profile} tenant={tenant} accessId={accessId} data={data} setActiveNav={setActiveNav} setProfile={setProfile} />
         <nav className="fixed inset-x-3 bottom-3 flex justify-around rounded-2xl border border-slate-200 bg-white px-2 py-2 shadow-xl lg:hidden">
           {nav.map((item) => <button key={item.label} onClick={() => setActiveNav(item.label)} className={`grid min-w-16 place-items-center rounded-xl py-1.5 text-[10px] ${activeNav === item.label ? "bg-teal-50 text-teal-800" : "text-slate-400"}`}><Icon name={item.icon} size={18} /><span className="mt-1">{item.label}</span></button>)}
         </nav>
@@ -253,16 +255,17 @@ export default function TelehealthDashboard() {
   );
 }
 
-function Field({ label, value, onChange, name, required, placeholder }) {
+function Field({ label, value, defaultValue, onChange, name, required, placeholder }) {
   return (
     <label className="block text-sm font-semibold text-slate-700">
       {label}
-      <input name={name} required={required} value={value} onChange={onChange ? (event) => onChange(event.target.value) : undefined} placeholder={placeholder} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 font-normal outline-none transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10" />
+      <input name={name} required={required} value={value} defaultValue={defaultValue} onChange={onChange ? (event) => onChange(event.target.value) : undefined} placeholder={placeholder} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 font-normal outline-none transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10" />
     </label>
   );
 }
 
-function DashboardContent({ activeNav, role, profile, tenant, accessId, data, setActiveNav }) {
+function DashboardContent({ activeNav, role, profile, tenant, accessId, data, setActiveNav, setProfile }) {
+  if (activeNav === "Profile & settings") return <ProfileSettings role={role} profile={profile} tenant={tenant} setProfile={setProfile} />;
   if (activeNav === "Find specialists") return <SpecialistDirectory tenant={tenant} accessId={accessId} />;
   if (activeNav === "Prescriptions") return <Placeholder title="Prescription workspace" text="Review drafts, deterministic safety checks, and verified clinician signing." />;
   if (activeNav === "Messages") return <Placeholder title="Secure messages" text="Patient-clinician communication will appear here." />;
@@ -297,8 +300,75 @@ function DashboardContent({ activeNav, role, profile, tenant, accessId, data, se
   );
 }
 
+function ProfileSettings({ role, profile, tenant, setProfile }) {
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+
+  async function save(event) {
+    event.preventDefault();
+    setBusy(true);
+    setNotice("");
+    const form = new FormData(event.currentTarget);
+    const body = Object.fromEntries(form.entries());
+    body.accessId = profile.accessId;
+    try {
+      const response = await fetch(`/api/telehealth/profile/${role}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", "X-Tenant-Id": tenant },
+        body: JSON.stringify(body),
+      });
+      const json = await response.json();
+      if (!response.ok) throw new Error(json.error || "Profile update failed.");
+      setProfile(json.data);
+      setNotice("Profile updated successfully.");
+    } catch (error) {
+      setNotice(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="p-5 pb-24 lg:p-8">
+      <div className="flex items-end justify-between gap-4">
+        <div><p className="text-xs font-bold uppercase tracking-[0.22em] text-teal-700">Account</p><h2 className="mt-1 text-3xl font-bold">Profile & settings</h2></div>
+        <div className="grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br from-teal-500 to-teal-700 text-xl font-bold text-white shadow-lg">{profile?.name?.[0] || "U"}</div>
+      </div>
+      <form onSubmit={save} className="mt-6 grid gap-5 xl:grid-cols-[1fr_340px]">
+        <div className="rounded-3xl border border-slate-200 bg-white p-6">
+          <h3 className="font-bold">Professional information</h3>
+          <div className="mt-5 grid gap-4 md:grid-cols-2">
+            <Field label="Full name" name="name" defaultValue={profile?.name || ""} />
+            <Field label="Email" name="email" defaultValue={profile?.email || ""} />
+            <Field label="Phone" name="phone" defaultValue={profile?.phone || ""} />
+            {role === "doctor" && <Field label="Specialization" name="specialty" defaultValue={profile?.specialty || ""} />}
+            {role === "doctor" && <Field label="Department" name="department" defaultValue={profile?.department || ""} />}
+            {role === "doctor" && <Field label="Clinic" name="clinicName" defaultValue={profile?.clinicName || ""} />}
+            {role === "doctor" && <Field label="Experience (years)" name="experienceYears" defaultValue={profile?.experienceYears || 0} />}
+            <label className="block text-sm font-semibold text-slate-700 md:col-span-2">Bio<textarea name="bio" defaultValue={profile?.bio || ""} rows="5" className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-3 font-normal outline-none focus:border-teal-500" /></label>
+          </div>
+          <button disabled={busy} className="mt-5 rounded-xl bg-[#087f5b] px-5 py-3 text-sm font-semibold text-white disabled:opacity-60">{busy ? "Saving..." : "Save profile"}</button>
+          {notice && <p className="mt-4 text-sm text-teal-700">{notice}</p>}
+        </div>
+        <aside className="space-y-4">
+          <div className="rounded-3xl bg-[#102a43] p-6 text-white"><p className="text-xs uppercase tracking-widest text-teal-300">Workspace</p><p className="mt-3 text-xl font-bold">{profile?.name}</p><p className="mt-1 text-sm text-slate-300">{profile?.accessId}</p></div>
+          <div className="rounded-3xl border border-slate-200 bg-white p-6"><p className="font-bold">Privacy & security</p><p className="mt-2 text-sm text-slate-500">Manage account access and tenant permissions. Production authentication should use MFA and secure sessions.</p></div>
+        </aside>
+      </form>
+    </section>
+  );
+}
+
 function Metric({ label, value }) {
-  return <div className="rounded-2xl border border-slate-200 bg-white p-5"><p className="text-sm text-slate-500">{label}</p><p className="mt-2 truncate text-2xl font-bold">{value}</p></div>;
+  return (
+    <div className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-xl">
+      <div className="absolute -right-8 -top-8 h-20 w-20 rounded-full bg-teal-100/70 transition group-hover:scale-125" />
+      <div className="relative flex items-start justify-between gap-3">
+        <div><p className="text-sm font-medium text-slate-500">{label}</p><p className="mt-3 truncate text-2xl font-bold tracking-tight">{value}</p></div>
+        <div className="grid h-10 w-10 place-items-center rounded-xl bg-teal-50 text-teal-700"><Icon name={label === "Consultations" ? "calendar" : label === "Prescriptions" ? "prescription" : "heart"} size={19} /></div>
+      </div>
+    </div>
+  );
 }
 
 function ActionCard({ title, text, action, onClick }) {

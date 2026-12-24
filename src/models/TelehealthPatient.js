@@ -9,6 +9,8 @@ const TelehealthPatientSchema = new mongoose.Schema(
     dateOfBirth: { type: Date, default: null },
     sex: { type: String, default: "" },
     phone: { type: String, default: "" },
+    email: { type: String, trim: true, lowercase: true, default: "" },
+    bio: { type: String, trim: true, maxlength: 1200, default: "" },
     allergies: [{ type: String, trim: true }],
     activeMedications: [{ type: String, trim: true }],
     departmentPreference: { type: String, default: "" },
