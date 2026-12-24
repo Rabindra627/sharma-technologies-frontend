@@ -1,0 +1,341 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+
+const DEPARTMENTS = ["Cardiology", "Dermatology", "General Medicine", "Neurology", "Orthopedics", "Pediatrics", "Pulmonology"];
+
+function Icon({ name, size = 20 }) {
+  const paths = {
+    home: "M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z",
+    calendar: "M7 3v3m10-3v3M4 8h16M5 5h14a1 1 0 0 1 1 1v14H4V6a1 1 0 0 1 1-1z",
+    doctors: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m7-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm10 2v6m3-3h-6",
+    chat: "M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z",
+    prescription: "M6 3h10l2 2v16H6zM9 8h6m-6 4h6m-6 4h4",
+    heart: "M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8z",
+    logout: "M10 17l5-5-5-5m5 5H3m11-8h5a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-5",
+  };
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={paths[name] || paths.home} />
+    </svg>
+  );
+}
+
+export default function TelehealthDashboard() {
+  const [screen, setScreen] = useState("auth");
+  const [mode, setMode] = useState("login");
+  const [role, setRole] = useState("patient");
+  const [tenant, setTenant] = useState("default");
+  const [accessId, setAccessId] = useState("");
+  const [profile, setProfile] = useState(null);
+  const [activeNav, setActiveNav] = useState("Overview");
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [data, setData] = useState({ consultations: [], doctors: [], departments: [] });
+
+  const headers = useCallback(() => ({
+    "Content-Type": "application/json",
+    "X-Tenant-Id": tenant,
+  }), [tenant]);
+
+  const loadDashboard = useCallback(async (tenantId, currentRole) => {
+    const moduleRequests = currentRole === "doctor"
+      ? ["/api/telehealth/consultations", "/api/telehealth/prescriptions"]
+      : ["/api/telehealth/consultations", "/api/telehealth/departments"];
+    const responses = await Promise.all(moduleRequests.map((url) => fetch(url, { headers: { "X-Tenant-Id": tenantId } })));
+    const json = await Promise.all(responses.map((response) => response.json()));
+    setData((current) => ({
+      ...current,
+      consultations: json[0]?.data || [],
+      prescriptions: json[1]?.data || [],
+      doctors: currentRole === "patient" ? (json[1]?.data || []) : current.doctors,
+      departments: currentRole === "patient" ? (json[1]?.departments || []) : [],
+    }));
+  }, []);
+
+  useEffect(() => {
+    if (screen === "dashboard" && profile) {
+      // Fetch synchronization is asynchronous; lint suppresses the false positive for the effect entry point.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      void loadDashboard(tenant, role);
+    }
+  }, [screen, profile, tenant, role, loadDashboard]);
+
+  async function login(event) {
+    event.preventDefault();
+    setBusy(true);
+    setNotice("");
+    try {
+      const response = await fetch(`/api/telehealth/login/${role}`, {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify({ accessId }),
+      });
+      const json = await response.json();
+      if (!response.ok) throw new Error(json.error || "Login failed.");
+      setProfile(json.data);
+      setAccessId(json.accessId);
+      setActiveNav("Overview");
+      setScreen("dashboard");
+    } catch (error) {
+      setNotice(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitRegistration(event) {
+    event.preventDefault();
+    setBusy(true);
+    setNotice("");
+    const form = new FormData(event.currentTarget);
+    const body = Object.fromEntries(form.entries());
+    if (role === "doctor") {
+      body.availableSlots = body.availableSlots ? body.availableSlots.split(",").map((value) => value.trim()).filter(Boolean) : [];
+    }
+    try {
+      const response = await fetch(`/api/telehealth/registration/${role}`, {
+        method: "POST",
+        headers: headers(),
+        body: JSON.stringify(body),
+      });
+      const json = await response.json();
+      if (!response.ok) throw new Error(json.error || "Registration failed.");
+      setAccessId(json.accessId);
+      setNotice(`Registration complete. Save your access ID: ${json.accessId}`);
+      setMode("login");
+    } catch (error) {
+      setNotice(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function logout() {
+    setProfile(null);
+    setScreen("auth");
+    setAccessId("");
+  }
+
+  if (screen === "auth") {
+    return (
+      <main className="min-h-screen bg-[#eef3f8] text-slate-900">
+        <div className="grid min-h-screen lg:grid-cols-[1.08fr_.92fr]">
+          <section className="relative hidden overflow-hidden bg-[#102a43] p-14 text-white lg:flex lg:flex-col lg:justify-between">
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_15%,rgba(45,212,191,.22),transparent_32%),radial-gradient(circle_at_85%_80%,rgba(59,130,246,.18),transparent_30%)]" />
+            <div className="relative flex items-center gap-3">
+              <div className="grid h-11 w-11 place-items-center rounded-2xl bg-teal-400 text-[#102a43]"><Icon name="heart" size={25} /></div>
+              <div><p className="font-bold">Sharma</p><p className="-mt-1 text-xs tracking-[0.28em] text-teal-200">TELEHEALTH</p></div>
+            </div>
+            <div className="relative max-w-xl">
+              <p className="mb-5 text-xs font-bold uppercase tracking-[0.32em] text-teal-300">Connected care</p>
+              <h1 className="text-5xl font-semibold leading-[1.05]">Better care starts with a better connection.</h1>
+              <p className="mt-6 max-w-lg text-lg leading-8 text-slate-300">A unified clinic workspace for secure consultations, department care, and clinician-led treatment.</p>
+            </div>
+            <p className="relative text-sm text-slate-400">HIPAA/GDPR-aware workflow foundation · Human-in-the-loop prescribing</p>
+          </section>
+
+          <section className="flex min-h-screen items-center justify-center px-5 py-10">
+            <div className="w-full max-w-md">
+              <div className="mb-8 flex items-center gap-3 lg:hidden">
+                <div className="grid h-11 w-11 place-items-center rounded-2xl bg-teal-600 text-white"><Icon name="heart" /></div>
+                <div><p className="font-bold">Sharma Telehealth</p></div>
+              </div>
+              <p className="text-sm font-semibold text-teal-700">{mode === "login" ? "Welcome back" : "Create your account"}</p>
+              <h2 className="mt-2 text-3xl font-bold">{mode === "login" ? "Sign in to your workspace" : "Join your care network"}</h2>
+              <p className="mt-2 text-sm text-slate-500">{mode === "login" ? "Use your clinic tenant and access ID." : "Register and receive a secure tenant access ID."}</p>
+
+              <div className="mt-7 grid grid-cols-2 rounded-xl bg-slate-200 p-1">
+                {["patient", "doctor"].map((item) => (
+                  <button key={item} type="button" onClick={() => setRole(item)} className={`rounded-lg py-2.5 text-sm font-semibold capitalize transition ${role === item ? "bg-white shadow-sm" : "text-slate-500"}`}>{item}</button>
+                ))}
+              </div>
+
+              {mode === "login" ? (
+                <form onSubmit={login} className="mt-5 space-y-4">
+                  <Field label="Clinic tenant" value={tenant} onChange={setTenant} placeholder="default" />
+                  <Field label={`${role === "patient" ? "Patient" : "Doctor"} access ID`} value={accessId} onChange={(value) => setAccessId(value.toUpperCase())} placeholder={role === "patient" ? "PT-..." : "DR-..."} />
+                  <button disabled={busy} className="w-full rounded-xl bg-[#087f5b] px-4 py-3.5 font-semibold text-white shadow-lg shadow-teal-900/10 transition hover:bg-[#076d4f] disabled:opacity-60">{busy ? "Signing in..." : "Sign in"}</button>
+                </form>
+              ) : (
+                <form onSubmit={submitRegistration} className="mt-5 space-y-4">
+                  <Field label="Clinic tenant" value={tenant} onChange={setTenant} placeholder="default" />
+                  <Field label="Full name" name="name" required placeholder="Full name" />
+                  {role === "patient" ? (
+                    <>
+                      <Field label="Phone" name="phone" placeholder="+1 555 000 000" />
+                      <label className="block text-sm font-semibold text-slate-700">Department preference<select name="departmentPreference" className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 font-normal"><option value="">General / not sure</option>{DEPARTMENTS.map((department) => <option key={department}>{department}</option>)}</select></label>
+                    </>
+                  ) : (
+                    <>
+                      <Field label="Specialization" name="specialty" required placeholder="Cardiology" />
+                      <label className="block text-sm font-semibold text-slate-700">Department<select name="department" required className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 font-normal">{DEPARTMENTS.map((department) => <option key={department}>{department}</option>)}</select></label>
+                      <Field label="Clinic name" name="clinicName" placeholder="Clinic name" />
+                      <Field label="License ID" name="licenseId" required placeholder="License ID" />
+                      <Field label="Available slots (comma-separated ISO dates)" name="availableSlots" placeholder="2026-12-30T10:00:00Z" />
+                    </>
+                  )}
+                  <button disabled={busy} className="w-full rounded-xl bg-[#087f5b] px-4 py-3.5 font-semibold text-white disabled:opacity-60">{busy ? "Creating account..." : "Create account"}</button>
+                </form>
+              )}
+
+              {notice && <div className="mt-4 rounded-xl border border-teal-100 bg-teal-50 px-4 py-3 text-sm text-teal-900">{notice}</div>}
+              <p className="mt-5 text-center text-sm text-slate-500">
+                {mode === "login" ? "New to Sharma Telehealth?" : "Already have an access ID?"}
+                <button type="button" onClick={() => { setMode(mode === "login" ? "register" : "login"); setNotice(""); }} className="ml-1 font-semibold text-teal-700">{mode === "login" ? "Create account" : "Sign in"}</button>
+              </p>
+            </div>
+          </section>
+        </div>
+      </main>
+    );
+  }
+
+  const nav = role === "patient"
+    ? [{ label: "Overview", icon: "home" }, { label: "Find specialists", icon: "doctors" }, { label: "Appointments", icon: "calendar" }, { label: "Messages", icon: "chat" }]
+    : [{ label: "Overview", icon: "home" }, { label: "Consultation queue", icon: "calendar" }, { label: "Prescriptions", icon: "prescription" }, { label: "Messages", icon: "chat" }];
+
+  return (
+    <main className="min-h-screen bg-[#f4f7fa] text-slate-900">
+      <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-slate-200 bg-white px-4 py-6 lg:flex">
+        <div className="flex items-center gap-3 px-2"><div className="grid h-10 w-10 place-items-center rounded-xl bg-teal-600 text-white"><Icon name="heart" /></div><div><p className="font-bold">Sharma</p><p className="text-[10px] tracking-[0.24em] text-teal-700">TELEHEALTH</p></div></div>
+        <nav className="mt-10 space-y-1">
+          {nav.map((item) => (
+            <button key={item.label} onClick={() => setActiveNav(item.label)} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-semibold transition ${activeNav === item.label ? "bg-teal-50 text-teal-800" : "text-slate-500 hover:bg-slate-50"}`}><Icon name={item.icon} />{item.label}</button>
+          ))}
+        </nav>
+        <div className="mt-auto rounded-2xl bg-[#102a43] p-4 text-white">
+          <p className="text-xs text-slate-300">Signed in tenant</p><p className="mt-1 font-semibold">{tenant}</p>
+          <button onClick={logout} className="mt-4 flex items-center gap-2 text-sm text-slate-300"><Icon name="logout" size={17} />Sign out</button>
+        </div>
+      </aside>
+
+      <div className="lg:pl-64">
+        <header className="sticky top-0 z-20 flex h-18 items-center justify-between border-b border-slate-200 bg-white/90 px-5 py-4 backdrop-blur lg:px-8">
+          <div><p className="text-xs font-semibold uppercase tracking-wider text-teal-700">{role} workspace</p><h1 className="text-xl font-bold">{activeNav}</h1></div>
+          <div className="flex items-center gap-3"><div className="hidden text-right sm:block"><p className="text-sm font-semibold">{profile?.name}</p><p className="text-xs text-slate-500">{profile?.accessId}</p></div><div className="grid h-10 w-10 place-items-center rounded-full bg-teal-100 font-bold text-teal-800">{profile?.name?.[0] || "U"}</div></div>
+        </header>
+        <DashboardContent activeNav={activeNav} role={role} profile={profile} tenant={tenant} accessId={accessId} data={data} setActiveNav={setActiveNav} />
+        <nav className="fixed inset-x-3 bottom-3 flex justify-around rounded-2xl border border-slate-200 bg-white px-2 py-2 shadow-xl lg:hidden">
+          {nav.map((item) => <button key={item.label} onClick={() => setActiveNav(item.label)} className={`grid min-w-16 place-items-center rounded-xl py-1.5 text-[10px] ${activeNav === item.label ? "bg-teal-50 text-teal-800" : "text-slate-400"}`}><Icon name={item.icon} size={18} /><span className="mt-1">{item.label}</span></button>)}
+        </nav>
+      </div>
+    </main>
+  );
+}
+
+function Field({ label, value, onChange, name, required, placeholder }) {
+  return (
+    <label className="block text-sm font-semibold text-slate-700">
+      {label}
+      <input name={name} required={required} value={value} onChange={onChange ? (event) => onChange(event.target.value) : undefined} placeholder={placeholder} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 font-normal outline-none transition focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10" />
+    </label>
+  );
+}
+
+function DashboardContent({ activeNav, role, profile, tenant, accessId, data, setActiveNav }) {
+  if (activeNav === "Find specialists") return <SpecialistDirectory tenant={tenant} accessId={accessId} />;
+  if (activeNav === "Prescriptions") return <Placeholder title="Prescription workspace" text="Review drafts, deterministic safety checks, and verified clinician signing." />;
+  if (activeNav === "Messages") return <Placeholder title="Secure messages" text="Patient-clinician communication will appear here." />;
+  if (activeNav === "Appointments" || activeNav === "Consultation queue") return (
+    <section className="p-5 pb-24 lg:p-8">
+      <h2 className="text-2xl font-bold">{role === "patient" ? "Appointments" : "Consultation queue"}</h2>
+      <div className="mt-5 space-y-3">
+        {data.consultations?.length ? data.consultations.map((item) => <article key={item._id} className="rounded-2xl border border-slate-200 bg-white p-5"><p className="font-bold capitalize">{item.status}</p><p className="mt-1 text-sm text-slate-500">{new Date(item.scheduledAt).toLocaleString()}</p></article>) : <EmptyState title="No consultations" text="Scheduled consultations will appear here." />}
+      </div>
+    </section>
+  );
+  return (
+    <section className="p-5 pb-24 lg:p-8">
+      <div className="overflow-hidden rounded-3xl bg-[#102a43] p-7 text-white shadow-xl shadow-slate-900/10">
+        <p className="text-xs font-bold uppercase tracking-[0.25em] text-teal-300">{role === "patient" ? "Patient overview" : "Doctor overview"}</p>
+        <h2 className="mt-3 text-3xl font-semibold">Good to see you, {profile?.name?.split(" ")[0]}.</h2>
+        <p className="mt-2 max-w-xl text-sm leading-6 text-slate-300">{role === "patient" ? "Manage care, find specialists by department, and keep appointments in one place." : "Review your consultation queue and manage clinician-led care safely."}</p>
+      </div>
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Metric label="Consultations" value={data.consultations?.length || 0} />
+        <Metric label={role === "patient" ? "Departments" : "Prescriptions"} value={role === "patient" ? data.departments?.length || 0 : data.prescriptions?.length || 0} />
+        <Metric label="Tenant" value={tenant} />
+        <Metric label="Access" value={accessId} />
+      </div>
+      {role === "patient" && (
+        <div className="mt-6 grid gap-4 md:grid-cols-2">
+          <ActionCard title="Find the right specialist" text="Browse doctors by clinic department." action="Browse specialists" onClick={() => setActiveNav("Find specialists")} />
+          <ActionCard title="Your appointments" text="Review upcoming and completed visits." action="View appointments" onClick={() => setActiveNav("Appointments")} />
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Metric({ label, value }) {
+  return <div className="rounded-2xl border border-slate-200 bg-white p-5"><p className="text-sm text-slate-500">{label}</p><p className="mt-2 truncate text-2xl font-bold">{value}</p></div>;
+}
+
+function ActionCard({ title, text, action, onClick }) {
+  return <div className="rounded-2xl border border-slate-200 bg-white p-6"><h3 className="font-bold">{title}</h3><p className="mt-2 text-sm text-slate-500">{text}</p><button onClick={onClick} className="mt-5 text-sm font-bold text-teal-700">{action} →</button></div>;
+}
+
+function Placeholder({ title, text }) {
+  return <section className="p-5 pb-24 lg:p-8"><h2 className="text-2xl font-bold">{title}</h2><div className="mt-5 rounded-2xl border border-slate-200 bg-white p-8"><p className="text-slate-500">{text}</p></div></section>;
+}
+
+function EmptyState({ title, text }) {
+  return <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center"><p className="font-bold">{title}</p><p className="mt-2 text-sm text-slate-500">{text}</p></div>;
+}
+
+function SpecialistDirectory({ tenant, accessId }) {
+  const [departments, setDepartments] = useState([]);
+  const [department, setDepartment] = useState("");
+  const [doctors, setDoctors] = useState([]);
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    fetch("/api/telehealth/departments", { headers: { "X-Tenant-Id": tenant } })
+      .then((response) => response.json())
+      .then((json) => { setDepartments(json.departments || []); setDoctors(json.data || []); });
+  }, [tenant]);
+
+  async function chooseDepartment(value) {
+    setDepartment(value);
+    const response = await fetch(`/api/telehealth/departments${value ? `?department=${encodeURIComponent(value)}` : ""}`, { headers: { "X-Tenant-Id": tenant } });
+    const json = await response.json();
+    setDoctors(json.data || []);
+  }
+
+  async function book(doctor) {
+    const slots = doctor.availableSlots || [];
+    if (!slots.length) { setNotice("No published slots for this specialist."); return; }
+    const scheduledAt = slots[0];
+    const response = await fetch("/api/telehealth/bookings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Tenant-Id": tenant },
+      body: JSON.stringify({ patientAccessId: accessId, doctorId: doctor._id, scheduledAt }),
+    });
+    const json = await response.json();
+    setNotice(response.ok ? "Appointment booked successfully." : (json.error || "Booking failed."));
+  }
+
+  return (
+    <section className="p-5 pb-24 lg:p-8">
+      <h2 className="text-2xl font-bold">Find a specialist</h2>
+      <p className="mt-1 text-sm text-slate-500">Browse specialists by department and clinic.</p>
+      <div className="mt-5 flex gap-2 overflow-x-auto pb-2">
+        <button onClick={() => chooseDepartment("")} className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold ${!department ? "bg-teal-700 text-white" : "bg-white"}`}>All departments</button>
+        {departments.map((item) => <button key={item} onClick={() => chooseDepartment(item)} className={`whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold ${department === item ? "bg-teal-700 text-white" : "bg-white"}`}>{item}</button>)}
+      </div>
+      {notice && <div className="mt-4 rounded-xl bg-teal-50 px-4 py-3 text-sm text-teal-900">{notice}</div>}
+      <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {doctors.map((doctor) => (
+          <article key={doctor._id} className="rounded-2xl border border-slate-200 bg-white p-5">
+            <div className="flex items-start gap-3"><div className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-teal-100 font-bold text-teal-800">{doctor.name?.[0]}</div><div><h3 className="font-bold">{doctor.name}</h3><p className="text-sm text-teal-700">{doctor.specialty}</p></div></div>
+            <p className="mt-4 text-sm text-slate-500">{doctor.department} · {doctor.clinicName || "Clinic"}</p>
+            <p className="mt-2 text-xs text-slate-400">{doctor.availableSlots?.length || 0} published slots</p>
+            <button onClick={() => book(doctor)} className="mt-5 w-full rounded-xl bg-slate-900 py-2.5 text-sm font-semibold text-white">Book next slot</button>
+          </article>
+        ))}
+        {!doctors.length && <EmptyState title="No specialists" text="No doctors are available for this department." />}
+      </div>
+    </section>
+  );
+}
