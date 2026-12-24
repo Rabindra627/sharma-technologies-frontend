@@ -2,12 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
+import 'api_config.dart';
 import 'registration_screen.dart';
-
-const apiBaseUrl = String.fromEnvironment(
-  'API_BASE_URL',
-  defaultValue: 'http://10.0.2.2:3000',
-);
 
 void main() => runApp(const SharmaTelehealthApp());
 

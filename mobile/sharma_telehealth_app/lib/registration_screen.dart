@@ -2,11 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
-
-const _apiBaseUrl = String.fromEnvironment(
-  'API_BASE_URL',
-  defaultValue: 'http://10.0.2.2:3000',
-);
+import 'api_config.dart';
 
 class RegistrationScreen extends StatefulWidget {
   const RegistrationScreen({required this.initialRole, required this.tenant, super.key});
@@ -74,7 +70,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
           };
     try {
       final response = await http.post(
-        Uri.parse(_apiBaseUrl).resolve('/api/telehealth/registration/$role'),
+        Uri.parse(apiBaseUrl).resolve('/api/telehealth/registration/$role'),
         headers: {'Content-Type': 'application/json', 'X-Tenant-Id': widget.tenant},
         body: jsonEncode(body),
       );
