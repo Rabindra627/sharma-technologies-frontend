@@ -121,18 +121,47 @@ export default function TelehealthDashboard() {
     return (
       <main className="min-h-screen bg-[#eef3f8] text-slate-900">
         <div className="grid min-h-screen lg:grid-cols-[1.08fr_.92fr]">
-          <section className="relative hidden overflow-hidden bg-[#102a43] p-14 text-white lg:flex lg:flex-col lg:justify-between">
+          <section className="relative hidden overflow-hidden bg-[#102a43] px-14 py-10 text-white lg:flex lg:flex-col">
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_15%,rgba(45,212,191,.22),transparent_32%),radial-gradient(circle_at_85%_80%,rgba(59,130,246,.18),transparent_30%)]" />
-            <div className="relative flex items-center gap-3">
+            <div className="relative z-10 flex items-center gap-3">
               <div className="grid h-11 w-11 place-items-center rounded-2xl bg-teal-400 text-[#102a43]"><Icon name="heart" size={25} /></div>
               <div><p className="font-bold">Sharma</p><p className="-mt-1 text-xs tracking-[0.28em] text-teal-200">TELEHEALTH</p></div>
             </div>
-            <div className="relative max-w-xl">
-              <p className="mb-5 text-xs font-bold uppercase tracking-[0.32em] text-teal-300">Connected care</p>
-              <h1 className="text-5xl font-semibold leading-[1.05]">Better care starts with a better connection.</h1>
-              <p className="mt-6 max-w-lg text-lg leading-8 text-slate-300">A unified clinic workspace for secure consultations, department care, and clinician-led treatment.</p>
+            <div className="relative z-10 flex min-h-0 flex-1 flex-col justify-center py-5">
+              <div className="max-w-xl">
+                <p className="mb-4 text-xs font-bold uppercase tracking-[0.32em] text-teal-300">Connected care</p>
+                <h1 className="text-5xl font-semibold leading-[1.05]">Better care starts with a better connection.</h1>
+                <p className="mt-5 max-w-lg text-lg leading-8 text-slate-300">A unified clinic workspace for secure consultations, department care, and clinician-led treatment.</p>
+              </div>
+              <div className="clinic-scene relative mt-5 h-52 w-full max-w-xl overflow-hidden" aria-hidden="true">
+                <div className="absolute inset-x-0 bottom-0 h-16 rounded-t-[48px] border-t border-white/10 bg-gradient-to-b from-white/[0.07] to-transparent" />
+                <div className="clinic-building absolute bottom-8 left-1/2 h-36 w-[68%] -translate-x-1/2 rounded-t-xl border border-white/10 bg-[#15395a]/90 shadow-2xl">
+                  <div className="absolute -top-7 left-1/2 flex h-7 w-32 -translate-x-1/2 items-center justify-center rounded-t-lg bg-teal-300/90 text-[#102a43]">
+                    <span className="text-[10px] font-bold tracking-[0.16em]">SHARMA CLINIC</span>
+                  </div>
+                  <div className="absolute left-1/2 top-9 grid h-12 w-12 -translate-x-1/2 place-items-center rounded-full border-4 border-white/20 bg-teal-400 text-[#102a43]">
+                    <Icon name="heart" size={22} />
+                  </div>
+                  <div className="absolute inset-x-4 bottom-0 grid grid-cols-5 gap-2">
+                    {[0, 1, 2, 3, 4].map((windowIndex) => (
+                      <div key={windowIndex} className="h-12 rounded-t-md border border-white/10 bg-sky-200/10" />
+                    ))}
+                  </div>
+                  <div className="absolute bottom-0 left-1/2 h-16 w-16 -translate-x-1/2 rounded-t-full border-x-4 border-t-4 border-white/20 bg-[#071d34]" />
+                </div>
+                <div className="patient-walker patient-walker-one absolute bottom-3 left-[23%]">
+                  <div className="h-3 w-3 rounded-full bg-teal-200" />
+                  <div className="mx-auto h-6 w-2.5 rounded-full bg-slate-100" />
+                  <div className="mx-auto h-4 w-6 rounded-b-full bg-sky-300" />
+                </div>
+                <div className="patient-walker patient-walker-two absolute bottom-3 left-[23%]">
+                  <div className="h-3 w-3 rounded-full bg-amber-100" />
+                  <div className="mx-auto h-6 w-2.5 rounded-full bg-slate-100" />
+                  <div className="mx-auto h-4 w-6 rounded-b-full bg-indigo-300" />
+                </div>
+              </div>
             </div>
-            <p className="relative text-sm text-slate-400">HIPAA/GDPR-aware workflow foundation · Human-in-the-loop prescribing</p>
+            <p className="relative z-10 text-sm text-slate-400">HIPAA/GDPR-aware workflow foundation · Human-in-the-loop prescribing</p>
           </section>
 
           <section className="flex min-h-screen items-center justify-center px-5 py-10">
